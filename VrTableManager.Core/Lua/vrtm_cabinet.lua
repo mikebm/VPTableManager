@@ -27,6 +27,13 @@ local score_image -- the display image, found further down
 local RAIL_HEIGHT = { HASBRO_My_Little_Pony = 31 }
 -- Tables whose thin side wall panels are hidden altogether (none: the cabinet's lining is plain).
 local HIDE_SIDE_PANELS = {}
+-- Parts on the front of a table that float in front of the added cabinet, by name: the
+-- start button, the coin door's lights and Indiana Jones's gun. They are moved back by this many cm.
+local FRONT_GAP = 2.5
+local FRONT_PARTS = {
+    BALLY_Scared_Stiff = { lg_2 = true, lg_3 = true },
+    WMS_Indiana_Jones = { lg_88 = true, lg_gi_coin = true, plunger_gun = true },
+}
 local hide_panels = false
 -- What a dressed cabinet and the table both have. The cabinet's is made see-through, by its material's name: Addams
 -- Family's side walls, which flicker against the table's, and Indiana Jones's gun.
@@ -1021,6 +1028,24 @@ local function hide_parts(map, patterns)
     end
 end
 
+-- Moves the parts on a table's front back against the added cabinet.
+local function move_front(map, names)
+    local blank = StructObject.new(find("ScriptStruct /Script/Engine.HitResult"))
+    for _, component in ipairs(names and objects_of("Class /Script/Engine.StaticMeshComponent") or {}) do
+        local name = full_name(component)
+        local part = name:find(map, 1, true) and name:match("%.PersistentLevel%.([^%.]+)%.")
+        if part and names[part] then
+            local ok, problem = pcall(function()
+                local at = component:K2_GetComponentLocation()
+                component:SetMobility(2)
+                component:K2_SetWorldLocation(Vector3f.new(at.x, at.y - FRONT_GAP, at.z), false, blank, true)
+            end)
+            say(ok and string.format("moved %s back %.1f cm", part, FRONT_GAP)
+                or "couldn't move " .. part .. ": " .. tostring(problem))
+        end
+    end
+end
+
 -- Which of a component's own axes (1 to 3) run along the world's y (the table's length) and z (up).
 local function own_axes(component)
     local turn = component:K2_GetComponentRotation()
@@ -1351,6 +1376,7 @@ local function build(map)
             try(function() hide_rails(map, bodies and bodies.matched) end)
             if native_placed then
                 try(function() hide_parts(map, HIDE_PARTS[game_folder or ""]) end)
+                try(function() move_front(map, FRONT_PARTS[game_folder or ""]) end)
             end
             if not native_placed then
                 try(function() trim_front(map, playfield.y + (playfield.ey or 63) + 3, playfield.z) end)
