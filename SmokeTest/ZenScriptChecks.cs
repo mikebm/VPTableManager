@@ -990,9 +990,9 @@ static class ZenScriptChecks
                             "v(1, 3, 92), v(27, 53, 11)",
                             "'cabinet_outside_0'"
                         ),
-                        3.7,
-                        -87.6,
-                        -4.5
+                        0.6,
+                        -91.9,
+                        -3.5
                     )
                     && Near(
                         "Twilight Zone",
@@ -1079,22 +1079,23 @@ static class ZenScriptChecks
                             "v(0, 0, 138), v(35.7, 66.1, 50.1)",
                             "'pinball_cabinetToTable'"
                         ),
-                        5.9,
-                        -94.1,
-                        -3.9
+                        4.4,
+                        -93.5,
+                        -3.5
                     )
                     && Near(
                         "Judge Dredd",
                         Placed(
-                            "part('cabinet_rotated', v(0, -2, 0), none, v(37, 74, 99)), "
+                            "(function() local body = part('cabinet_rotated', none, v(0, -2, 0), v(37, 68, 95)) "
+                                + "body.K2_GetComponentRotation = function() return v(0, 0, -3.5) end return body end)(), "
                                 + "part('cabinet_sidewalls', v(0, -4, 9), none, v(30, 62, 9))",
                             "v(0, 9, 104), v(36.9, 68.1, 104.3)",
-                            "v(0, 9, 104), v(30.2, 62, 14)",
+                            "v(0, 6, 102), v(30.2, 62, 14)",
                             "'cabinet_rotated'"
                         ),
-                        -3.5,
-                        -93.7,
-                        -5.2
+                        -5.1,
+                        -95.5,
+                        -3.5
                     )
                     && Near(
                         "Road Show",

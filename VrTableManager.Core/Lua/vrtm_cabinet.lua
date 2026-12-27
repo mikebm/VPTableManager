@@ -28,6 +28,13 @@ local RAIL_HEIGHT = { HASBRO_My_Little_Pony = 31 }
 -- Tables whose thin side wall panels are hidden altogether (none: the cabinet's lining is plain).
 local HIDE_SIDE_PANELS = {}
 local hide_panels = false
+-- What a dressed cabinet and the table both have. The cabinet's is made see-through, by its material's name: Addams
+-- Family's side walls, which flicker against the table's, and Indiana Jones's gun.
+local DOUBLED = { Bally_Addams_Family = "M_cabinet_sidewalls", WMS_Indiana_Jones = "pinball_cabinet_pistol" }
+-- Scared Stiff's cabinet has a plunger with no material of its own, so the table's is hidden. The one left doesn't move.
+local HIDE_PARTS = {
+    BALLY_Scared_Stiff = { "^obj_plunger", "^plunger_spring", "^sk_shooter_spring" },
+}
 local native_placed = false -- the last cabinet was put where the table's own body is (the Williams tables)
 -- For the check of the finished cabinet: what was placed, when to check, and whether this game gets a cabinet at all.
 local placed_cabinet, check_at, checked, no_cabinet = nil, nil, false, false
@@ -343,20 +350,23 @@ end
 
 local LINER = 28 -- an inner part of more than this half height takes in more than the room round the playfield
 
--- How far a table's cabinet body is tilted to make its playfield level, in degrees (0 or below: the player's end is
--- higher). The dressed mesh stands level. The side walls say it on Comet; on others the body is made tilted, and it
--- shows as a longer body: the top of the backbox goes back, and the front hardly moves.
-local BACKBOX_IN, FRONT_BACK = 4.5, 1.7 -- cm: the backbox's top from the furthest back point, and how far the front moves
+-- How far a table's cabinet body is tilted to make its playfield level, in degrees (below 0: the player's end is
+-- higher). The dressed mesh stands level. Judge Dredd's body is turned, and so are Comet's side walls: both by 3.5.
+-- On others the body is made tilted. That shows only as a longer body, and it is taken to be tilted as much.
+local TILT = -3.5
+-- The top of the backbox, in cm from the cabinet's furthest back point: its back edge and its front edge.
+local BACKBOX_IN, BACKBOX_FRONT = 4.5, 24.0
+local function tilted(degrees)
+    return degrees and math.abs(degrees) > 0.5 and math.abs(degrees) < 8
+end
 local function body_tilt(body, sides, extent)
-    local longer = (body.ey - extent.y) * 2
-    if longer < 4 then
+    if tilted(body.tilt) then
+        return body.tilt
+    end
+    if (body.ey - extent.y) * 2 < 4 then
         return 0
     end
-    if sides and math.abs(sides.tilt) > 0.5 and math.abs(sides.tilt) < 8 then
-        return -math.abs(sides.tilt)
-    end
-    local tall = math.min(body.ez, extent.z) * 2
-    return -math.min(7, math.deg(math.asin((longer + BACKBOX_IN + FRONT_BACK) / tall)))
+    return sides and tilted(sides.tilt) and -math.abs(sides.tilt) or TILT
 end
 
 -- The intro room's cabinet round the table: the table's own if its blueprint loads, else the plain one.
@@ -390,6 +400,11 @@ local function intro_cabinet(game_folder, playfield, walls, live, bodies)
         materials, named = materials_of(live)
         for index, line in ipairs(named) do
             glass[index] = glass[index] or line:find("Glass", 1, true) ~= nil
+            local double = DOUBLED[game_folder or ""]
+            if double and line:find(double, 1, true) then
+                glass[index] = true
+                say("the cabinet's " .. double .. " is made see-through: the table has it too")
+            end
         end
     end
     if not mesh then
@@ -467,13 +482,28 @@ local function intro_cabinet(game_folder, playfield, walls, live, bodies)
                 local sides = bodies.sides
                 local inner = sides and try(function() return inside_box(live) end)
                 local tilt = body_tilt(body, sides, extent)
-                if tilt < -0.5 then
-                    -- Tilted, its back leg is its lowest point and the top of its backbox its furthest back.
+                if tilt ~= 0 then
                     roll = tilt
                     local s, c = math.sin(math.rad(roll)), math.cos(math.rad(roll))
-                    local back, tall = origin.y - extent.y, math.min(body.ez, extent.z) * 2
-                    spot[2] = body.y - body.ey - ((back + BACKBOX_IN) * c + tall * s)
-                    spot[3] = body.z - body.ez + back * s - (origin.z - extent.z) * c
+                    local back = origin.y - extent.y
+                    if body.tilt == tilt then
+                        -- The body's mesh is level too: the two are lined up at the back and the floor, then turned.
+                        local y = body.origin.y - body.extent.y - back
+                        local z = body.origin.z - body.extent.z - (origin.z - extent.z)
+                        spot[2], spot[3] = body.at.y + y * c + z * s, body.at.z + z * c - y * s
+                    else
+                        -- The body's back leg is its lowest point, and the top of its backbox its furthest back.
+                        local tall = math.min(body.ez, extent.z) * 2
+                        spot[2] = body.y - body.ey - ((back + BACKBOX_IN) * c + tall * s)
+                        spot[3] = body.z - body.ez + back * s - (origin.z - extent.z) * c
+                        -- The legs can be a little longer or shorter than the body's (Scared Stiff, Elektra), so the
+                        -- tops are lined up instead. Not when one has a topper: the difference is then larger.
+                        local by_top = body.z + body.ez - ((origin.z + extent.z) * c - (back + BACKBOX_FRONT) * s)
+                        if math.abs(by_top - spot[3]) < 5 then
+                            say(string.format("moved the cabinet %.1f cm up, to the top of the table's", by_top - spot[3]))
+                            spot[3] = by_top
+                        end
+                    end
                     say(string.format("tilted the cabinet %.1f degrees, as the table's is", roll))
                 elseif inner then
                     -- The mesh can be longer or lower than the body (Indiana Jones, Party Zone): its inner part then
@@ -656,7 +686,7 @@ end
 -- What the game keeps about a table's cabinet (the data the menu room fits a playfield into its cabinet with):
 -- every property of an object and its value where that can be read, logged as "VRTM cabinet data:".
 local function value_text(value)
-    if type(value) ~= "userdata" then
+    if type(value) ~= "userdata" and not (type(value) == "table" and value.x) then
         return tostring(value)
     end
     local x = try(function() return value.x end) or try(function() return value.X end)
@@ -975,6 +1005,47 @@ local function own_body(name)
     return false
 end
 
+-- Hides the table's parts whose names match any of the patterns: the added cabinet has them too.
+local function hide_parts(map, patterns)
+    for _, class in ipairs(patterns and { "StaticMeshComponent", "SkeletalMeshComponent" } or {}) do
+        for _, component in ipairs(objects_of("Class /Script/Engine." .. class)) do
+            local name = full_name(component)
+            local part = name:find(map, 1, true) and name:match("%.PersistentLevel%.([^%.]+)%.")
+            for _, pattern in ipairs(patterns) do
+                if part and part:lower():find(pattern) then
+                    try(function() component:SetVisibility(false, false) end)
+                    say("hid " .. part .. ": the cabinet has one")
+                end
+            end
+        end
+    end
+end
+
+-- Which of a component's own axes (1 to 3) run along the world's y (the table's length) and z (up).
+local function own_axes(component)
+    local turn = component:K2_GetComponentRotation()
+    local sp, cp = math.sin(math.rad(turn.x)), math.cos(math.rad(turn.x))
+    local sy, cy = math.sin(math.rad(turn.y)), math.cos(math.rad(turn.y))
+    local sr, cr = math.sin(math.rad(turn.z)), math.cos(math.rad(turn.z))
+    local axes = {
+        { cp * cy, cp * sy, sp },
+        { sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp },
+        { -(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp },
+    }
+    local along, up = 1, 1
+    for j = 1, 3 do
+        if math.abs(axes[j][2]) > math.abs(axes[along][2]) then along = j end
+        if math.abs(axes[j][3]) > math.abs(axes[up][3]) then up = j end
+    end
+    return along, up, axes
+end
+
+-- How far a part is turned about the table's width, in degrees (above 0: the player's end is lower).
+local function tilt_of(component)
+    local along, _, axes = own_axes(component)
+    return -math.deg(math.atan(axes[along][3] / axes[along][2]))
+end
+
 -- Parts a cabinet is not made of.
 local function scenery(name)
     for _, word in ipairs({ "coll", "col_", "env", "sensor", "aura", "sky", "capture" }) do
@@ -997,6 +1068,10 @@ local function body_boxes(map, playfield)
         local box = lower and not scenery(lower) and try(function() return world_box(component) end)
         if box and box.ez > 20 then
             box.parts = { [part] = component }
+            box.origin, box.extent = mesh_bounds(component.StaticMesh)
+            box.at = component:K2_GetComponentLocation()
+            box.at = { y = box.at.y, z = box.at.z }
+            box.tilt = tilt_of(component)
             local bottom, top = playfield.z - (box.z - box.ez), box.z + box.ez - playfield.z
             local sized = box.ex > 25 and box.ex < 60 and box.ey > 50 and box.ey < 90
                 and math.abs(box.x - playfield.x) < 15 and math.abs(box.y - playfield.y) < 30
@@ -1041,25 +1116,21 @@ local function hide_rails(map, body)
     end
 end
 
--- Flat parts of a table (an apron, the art on its sides, a fence) can reach past the front of the cabinet. Each is
--- cut short at the front by scaling it along the table, its back end staying where it is.
--- Which of a component's own axes (1 to 3) run along the world's y (the table's length) and z (up).
-local function own_axes(component)
-    local turn = component:K2_GetComponentRotation()
-    local sp, cp = math.sin(math.rad(turn.x)), math.cos(math.rad(turn.x))
-    local sy, cy = math.sin(math.rad(turn.y)), math.cos(math.rad(turn.y))
-    local sr, cr = math.sin(math.rad(turn.z)), math.cos(math.rad(turn.z))
-    local axes = {
-        { cp * cy, cp * sy, sp },
-        { sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp },
-        { -(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp },
-    }
-    local along, up = 1, 1
-    for j = 1, 3 do
-        if math.abs(axes[j][2]) > math.abs(axes[along][2]) then along = j end
-        if math.abs(axes[j][3]) > math.abs(axes[up][3]) then up = j end
+-- The side panels, to find ones in the same place, which flicker ("VRTM side panel:").
+local function list_side_panels(map)
+    for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
+        local name = full_name(component)
+        local part = name:find(map, 1, true) and name:match("%.PersistentLevel%.([^%.]+)%.")
+        local lower = part and part:lower()
+        local box = lower and not scenery(lower) and (lower:find("side", 1, true) or lower:find("sticker", 1, true))
+            and try(function() return world_box(component) end)
+        if box and box.ey > 40 then
+            log(string.format("VRTM side panel: %s from x %.2f to %.2f, top %.2f, shown %s, hidden %s, %s", part,
+                box.x - box.ex, box.x + box.ex, box.z + box.ez, tostring(try(function() return component.bVisible end)),
+                tostring(try(function() return component:GetOwner().bHidden end)),
+                full_name(try(function() return component:GetMaterial(0) end))))
+        end
     end
-    return along, up, axes
 end
 
 -- A table's side walls: the box of one of them (or of both, where they are one part), and how far they are tilted, in
@@ -1073,8 +1144,7 @@ local function side_walls(map)
             and not lower:find("top", 1, true) then
             local box = try(function() return world_box(component) end)
             if box and box.ey > 40 then
-                local along, _, axes = own_axes(component)
-                box.tilt = -math.deg(math.atan(axes[along][3] / axes[along][2]))
+                box.tilt = tilt_of(component)
                 return box
             end
         end
@@ -1084,6 +1154,8 @@ end
 
 local TRIM_SKIP = { "coll", "env", "sensor", "aura", "sky", "capture", "backwall", "cabinet_metal" }
 
+-- Flat parts of a table (an apron, the art on its sides, a fence) can reach past the front of the cabinet. Each is
+-- cut short at the front by scaling it along the table, its back end staying where it is.
 local function trim_front(map, limit, floor_z)
     local blank = StructObject.new(find("ScriptStruct /Script/Engine.HitResult"))
     local listed = 0
@@ -1241,6 +1313,7 @@ local function build(map)
     VRTM_stand = { playfield.x, playfield.y + 129.0, playfield.z + 58.0 }
     if diagnostics() then
         try(function() list_long_parts(map) end)
+        try(function() list_side_panels(map) end)
     end
     local head = parts.backbox and world_box(parts.backbox)
     say(string.format("playfield middle %.0f, %.0f, %.0f", playfield.x, playfield.y, playfield.z))
@@ -1276,6 +1349,9 @@ local function build(map)
                 try(function() parts[name]:SetVisibility(false, false) end)
             end
             try(function() hide_rails(map, bodies and bodies.matched) end)
+            if native_placed then
+                try(function() hide_parts(map, HIDE_PARTS[game_folder or ""]) end)
+            end
             if not native_placed then
                 try(function() trim_front(map, playfield.y + (playfield.ey or 63) + 3, playfield.z) end)
             end
