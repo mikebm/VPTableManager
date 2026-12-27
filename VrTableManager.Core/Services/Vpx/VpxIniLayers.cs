@@ -282,7 +282,7 @@ public static class VpxIniLayers
             IniFile.SetMany(path, section.Key, section.Select(kv => (kv.Key.Key, kv.Value)));
         }
 
-        var launch = Forced(s, mode).Concat(extra ?? []).ToList();
+        var launch = Forced(s, mode, path).Concat(extra ?? []).ToList();
         foreach (var section in launch.GroupBy(e => e.Section, StringComparer.OrdinalIgnoreCase))
         {
             IniFile.SetMany(path, section.Key, section.Select(e => (e.Key, e.Value)));
@@ -324,9 +324,17 @@ public static class VpxIniLayers
     /// </summary>
     static IEnumerable<(string Section, string Key, string Value)> Forced(
         AppSettings s,
-        PlayMode mode
+        PlayMode mode,
+        string playPath
     )
     {
+        // While this is off, VPX puts its default Quest buttons back on every load where one has been moved, and
+        // the player's remap is lost. Only once the buttons are there: before that VPX still has to add them.
+        if (mode == PlayMode.Vr && HasVrControllerButtons(playPath))
+        {
+            yield return (VpxInput.Section, "Device.OpenXR.NoAutoLayout", "1");
+        }
+
         if (mode == PlayMode.Desktop && s.DesktopBloomOff)
         {
             yield return ("Player", "ForceBloomOff", "1");
@@ -339,6 +347,14 @@ public static class VpxIniLayers
             yield return ("Player", "RumbleMode", "0");
         }
     }
+
+    static bool HasVrControllerButtons(string playPath) =>
+        IniFile
+            .ReadSection(playPath, VpxInput.Section)
+            .Any(kv =>
+                kv.Key.StartsWith("Mapping.", StringComparison.OrdinalIgnoreCase)
+                && kv.Value.Contains("OpenXR;", StringComparison.OrdinalIgnoreCase)
+            );
 
     /// <summary>Whether an output board the app knows by its USB ID is plugged in.</summary>
     static bool CabinetBoardPluggedIn() =>

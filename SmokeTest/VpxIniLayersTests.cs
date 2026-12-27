@@ -85,6 +85,23 @@ public class VpxIniLayersTests
                 )
             );
 
+            // VPX puts its default Quest buttons back over a remap unless told not to.
+            const string noAutoLayout = "Device.OpenXR.NoAutoLayout";
+            var noButtons = IniFile.Read(VpxIniLayers.Build(s, vr: true).Path);
+            var vrBytes = File.ReadAllBytes(VpxSetup.VrIniPath(s));
+            IniFile.Set(VpxSetup.VrIniPath(s), "Input", "Mapping.Lockbar", "Key;226 | OpenXR;9");
+            var withButtons = IniFile.Read(VpxIniLayers.Build(s, vr: true).Path);
+            var onDesktop = IniFile.Read(VpxIniLayers.Build(s, vr: false).Path);
+            File.WriteAllBytes(VpxSetup.VrIniPath(s), vrBytes);
+            results.Add(
+                (
+                    !noButtons.ContainsKey(("Input", noAutoLayout))
+                        && withButtons.GetValueOrDefault(("Input", noAutoLayout)) == "1"
+                        && !onDesktop.ContainsKey(("Input", noAutoLayout)),
+                    "layers: once VR play has Quest buttons, VPX is told not to put its default ones back over a remap"
+                )
+            );
+
             // VR graphics switched off: the panel's settings stay in the file but VPX's own decide.
             s.UseVrGraphics = false;
             var offPlay = VpxIniLayers.Build(s, vr: true);
