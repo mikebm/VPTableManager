@@ -169,6 +169,21 @@ public class VrDmdFixTests
                 "PuP DMD fix: an old DMD flasher with another name (VR_DMD) is fixed when PuP is the table's only DMD, not when FlexDMD/UltraDMD is on or it uses PinMAME"
             )
         );
+        // John Wick: FlexDMD is off in desktop mode and on in VR, where it draws on the table's DMD flasher.
+        const string wick =
+            "If Table1.ShowDT = True then\r\n    UseFlexDMD = False\r\nElse\r\n    UseFlexDMD = True\r\nEnd If\r\nSet FlexDMD = CreateObject(\"FlexDMD.FlexDMD\")\r\nSet PuPlayer = CreateObject(\"PinUpPlayer.PinDisplay\")\r\n";
+        var flexInVr = ScriptTable("flex in vr", wick);
+        var flexOff = ScriptTable(
+            "flex off",
+            wick.Replace("Else\r\n    UseFlexDMD = True\r\n", "")
+                + "If UseFlexDMD = True Then FlexDMD.Run = True\r\n"
+        );
+        results.Add(
+            (
+                VrDmdFix.Find(flexInVr).Count == 0 && VrDmdFix.Find(flexOff) is [{ Item: 0 }],
+                "PuP DMD fix: a DMD flasher is left alone when the script has FlexDMD off only in desktop mode (John Wick); checking whether it's on doesn't count as switching it on"
+            )
+        );
         // Guardians of the Galaxy: UltraDMD is created only when the display mode says so, and the mode is PuP.
         const string gotg =
             "Option Explicit\r\nConst DMDMode\t\t\t\t\t= 2\t' 2=PUP (Only use Pup)\r\nSet PuPlayer = CreateObject(\"PinUpPlayer.PinDisplay\")\r\nSub LoadUltraDMD\r\n    Set UltraDMD = CreateObject(\"UltraDMD.DMDObject\")\r\nEnd Sub\r\n";

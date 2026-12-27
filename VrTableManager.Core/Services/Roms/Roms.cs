@@ -41,7 +41,8 @@ public static partial class RomDetector
             pupBackglass = false;
         bool? pupSwitch = null;
         bool ownDmd = false,
-            ownDmdOff = false;
+            ownDmdOff = false,
+            ownDmdOn = false;
         var aliasTargets = new List<string>();
         var notedAliases = new List<(string alias, string rom)>();
         using var fs = File.OpenRead(vpxPath);
@@ -69,6 +70,7 @@ public static partial class RomDetector
             pupSwitch ??= PupSwitch(text);
             ownDmd = ownDmd || CreatesOwnDmd(text);
             ownDmdOff = ownDmdOff || OwnDmdSwitchedOff(text);
+            ownDmdOn = ownDmdOn || OwnDmdSwitchedOn(text);
             foreach (var a in AliasTargetsIn(text))
             {
                 if (!aliasTargets.Contains(a, StringComparer.OrdinalIgnoreCase))
@@ -101,7 +103,7 @@ public static partial class RomDetector
             PupName = pupName,
             PupOpensBackglass = pupBackglass,
             PupOff = pupSwitch == false,
-            UsesOwnDmd = ownDmd && !ownDmdOff,
+            UsesOwnDmd = ownDmd && (!ownDmdOff || ownDmdOn),
         };
 
         bool PinMame() => loadsPinMame || (createsController && startsGame);
@@ -133,6 +135,15 @@ public static partial class RomDetector
 
         return DmdModeIsPup(script);
     }
+
+    /// <summary>
+    /// A line of the script switches FlexDMD/UltraDMD on. John Wick has it off in desktop mode and on otherwise, so
+    /// an earlier line that switches it off doesn't settle it. A comparison (<c>If UseFlexDMD = 1 Then</c>) doesn't count.
+    /// </summary>
+    static bool OwnDmdSwitchedOn(string script) =>
+        CodeLinesWith(script, "UseFlexDMD")
+            .Concat(CodeLinesWith(script, "UseUltraDMD"))
+            .Any(l => OwnDmdSwitchOnRegex().IsMatch(l));
 
     /// <summary>
     /// A display-mode setting whose own comment says the value chosen is PuP:
@@ -588,6 +599,13 @@ public static partial class RomDetector
         RegexOptions.IgnoreCase
     )]
     private static partial Regex OwnDmdSwitchRegex();
+
+    /// <summary><c>UseFlexDMD = True</c> as a statement: at the start of a line, or after <c>:</c>, Then or Else.</summary>
+    [GeneratedRegex(
+        "(?:^|:|\\bThen\\b|\\bElse\\b)[ \\t]*Use(?:Flex|Ultra)DMD[ \\t]*=[ \\t]*(?:True|[1-9])\\b",
+        RegexOptions.IgnoreCase
+    )]
+    private static partial Regex OwnDmdSwitchOnRegex();
 
     [GeneratedRegex(
         @"^(?:Const[ \t]+)?DMDMode[ \t]*=[ \t]*(?<value>\d+)[ \t]*'(?<comment>[^\r\n]*)",
