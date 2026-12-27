@@ -12,8 +12,8 @@
 --   X                 recenter on where your head is facing
 --   B                 undo your height, turn and move
 --
--- With Quest controllers turned on in Setup, hold the left Menu button, or hold the left stick clicked
--- in for half a second, and use:
+-- With Quest controllers turned on in Setup, hold the left Menu button, or on a table hold the left stick
+-- clicked in for half a second to start placing, and use:
 --   right stick up / down      raise / lower yourself
 --   right stick left / right   turn
 --   left / right grip          move back / forward
@@ -21,6 +21,8 @@
 --   A                          recenter
 --   B                          change how the camera behaves
 --   click the right stick      undo your height, turn and move
+-- Placing ends with another click of the left stick, a tap of Menu, or the left X or Y. It also ends by itself after
+-- 10 seconds without a press, when the table changes, and when the controllers are put down.
 --
 -- With the keyboard turned on in Setup (Num Lock on): keypad 8 / 2 raise and lower, 4 / 6 move left and right,
 -- 7 / 1 move forward and back, 9 / 3 tilt up and down, 5 recenters, 0 undoes, . changes the mode.
@@ -333,11 +335,49 @@ local THUMB_HOLD = 0.5 -- seconds, so a stick clicked while nudging does nothing
 local STICK_ON, STICK_OFF = 20000, 12000 -- out of 32767
 local thumb_since
 
+local PLACING_IDLE = 10.0 -- seconds without a press before placing ends by itself
+-- What ends placing: Menu tapped, and the left X and Y, as UEVR gives them to the game.
+local START = 0x0010
+local ENDS = START | B | Y
+
 local placing, switched = false, false
+local placing_table, used_at -- the table it was started on, and the last press
+local letting_go = false -- placing has just ended: the game sees nothing until every button is let go
+
+local function hide_all(pad)
+    for _, field in ipairs({ "wButtons", "bLeftTrigger", "bRightTrigger", "sThumbLX", "sThumbLY", "sThumbRX",
+        "sThumbRY" }) do
+        if pad[field] then
+            pad[field] = 0
+        end
+    end
+end
+
+-- A buzz in the left controller, if UEVR can: one for placing on, two for off.
+local function buzz(times)
+    pcall(function()
+        local vr = uevr.params.vr
+        for i = 1, times do
+            vr.trigger_haptic_vibration((i - 1) * 0.2, 0.1, 100.0, 1.0, vr.get_left_joystick_source())
+        end
+    end)
+end
+
+local function set_placing(on, why)
+    placing, letting_go = on, not on
+    placing_table, used_at = rawget(_G, "VRTM_table_id"), os.clock()
+    VRTM_placing = on -- vrtm_cabinet.lua leaves the buttons alone meanwhile
+    log(on and "placing with the Quest controllers" or "done placing: " .. why)
+    buzz(on and 1 or 2)
+end
+
 local function quest_held(state)
     local vr = uevr.params.vr
     if not vr.is_using_controllers or not vr.is_using_controllers() then
-        thumb_since = nil
+        if placing then
+            set_placing(false, "the controllers were put down")
+        end
+        thumb_since, switched, letting_go = nil, false, false
         return nil
     end
     local left, right = vr.get_left_joystick_source(), vr.get_right_joystick_source()
@@ -346,14 +386,37 @@ local function quest_held(state)
     end
 
     local now = os.clock()
+    local pad = state.Gamepad
     if down("JoystickClick", left) then
         thumb_since = thumb_since or now
-        if not switched and now - thumb_since >= THUMB_HOLD then
-            placing, switched = not placing, true
-            log(placing and "placing with the Quest controllers" or "done placing")
+        if placing and not switched then
+            switched = true
+            set_placing(false, "left stick")
+        elseif not switched and now - thumb_since >= THUMB_HOLD then
+            switched = true
+            -- The menus' view is fixed: placing there would only take the buttons away.
+            if rawget(_G, "VRTM_in_menu") ~= true then
+                set_placing(true)
+            end
         end
     else
         thumb_since, switched = nil, false
+    end
+    if placing then
+        if rawget(_G, "VRTM_table_id") ~= placing_table then
+            set_placing(false, "the table changed")
+        elseif (pad.wButtons & ENDS) ~= 0 then
+            set_placing(false, "button")
+        elseif now - used_at >= PLACING_IDLE then
+            set_placing(false, "nothing pressed")
+        end
+    end
+    if letting_go then
+        if pad.wButtons ~= 0 or (pad.bLeftTrigger or 0) > 0 or (pad.bRightTrigger or 0) > 0 then
+            hide_all(pad)
+            return 0
+        end
+        letting_go = false
     end
     -- UEVR itself reports Back once the Menu button has been held for half a second.
     local menu = (state.Gamepad.wButtons & BACK) ~= 0
@@ -384,13 +447,10 @@ local function quest_held(state)
     add(down("BButtonRight", right), Y)
     add(down("JoystickClick", right), B)
 
-    -- None of it is for the game.
-    for _, field in ipairs({ "wButtons", "bLeftTrigger", "bRightTrigger", "sThumbLX", "sThumbLY", "sThumbRX",
-        "sThumbRY" }) do
-        if state.Gamepad[field] then
-            state.Gamepad[field] = 0
-        end
+    if pressed ~= 0 then
+        used_at = now
     end
+    hide_all(pad) -- none of it is for the game
     return pressed
 end
 

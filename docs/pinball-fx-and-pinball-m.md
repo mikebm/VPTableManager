@@ -53,7 +53,7 @@ In the menus you can also point a controller at the game's screen and use it as 
 
 The Meta button on the right controller belongs to the headset and does nothing in the game. Virtual Desktop or SteamVR may also use the Menu button for themselves; if holding it does nothing, use the left stick.
 
-To move the camera, hold the **left stick clicked in** for half a second to start placing (do it again to stop), or hold the left **Menu** button, and:
+To move the camera on a table, hold the **left stick clicked in** for half a second to start placing, or hold the left **Menu** button, and:
 
 | Press | What it does |
 |---|---|
@@ -65,7 +65,7 @@ To move the camera, hold the **left stick clicked in** for half a second to star
 | Click the right stick | Undo your height, turn and move |
 | B | Change the camera: cuts, locked |
 
-While you do, nothing reaches the game, so the flippers don't move. Click the right stick briefly: holding both sticks in for a second opens UEVR's own menu.
+While you do, nothing reaches the game, so the flippers don't move. To stop placing, click the left stick again, tap **Menu**, or press **X** or **Y** on the left controller. It also stops after 10 seconds without a press, when you change table, and when you put the controllers down. In the menus only holding **Menu** works, as their view is fixed. Click the right stick briefly: holding both sticks in for a second opens UEVR's own menu.
 
 A gamepad, the number pad and a cabinet board keep working. UEVR ignores the gamepad for about 5 seconds after anything is pressed on the Quest controllers, so use one or the other.
 
@@ -112,7 +112,9 @@ The script looks inside the game's objects, which can bring on the startup crash
 
 ## Missing legs, cabinet and backbox
 
-Tables in these games are built to be seen by their own camera, and in a headset parts are missing. `vrtm_cabinet.lua` is installed for each VR launch. A moment after a table loads it puts the intro room's cabinet for that table round it, or builds a frame the same size if that does not load. It hides the table's own rails and cabinet body, which would double it, and puts the DMD in the backbox. Everyone then stands in the same place at the table. On a table, Y (Triangle) starts and stops adjusting the score display in the backbox: the right stick moves it, the left stick up and down sizes it.
+Tables in these games are built to be seen by their own camera, and in a headset parts are missing. `vrtm_cabinet.lua` is installed for each VR launch. A moment after a table loads it puts the intro room's cabinet for that table round it, or builds a frame the same size if that does not load. It hides the table's own rails and cabinet body, which would double it, and puts the DMD in the backbox. Everyone then stands in the same place at the table. On a table, Y (Triangle) starts adjusting the score display in the backbox: the right stick moves it, the left stick up and down sizes it. Any button stops it, and so do 10 seconds without moving a stick.
+
+A few seconds after the cabinet is placed, the script checks it: whether a second cabinet still shows, whether it lines up with the table's walls, whether the playfield sticks out, and whether there is a score display. The result is one line in UEVR's log (`VRTM check:`). At the next launch from the app, the latest result for each table is added to `vrtm-table-checks.txt` in the game's UEVR profile folder.
 
 **Diagnostics: list what the game has loaded** installs `vrtm_inventory.lua`, to find out what a table is made of. It lists each new screen by itself after 10 seconds there, up to 4 a session. It can also be asked: hold **Back** on a gamepad and press:
 

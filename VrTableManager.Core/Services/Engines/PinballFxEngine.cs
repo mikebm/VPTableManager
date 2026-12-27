@@ -352,6 +352,11 @@ public class ZenUevrEngine(ZenGame game) : IPinballEngine
                 return;
             }
 
+            if (ZenCamera.ReadLog(log) is var (text, written))
+            {
+                CabinetChecks.Keep(Path.Combine(dir, CabinetChecks.FileName), text, written.ToLocalTime());
+            }
+
             var kept = Path.Combine(dir, "vrtm-logs");
             Directory.CreateDirectory(kept);
             File.Copy(

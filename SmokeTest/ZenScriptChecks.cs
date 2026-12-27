@@ -236,7 +236,7 @@ static class ZenScriptChecks
                 K2_GetComponentLocation = function() return at end,
                 K2_GetComponentRotation = function() return none end,
                 GetMaterial = function() return nil end,
-                SetVisibility = function(self, shown) self.shown = shown end,
+                SetVisibility = function(self, shown) self.shown, self.bVisible = shown, shown end,
                 StaticMesh = { name = name, GetBounds = function() return { Origin = origin, BoxExtent = extent } end },
             }
         end
@@ -271,7 +271,13 @@ static class ZenScriptChecks
                     SetActorScale3D = function(_, size) made.size = size end,
                     StaticMeshComponent = {
                         SetMobility = function() end,
-                        SetStaticMesh = function(_, mesh) made.mesh = mesh end,
+                        SetStaticMesh = function(self, mesh) made.mesh, self.StaticMesh = mesh, mesh end,
+                        get_full_name = function() return "StaticMeshComponent made by us" end,
+                        K2_GetComponentLocation = function() return made.at end,
+                        K2_GetComponentScale = function() return made.size end,
+                        K2_GetComponentRotation = function()
+                            return { x = 0, y = 0, z = -math.deg(2 * math.asin(made.turn.X or 0)) }
+                        end,
                         SetMaterial = function(_, _, material) made.material = material end,
                         CreateDynamicMaterialInstance = function()
                             return {
@@ -865,6 +871,361 @@ static class ZenScriptChecks
                     && Math.Abs(sameWide - modernWide) < 0.001
                     && Math.Abs(widerWide - 66 / (66 * 1.2)) < 0.01
                     && Math.Abs(widerLong - 1) < 0.01;
+            }
+        );
+
+        yield return Scenario(
+            "a Williams table's cabinet goes where the table's cabinet body and side walls are",
+            () =>
+            {
+                // Sizes and places from UEVR's log. "inner" is the middle and half size of the cabinet's inner part.
+                (string Log, double X, double Y, double Z, double Roll) Placed(
+                    string tableParts,
+                    string mesh,
+                    string? inner,
+                    string hidden,
+                    string shown = ""
+                )
+                {
+                    using var lua = Start(ZenScripts.ScriptText(ZenScripts.CabinetScript));
+                    Do(
+                        lua,
+                        "CAN_LOAD = true\n"
+                            + CabinetGame
+                            + "\nlocal function v(x, y, z) return { x = x, y = y, z = z } end\n"
+                            + "only(part('playfield', none, none, v(26, 53, 0)), part('dotmatrix', v(0, -53, 34), none, v(16, 0, 4)),\n"
+                            + tableParts
+                            + ")\n"
+                            + $"local mesh = {{ {mesh} }}\nlocal inner = {{ {inner} }}\n"
+                            + """
+                            MANAGER = { class = { name = "manager" } }
+                            function MANAGER:SetCabinetByTableID()
+                                local actor = { get_full_name = function() return "BP_Cab_C /Game/Map.Map.Level.Custom_1" end }
+                                self.CustomCabinet = actor
+                                local function dressed(name, middle, half)
+                                    parts[#parts + 1] = {
+                                        get_full_name = function() return "StaticMeshComponent /Game/Map.Map.Level.Custom_1." .. name end,
+                                        get_fname = function() return { to_string = function() return name end } end,
+                                        get_outer = function() return actor end,
+                                        GetOwner = function() return actor end,
+                                        StaticMesh = { name = name, get_full_name = function() return "StaticMesh " .. name end,
+                                            GetBounds = function() return { Origin = middle, BoxExtent = half } end },
+                                        GetNumMaterials = function() return 1 end,
+                                        GetMaterial = function()
+                                            return { get_full_name = function() return "MaterialInstanceDynamic /Engine/Art_0" end }
+                                        end,
+                                    }
+                                end
+                                dressed("Cabinet", mesh[1], mesh[2])
+                                if inner[1] then dressed("CabinetInside", inner[1], inner[2]) end
+                            end
+                            tick(0) tick(5) tick(0.1) tick(2) tick(2)
+                            check(#SPAWNED == 1, "made " .. #SPAWNED)
+                            X, Y, Z = SPAWNED[1].at.x, SPAWNED[1].at.y, SPAWNED[1].at.z
+                            ROLL = -math.deg(2 * math.asin(SPAWNED[1].turn.X or 0))
+                            tick(0.1) tick(4)
+
+                            """
+                            + $"for _, each in ipairs(parts) do local name = each.StaticMesh.name for _, body in ipairs({{ {hidden} }}) do\n"
+                            + "if name == body then check(each.shown == false, name .. ' still shows') end end\n"
+                            + $"for _, wall in ipairs({{ {shown} }}) do if name == wall then check(each.shown ~= false, name .. ' was hidden') end end end\n"
+                    );
+                    double Number(string name)
+                    {
+                        lua.GetGlobal(name);
+                        var value = lua.ToNumber(-1);
+                        lua.Pop(1);
+                        return value;
+                    }
+                    return (Log(lua), Number("X"), Number("Y"), Number("Z"), Number("ROLL"));
+                }
+
+                const string walls =
+                    "part('cabinet_sidewalls_left', v(-26, -4, 10), none, v(0, 62, 10)), "
+                    + "part('cabinet_sidewalls_right', v(26, -4, 10), none, v(0, 62, 10))";
+                bool Near(
+                    string name,
+                    (string Log, double X, double Y, double Z, double Roll) placed,
+                    double y,
+                    double z,
+                    double roll = 0
+                ) =>
+                    placed.Log.Contains("the table's own DMD is used")
+                    && placed.Log.Contains("VRTM check: 59 ? | OK")
+                    && Math.Abs(placed.Y - y) < 1.5
+                    && Math.Abs(placed.Z - z) < 1.5
+                    && Math.Abs(placed.Roll - roll) < 0.1
+                        ? true
+                        : throw new InvalidOperationException(
+                            $"{name}: at {placed.Y:0.0}, {placed.Z:0.0}, turned {placed.Roll:0.0}\n{placed.Log}"
+                        );
+
+                // The check finds a second cabinet of another size.
+                var doubled = Placed(
+                    "part('pinball_cab', v(0, -2, 2), none, v(38, 67, 93)), "
+                        + "part('mystery', v(0, -2, -12), none, v(30, 60, 70)), "
+                        + walls,
+                    "v(0, 6, 102), v(38, 68, 102)",
+                    "v(0, 4, 96), v(26, 62, 15)",
+                    "'pinball_cab'"
+                );
+                return doubled.Log.Contains("VRTM check: 59 ? | mystery looks like a second cabinet\r\n")
+                    && Near(
+                        "White Water",
+                        Placed(
+                            "part('pinball_cab', v(0, -2, 2), none, v(38, 67, 93)), " + walls,
+                            "v(0, 6, 102), v(38, 68, 102)",
+                            "v(0, 4, 96), v(26, 62, 15)",
+                            "'pinball_cab'"
+                        ),
+                        -8,
+                        -91
+                    )
+                    && Near(
+                        "Elektra",
+                        Placed(
+                            "part('cabinet_outside_0', v(0, -3, -4), none, v(38, 72, 89)), "
+                                + "part('cabinet_sidewalls', none, none, v(26, 54, 8))",
+                            "v(0, -1, 90), v(38, 68, 90)",
+                            "v(1, 3, 92), v(27, 53, 11)",
+                            "'cabinet_outside_0'"
+                        ),
+                        3.7,
+                        -87.6,
+                        -4.5
+                    )
+                    && Near(
+                        "Twilight Zone",
+                        Placed(
+                            "part('cabinet', v(0, -1, 30), none, v(37, 66, 63)), "
+                                + "part('cabinet_legs', v(0, -2, -51), none, v(33, 67, 40)), "
+                                + "part('cabinet_sidewall_left', v(-29, -4, 10), none, v(0, 62, 10)), "
+                                + "part('cabinet_sidewall_right', v(29, -4, 10), none, v(0, 62, 10))",
+                            "v(0, 1, 92), v(37, 68, 92)",
+                            "v(0, -3, 99), v(29, 62, 13)",
+                            "'cabinet', 'cabinet_legs'"
+                        ),
+                        -3,
+                        -91
+                    )
+                    && Near(
+                        "Indiana Jones",
+                        Placed(
+                            "part('SM_MERGED_cabinet_2', v(0, -2, 1), none, v(37, 67, 92)), " + walls,
+                            "v(0, 13, 92), v(37, 75, 92)",
+                            "v(0, 4, 97), v(30, 62, 15)",
+                            "'SM_MERGED_cabinet_2'"
+                        ),
+                        -8,
+                        -91
+                    )
+                    && Near(
+                        "Party Zone",
+                        Placed(
+                            "part('pinball_cab', v(0, -3, 0), none, v(37, 68, 98)), "
+                                + "part('cabinet_sidewalls_left', v(-26, 3, 10), none, v(0, 55, 10))",
+                            "v(0, 5, 94), v(37, 69, 94)",
+                            "v(0, 4, 97), v(26, 62, 11)",
+                            "'pinball_cab'"
+                        ),
+                        -8,
+                        -88
+                    )
+                    && Near(
+                        "Cirqus Voltaire",
+                        Placed(
+                            "part('pinball_cab', v(0, -2, 2), none, v(38, 67, 93)), " + walls,
+                            "v(0, 6, 96), v(44.4, 68, 96)",
+                            "v(0, 4, 101), v(26, 62, 11)",
+                            "'pinball_cab'"
+                        ),
+                        -8,
+                        -91
+                    )
+                    && Near(
+                        "Fire",
+                        Placed(
+                            "part('pinball_cab_rotated', v(0, -2, 2), none, v(37, 72, 95)), "
+                                + "(function() local wall = part('cabinet_sidewalls', v(0, 2, 6), none, v(26, 55, 10)) "
+                                + "wall.K2_GetComponentRotation = function() return v(0, 0, -3.5) end return wall end)()",
+                            "v(0, -1, 94), v(37, 70, 94)",
+                            null,
+                            "'pinball_cab_rotated'"
+                        ),
+                        3.9,
+                        -88.8,
+                        -3.5
+                    )
+                    && Near(
+                        "Comet",
+                        Placed(
+                            "part('S_Comet_Cabinet', v(0, -6, -4), none, v(37, 72, 91)), "
+                                + "(function() local wall = part('cabinet_sidewall_left', v(-26, -3, 6), none, v(0, 56, 9.6)) "
+                                + "wall.K2_GetComponentRotation = function() return v(0, 0, -3.5) end return wall end)()",
+                            "v(0, -2, 90), v(36.7, 69.6, 90.2)",
+                            "v(0, 3, 96.5), v(27, 60.9, 10.5)",
+                            "'S_Comet_Cabinet'"
+                        ),
+                        0.1,
+                        -90.6,
+                        -3.5
+                    )
+                    && Near(
+                        "Scared Stiff",
+                        Placed(
+                            "part('pinball_cabinetToTable', v(0, 0, -3), none, v(38, 72, 96)), "
+                                + "part('cabinet_sidewalls_left', v(-26, -4, 11), none, v(0, 62, 11))",
+                            "v(0, -1, 95), v(37.6, 68.7, 94.6)",
+                            "v(0, 0, 138), v(35.7, 66.1, 50.1)",
+                            "'pinball_cabinetToTable'"
+                        ),
+                        5.9,
+                        -94.1,
+                        -3.9
+                    )
+                    && Near(
+                        "Judge Dredd",
+                        Placed(
+                            "part('cabinet_rotated', v(0, -2, 0), none, v(37, 74, 99)), "
+                                + "part('cabinet_sidewalls', v(0, -4, 9), none, v(30, 62, 9))",
+                            "v(0, 9, 104), v(36.9, 68.1, 104.3)",
+                            "v(0, 9, 104), v(30.2, 62, 14)",
+                            "'cabinet_rotated'"
+                        ),
+                        -3.5,
+                        -93.7,
+                        -5.2
+                    )
+                    && Near(
+                        "Road Show",
+                        Placed(
+                            "part('pinball_cab', v(0, -1, 30), none, v(38, 66, 63)), "
+                                + "part('Object059', v(0, -2, -51), none, v(33, 67, 40)), "
+                                + walls,
+                            "v(0, 6, 92), v(37.6, 68.2, 91.7)",
+                            "v(0, 4, 96), v(29.6, 61.5, 14.7)",
+                            "'pinball_cab', 'Object059'"
+                        ),
+                        -8,
+                        -91
+                    )
+                    && Near(
+                        "Banzai Run",
+                        Placed(
+                            "part('S_Banzai_Run_Cabinet_1', v(0, -8, 7), none, v(30, 76, 97)), "
+                                + "part('cabinet_sidewall_wood_left', v(-26, 4, 6), none, v(0, 53, 8))",
+                            "v(0, -8, 97), v(30.2, 75.8, 97)",
+                            "v(0, 0, 131), v(28.6, 66.2, 38.5)",
+                            "'S_Banzai_Run_Cabinet_1'"
+                        ),
+                        0,
+                        -90
+                    )
+                    && Near(
+                        "Who Dunnit",
+                        Placed(
+                            "part('pinball_cab', v(0, -3, -3), none, v(38, 68, 95)), "
+                                + "part('SM_MERGED_cabinet_sidewalls', v(0, -4, 10), none, v(26, 62, 10))",
+                            "v(0, -2, 89), v(37.6, 68.3, 94.7)",
+                            "v(0, -1, 99), v(25.7, 66.9, 12.9)",
+                            "'pinball_cab'",
+                            "'SM_MERGED_cabinet_sidewalls'"
+                        ),
+                        -1,
+                        -92.4
+                    );
+            }
+        );
+
+        yield return Scenario(
+            "you can't get stuck placing yourself or adjusting the score display",
+            () =>
+            {
+                using var lua = Start(
+                    ZenScripts.CameraScriptText(new ZenCamera(), false),
+                    ZenScripts.ScriptText(ZenScripts.CabinetScript)
+                );
+                Do(lua, FakeQuest);
+                Do(
+                    lua,
+                    "CAN_LOAD = true\n"
+                        + CabinetGame
+                        + """
+
+                        local score = { get_full_name = function() return "TextureRenderTarget2D /Engine/Transient.Score" end,
+                            Blueprint_GetSizeX = function() return 512 end, Blueprint_GetSizeY = function() return 128 end }
+                        WIDGETS[1] = { get_full_name = function() return "WBP_RenderTarget_C /Engine/Transient.Display" end,
+                            ImageWidget = { Brush = { ResourceObject = score } } }
+                        tick(0) tick(5) tick(0.1) tick(0.1)
+                        local function start()
+                            quest({})
+                            quest({ "left JoystickClick" })
+                            T = T + 0.6
+                            quest({ "left JoystickClick" })
+                            quest({})
+                        end
+                        local function flips() return quest({ "left Grip" }).wButtons == 0x0100 end
+                        local function on(how)
+                            start()
+                            check(VRTM_placing and not flips(), "placing didn't start before " .. how)
+                        end
+                        local function off(how)
+                            check(not VRTM_placing, "still placing after " .. how)
+                            quest({})
+                            check(flips(), "the flippers don't work after " .. how)
+                        end
+
+                        on("the stick") check(quest({ "left JoystickClick" }).wButtons == 0, "the game saw the click") off("the stick")
+                        for name, button in pairs({ Menu = 0x0010, X = 0x2000, Y = 0x8000 }) do
+                            on(name)
+                            check(quest({}, { buttons = button }).wButtons == 0, "the game saw " .. name)
+                            check(quest({}, { buttons = button }).wButtons == 0, "the game saw " .. name .. " still held")
+                            off(name)
+                        end
+                        check(not logged("VRTM dmd: adjusting"), "Y also started the score display")
+                        on("waiting") T = T + 11 quest({}) off("waiting")
+                        on("another table") VRTM_table_id = 60 quest({}) off("another table") VRTM_table_id = 59
+                        on("putting them down") USING = false quest({}) USING = true off("putting them down")
+                        VRTM_in_menu = true start() check(not VRTM_placing and flips(), "placing started in the menus")
+                        VRTM_in_menu = false
+
+                        -- The score display.
+                        local function adjusting(how)
+                            quest({})
+                            quest({}, { buttons = 0x8000 })
+                            quest({}, { buttons = 0x8000 })
+                            quest({})
+                            check(quest({}, { rx = 32767 }).sThumbRX == 0, "adjusting didn't start before " .. how)
+                        end
+                        local function done(how)
+                            quest({})
+                            check(quest({}, { rx = 32767 }).sThumbRX == 32767, "still adjusting after " .. how)
+                        end
+                        adjusting("a flipper") check(not flips(), "the game saw the flipper") done("a flipper")
+                        adjusting("Menu") quest({}, { buttons = 0x0010 }) done("Menu")
+                        adjusting("waiting") T = T + 11 quest({}) done("waiting")
+                        """
+                );
+                return true;
+            }
+        );
+
+        yield return Scenario(
+            "the latest check of each table is kept",
+            () =>
+            {
+                var file = Path.Combine(root, CabinetChecks.FileName);
+                CabinetChecks.Keep(file, "", DateTime.Now);
+                var none = !File.Exists(file);
+                CabinetChecks.Keep(
+                    file,
+                    "[info] [Plugin] VRTM check: 120 BALLY_PZ | too low\r\n[info] [Plugin] VRTM check: 59 X | OK\r\n",
+                    new DateTime(2026, 12, 26)
+                );
+                CabinetChecks.Keep(file, "VRTM check: 120 BALLY_PZ | bad\nVRTM check: 120 BALLY_PZ | OK\n", new DateTime(2026, 12, 27));
+                return none
+                    && File.ReadAllLines(file)
+                        .SequenceEqual(["59 X | 2026-12-26 | OK", "120 BALLY_PZ | 2026-12-27 | OK"]);
             }
         );
 

@@ -29,6 +29,8 @@ local RAIL_HEIGHT = { HASBRO_My_Little_Pony = 31 }
 local HIDE_SIDE_PANELS = {}
 local hide_panels = false
 local native_placed = false -- the last cabinet was put where the table's own body is (the Williams tables)
+-- For the check of the finished cabinet: what was placed, when to check, and whether this game gets a cabinet at all.
+local placed_cabinet, check_at, checked, no_cabinet = nil, nil, false, false
 local rail_top -- the height of the cabinet's side rails, in the world, when its inner part says
 local dmd_since, dmd_next -- when the display image was first looked for, and when to look again
 local window -- where the backbox's window is, once the cabinet is there
@@ -110,7 +112,9 @@ local function mesh_bounds(mesh)
     end) or try(function()
         return mesh.ExtendedBounds
     end)
-    return bounds and bounds.Origin, bounds and bounds.BoxExtent
+    local origin, extent = bounds and bounds.Origin, bounds and bounds.BoxExtent
+    -- Copied: the game's vectors are only good for a moment.
+    return origin and { x = origin.x, y = origin.y, z = origin.z }, extent and { x = extent.x, y = extent.y, z = extent.z }
 end
 
 -- A component's box in the world: centre and half size, with its turn taken into account.
@@ -305,8 +309,8 @@ local function materials_of(component)
 end
 
 -- The inner part of a dressed cabinet (its "CabinetInside" mesh, which wraps the playfield): box in the cabinet's own
--- coordinates. Nil when there is none.
-local function inside_box(live)
+-- coordinates. Nil when there is none. With `by_mesh` it is also looked for by its mesh's name (Grimm Tales, Fire).
+local function inside_box(live, by_mesh)
     local owner = live and try(function() return live:GetOwner() end)
     -- The name without its class in front.
     local prefix = owner and full_name(owner):match("^%S+ (.+)$")
@@ -315,14 +319,44 @@ local function inside_box(live)
     end
     for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
         local name = full_name(component):lower()
-        if name:find(prefix:lower(), 1, true) and name:find("cabinetinside", 1, true) and not name:find("lamp", 1, true) then
+        local ours = name:find(prefix:lower(), 1, true)
+        if ours and by_mesh and not name:find("cabinetinside", 1, true) then
+            name = name .. full_name(try(function() return component.StaticMesh end)):lower()
+        end
+        if ours and name:find("cabinetinside", 1, true) and not name:find("lamp", 1, true) then
             local origin, extent = mesh_bounds(component.StaticMesh)
             if origin and extent then
+                -- Fire's isn't at the same place as the outer mesh, and Elektra's is made shorter.
+                pcall(function()
+                    local at, from = component.RelativeLocation, live.RelativeLocation
+                    local scale, y, z = component.RelativeScale3D, at.y - from.y, at.z - from.z
+                    local along, up = scale.y, scale.z
+                    origin.y, origin.z = origin.y * along + y, origin.z * up + z
+                    extent.y, extent.z = extent.y * along, extent.z * up
+                end)
                 return { origin = origin, extent = extent }
             end
         end
     end
     return nil
+end
+
+local LINER = 28 -- an inner part of more than this half height takes in more than the room round the playfield
+
+-- How far a table's cabinet body is tilted to make its playfield level, in degrees (0 or below: the player's end is
+-- higher). The dressed mesh stands level. The side walls say it on Comet; on others the body is made tilted, and it
+-- shows as a longer body: the top of the backbox goes back, and the front hardly moves.
+local BACKBOX_IN, FRONT_BACK = 4.5, 1.7 -- cm: the backbox's top from the furthest back point, and how far the front moves
+local function body_tilt(body, sides, extent)
+    local longer = (body.ey - extent.y) * 2
+    if longer < 4 then
+        return 0
+    end
+    if sides and math.abs(sides.tilt) > 0.5 and math.abs(sides.tilt) < 8 then
+        return -math.abs(sides.tilt)
+    end
+    local tall = math.min(body.ez, extent.z) * 2
+    return -math.min(7, math.deg(math.asin((longer + BACKBOX_IN + FRONT_BACK) / tall)))
 end
 
 -- The intro room's cabinet round the table: the table's own if its blueprint loads, else the plain one.
@@ -369,7 +403,8 @@ local function intro_cabinet(game_folder, playfield, walls, live, bodies)
     local inside_y, inside_z, inside_wide, inside_long, window_along, window_up = INSIDE_Y, INSIDE_Z, INSIDE_WIDE,
         INSIDE_LONG, 49.4, 130.0
     local nudge = 0 -- a different cabinet shape may hide the DMD inside its backbox: it is brought this far forward
-local origin, extent = mesh_bounds(mesh)
+    local own_shape = false -- a cabinet made for this table, not the intro room one
+    local origin, extent = mesh_bounds(mesh)
     if extent and origin then
         say(string.format("the cabinet mesh is %.0f x %.0f x %.0f, middle at %.0f, %.0f, %.0f", extent.x * 2,
             extent.y * 2, extent.z * 2, origin.x, origin.y, origin.z))
@@ -420,13 +455,41 @@ local origin, extent = mesh_bounds(mesh)
     native_placed = false
     if origin and extent and live then
         for _, body in ipairs(bodies or {}) do
-            if math.abs(body.ex - extent.x) < extent.x * 0.12 and math.abs(body.ey - extent.y) < extent.y * 0.12
+            -- Across it can be wider: Cirqus Voltaire's has a decoration sticking out past the backbox.
+            if math.abs(body.ex - extent.x) < extent.x * 0.2 and math.abs(body.ey - extent.y) < extent.y * 0.12
                 and math.abs(body.ez - extent.z) < extent.z * 0.12 then
                 -- Centred on the body across and along; floors level (the dressed mesh can be taller than the body).
                 spot = { body.x - origin.x, body.y - origin.y, body.z - body.ez - (origin.z - extent.z) }
                 size, roll, native = { 1, 1, 1 }, 0, true
                 native_placed = true
+                bodies.matched = body
                 say("the table's own cabinet body is this mesh's size: placed where the body is")
+                local sides = bodies.sides
+                local inner = sides and try(function() return inside_box(live) end)
+                local tilt = body_tilt(body, sides, extent)
+                if tilt < -0.5 then
+                    -- Tilted, its back leg is its lowest point and the top of its backbox its furthest back.
+                    roll = tilt
+                    local s, c = math.sin(math.rad(roll)), math.cos(math.rad(roll))
+                    local back, tall = origin.y - extent.y, math.min(body.ez, extent.z) * 2
+                    spot[2] = body.y - body.ey - ((back + BACKBOX_IN) * c + tall * s)
+                    spot[3] = body.z - body.ez + back * s - (origin.z - extent.z) * c
+                    say(string.format("tilted the cabinet %.1f degrees, as the table's is", roll))
+                elseif inner then
+                    -- The mesh can be longer or lower than the body (Indiana Jones, Party Zone): its inner part then
+                    -- misses the table's side walls, and is lined up with them.
+                    local y = sides.y - inner.origin.y
+                    local z = sides.z + sides.ez - (inner.origin.z + inner.extent.z)
+                    if math.abs(y - spot[2]) > 4 and math.abs(y - spot[2]) < 15 and math.abs(inner.extent.y - sides.ey) < 4 then
+                        say(string.format("moved the cabinet %.1f cm along, to the table's walls", y - spot[2]))
+                        spot[2] = y
+                    end
+                    -- Not by Scared Stiff's inner part, which is most of the cabinet.
+                    if math.abs(z - spot[3]) > 4 and math.abs(z - spot[3]) < 15 and inner.extent.z < LINER then
+                        say(string.format("moved the cabinet %.1f cm up, to the table's walls", z - spot[3]))
+                        spot[3] = z
+                    end
+                end
                 break
             end
         end
@@ -463,6 +526,9 @@ local origin, extent = mesh_bounds(mesh)
     if not spawned then
         return false
     end
+    placed_cabinet = { component = cabinet, spot = spot, roll = roll, native = native, playfield = playfield,
+        sides = bodies and bodies.sides, body = bodies and bodies.matched, extent = extent,
+        inner = live and try(function() return inside_box(live, true) end) }
     -- The window's middle on the cabinet: along it, and up it.
     local along, up = -window_along * long, window_up
     window = {
@@ -486,7 +552,7 @@ local origin, extent = mesh_bounds(mesh)
         window = nil
         say("the table's own DMD is used")
     end
-    say(string.format("placed %s at %.0f, %.0f, %.0f, stretched %.2f x %.2f", from, at[1], at[2], at[3], wide, long))
+    say(string.format("placed %s at %.0f, %.0f, %.0f, stretched %.2f x %.2f", from, spot[1], spot[2], spot[3], size[1], size[2]))
     return true
 end
 
@@ -641,8 +707,7 @@ local function dump_parts(actor)
     for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
         if try(function() return full_name(component:get_outer()) end) == owner then
             local mesh = try(function() return component.StaticMesh end)
-            local own_shape = false -- a cabinet made for this table, not the intro room one
-    local origin, extent = mesh_bounds(mesh)
+            local origin, extent = mesh_bounds(mesh)
             log(string.format("VRTM cabinet data: part %s at %s scale %s mesh %s half %s",
                 try(function() return component:get_fname():to_string() end) or "?",
                 value_text(try(function() return component.RelativeLocation end)),
@@ -763,31 +828,73 @@ end
 
 local pull = { x = 0, y = 0, grow = 0 } -- the sticks, while adjusting
 
+-- Y starts adjusting. Any button then ends it, and so do 10 seconds without a stick being moved.
+local ADJUST_IDLE = 10.0
+local released, used_at = false, 0 -- Y has been let go since it started; when a stick was last moved
+local letting_go = false -- adjusting has just ended: the game sees nothing until every button is let go
+
 uevr.sdk.callbacks.on_xinput_get_state(function(retval, user_index, state)
     if user_index ~= 0 then
         return
     end
     local Y = 0x8000
     local pad = state.Gamepad
-    -- With Back held, Y is the camera script's.
-    local now = shown_parts ~= nil and (pad.wButtons & Y) ~= 0 and (pad.wButtons & 0x0020) == 0
-    if now and not pressed and surface then
-        adjusting = not adjusting
+    local any = pad.wButtons ~= 0 or (pad.bLeftTrigger or 0) > 100 or (pad.bRightTrigger or 0) > 100
+    local function hide_all()
+        pad.sThumbRX, pad.sThumbRY, pad.sThumbLX, pad.sThumbLY, pad.wButtons = 0, 0, 0, 0, 0
+        if pad.bLeftTrigger then pad.bLeftTrigger = 0 end
+        if pad.bRightTrigger then pad.bRightTrigger = 0 end
+    end
+    local function report()
         log(string.format("VRTM dmd: %s, right %.1f, up %.1f, size %.2f", adjusting and "adjusting" or "kept",
             moved_right, moved_up, size))
     end
-    pressed = now
-    if now then
-        -- The game uses Y to change its camera view, which the steady camera overrules anyway.
-        pad.wButtons = pad.wButtons & ~Y
+
+    -- The camera script has the buttons while you place yourself.
+    if rawget(_G, "VRTM_placing") then
+        if adjusting then
+            adjusting = false
+            report()
+        end
+        pressed, letting_go = any, false
+        return
+    end
+    if letting_go then
+        if any then
+            hide_all()
+            return
+        end
+        letting_go, pressed = false, false
     end
     if adjusting then
+        released = released or not any
         local function axis(value)
             value = (value or 0) / 32767
             return math.abs(value) > 0.3 and value or 0
         end
         pull.x, pull.y, pull.grow = axis(pad.sThumbRX), axis(pad.sThumbRY), axis(pad.sThumbLY)
-        pad.sThumbRX, pad.sThumbRY, pad.sThumbLX, pad.sThumbLY, pad.wButtons = 0, 0, 0, 0, 0
+        if pull.x ~= 0 or pull.y ~= 0 or pull.grow ~= 0 then
+            used_at = os.clock()
+        end
+        if (released and any) or os.clock() - used_at >= ADJUST_IDLE then
+            adjusting, letting_go = false, true
+            report()
+        end
+        hide_all()
+        return
+    end
+
+    -- With Back held, Y is the camera script's.
+    local now = shown_parts ~= nil and (pad.wButtons & Y) ~= 0 and (pad.wButtons & 0x0020) == 0
+    if now and not pressed and surface then
+        adjusting, released, used_at = true, false, os.clock()
+        pull.x, pull.y, pull.grow = 0, 0, 0
+        report()
+    end
+    pressed = now
+    if now then
+        -- The game uses Y to change its camera view, which the steady camera overrules anyway.
+        pad.wButtons = pad.wButtons & ~Y
     end
 end)
 
@@ -851,13 +958,16 @@ end
 -- A table's own top rails stick out of the front of the cabinet: "cabinet_frame" on Epic Quest,
 -- "metal_sidewall_top_5" on Star Wars.
 local function own_body(name)
-    if name:find("topper", 1, true) or name:find("inside", 1, true) or name:find("lamp", 1, true) then
+    if name:find("topper", 1, true) or name:find("inside", 1, true) or name:find("lamp", 1, true)
+        or name:find("cabinet_sidewalls?[_%d]*$") then
         return false
     end
-    -- The rails, and the cabinet body some tables carry ("pinball_cab", "SM_MERGED_pinball_cab", "S_Taxi_Cabinet"),
-    -- which the intro cabinet takes the place of. Side panels, the inside, lamps, collision and scenery stay.
-    for _, pattern in ipairs({ "cabinet_frame", "sidewall_top", "^cabinet_metal", "pinball_cab",
-        "^obj_cabinet$", "^obj_cabinet_metal", "^whitewcabinet", "^sm_merged_cabinet", "^s_%w+_cabinet", "^s_cabinetmanor_", "backbox", "back_box", "backglass" }) do
+    -- The rails, and the cabinet body some tables carry ("pinball_cab", "SM_MERGED_pinball_cab", "S_Taxi_Cabinet",
+    -- Elektra's "cabinet_outside", Twilight Zone's "cabinet_legs"), which the intro cabinet takes the place of.
+    -- Side panels, the inside, lamps, collision and scenery stay.
+    for _, pattern in ipairs({ "cabinet_frame", "sidewall_top", "^cabinet_metal", "pinball_cab", "^cabinet_outside",
+        "^cabinet_legs",
+        "^obj_cabinet$", "^obj_cabinet_metal", "^whitewcabinet", "^sm_merged_cabinet", "^s_[%w_]+_cabinet", "^s_cabinetmanor_", "backbox", "back_box", "backglass" }) do
         if name:find(pattern) then
             return true
         end
@@ -865,22 +975,62 @@ local function own_body(name)
     return false
 end
 
-local function body_boxes(map)
+-- Parts a cabinet is not made of.
+local function scenery(name)
+    for _, word in ipairs({ "coll", "col_", "env", "sensor", "aura", "sky", "capture" }) do
+        if name:find(word, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+-- The cabinet bodies a table may have, as boxes, each with the parts it is made of. They are found by name or by
+-- shape: Judge Dredd's is "cabinet_rotated", and the legs of Road Show's are "Object059".
+local function body_boxes(map, playfield)
     local boxes = {}
+    local upper, legs -- Twilight Zone's and Road Show's bodies are in two parts
     for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
         local name = full_name(component)
         local part = name:find(map, 1, true) and name:match("%.PersistentLevel%.([^%.]+)%.")
-        if part and own_body(part:lower()) then
-            local box = try(function() return world_box(component) end)
-            if box and box.ez > 20 then
+        local lower = part and part:lower()
+        local box = lower and not scenery(lower) and try(function() return world_box(component) end)
+        if box and box.ez > 20 then
+            box.parts = { [part] = component }
+            local bottom, top = playfield.z - (box.z - box.ez), box.z + box.ez - playfield.z
+            local sized = box.ex > 25 and box.ex < 60 and box.ey > 50 and box.ey < 90
+                and math.abs(box.x - playfield.x) < 15 and math.abs(box.y - playfield.y) < 30
+                and not lower:find("inside", 1, true) and not lower:find("lamp", 1, true)
+            local low = sized and bottom > 60 and bottom < 130
+            if lower:find("^cabinet_legs") or (low and top < 10) then
+                legs = box
+            elseif lower == "cabinet" or (own_body(lower) and sized and not low and top > 60) then
+                upper = box
+            elseif own_body(lower) or (low and top > 40) then
                 boxes[#boxes + 1] = box
             end
         end
     end
+    if upper and legs then
+        local whole = { parts = {} }
+        for at, half in pairs({ x = "ex", y = "ey", z = "ez" }) do
+            local low = math.min(upper[at] - upper[half], legs[at] - legs[half])
+            local high = math.max(upper[at] + upper[half], legs[at] + legs[half])
+            whole[at], whole[half] = (low + high) / 2, (high - low) / 2
+        end
+        for _, half in ipairs({ upper, legs }) do
+            for part, component in pairs(half.parts) do whole.parts[part] = component end
+        end
+        boxes[#boxes + 1] = whole
+    end
     return boxes
 end
 
-local function hide_rails(map)
+local function hide_rails(map, body)
+    for part, component in pairs(body and body.parts or {}) do
+        try(function() component:SetVisibility(false, false) end)
+        say("hid " .. part)
+    end
     for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
         local name = full_name(component)
         local part = name:find(map, 1, true) and name:match("%.PersistentLevel%.([^%.]+)%.")
@@ -909,7 +1059,27 @@ local function own_axes(component)
         if math.abs(axes[j][2]) > math.abs(axes[along][2]) then along = j end
         if math.abs(axes[j][3]) > math.abs(axes[up][3]) then up = j end
     end
-    return along, up
+    return along, up, axes
+end
+
+-- A table's side walls: the box of one of them (or of both, where they are one part), and how far they are tilted, in
+-- degrees (above 0: the player's end is lower).
+local function side_walls(map)
+    for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
+        local name = full_name(component)
+        local part = name:find(map, 1, true) and name:match("%.PersistentLevel%.([^%.]+)%.")
+        local lower = part and part:lower()
+        if lower and (lower:find("^cabinet_sidewall") or lower:find("^sm_merged_cabinet_sidewall")) and not lower:find("sticker", 1, true)
+            and not lower:find("top", 1, true) then
+            local box = try(function() return world_box(component) end)
+            if box and box.ey > 40 then
+                local along, _, axes = own_axes(component)
+                box.tilt = -math.deg(math.atan(axes[along][3] / axes[along][2]))
+                return box
+            end
+        end
+    end
+    return nil
 end
 
 local TRIM_SKIP = { "coll", "env", "sensor", "aura", "sky", "capture", "backwall", "cabinet_metal" }
@@ -971,6 +1141,90 @@ local function trim_front(map, limit, floor_z)
     end
 end
 
+-- Looks at the finished cabinet for the ways a table has come out wrong, and logs one line for the table:
+--   VRTM check: <id> <short name> | OK
+--   VRTM check: <id> <short name> | <problem>; <problem>
+local function check_cabinet(map)
+    local problems = {}
+    local function problem(...)
+        problems[#problems + 1] = string.format(...)
+    end
+    local cabinet = placed_cabinet
+    local ours = cabinet and cabinet.component and try(function() return world_box(cabinet.component) end)
+    if not ours then
+        problem("no cabinet was placed")
+    else
+        local playfield, sides, inner = cabinet.playfield, cabinet.sides, cabinet.inner
+        local mine, score = full_name(cabinet.component), false
+        for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
+            local name = full_name(component)
+            local part = name ~= mine and name:find(map, 1, true) and name:match("%.PersistentLevel%.([^%.]+)%.")
+            local shows = part and try(function() return component.bVisible end) ~= false
+                and try(function() return component.bHiddenInGame end) ~= true
+                and try(function() return component:GetOwner().bHidden end) ~= true
+            local lower = shows and part:lower()
+            if lower and (lower:find("dotmatrix", 1, true) or lower:find("dmd", 1, true)
+                or lower:find("display", 1, true)) then
+                score = true
+            end
+            local box = lower and not scenery(lower) and try(function() return world_box(component) end)
+            -- As wide and long as a cabinet, and reaching well below the playfield.
+            if box and box.ex > 20 and box.ex < 60 and box.ey > 40 and box.ey < 90 and math.abs(box.x - playfield.x) < 30
+                and math.abs(box.y - playfield.y) < 40 and box.z - box.ez < playfield.z - 40
+                and box.z + box.ez > playfield.z - 60 then
+                problem("%s looks like a second cabinet", part)
+            end
+        end
+        if playfield.ex and playfield.ey then
+            local front = playfield.y + playfield.ey - (ours.y + ours.ey)
+            local across = math.abs(playfield.x - ours.x) + playfield.ex - ours.ex
+            if front > 0 then problem("the playfield sticks out %.0f cm at the front", front) end
+            if across > 0 then problem("the playfield sticks out %.0f cm at the side", across) end
+        end
+        if rail_top and rail_top < playfield.z + 5 then
+            problem("the rails are only %.0f cm above the playfield", rail_top - playfield.z)
+        end
+        local body, spot = cabinet.body, cabinet.spot
+        if body then
+            local tilt = body_tilt(body, sides, cabinet.extent)
+            if math.abs(tilt - cabinet.roll) > 0.5 then
+                problem("the table's cabinet is tilted %.1f degrees and ours %.1f", tilt, cabinet.roll)
+            end
+            local floor = ours.z - ours.ez - (body.z - body.ez)
+            if math.abs(floor) > 14 then
+                problem("the cabinet's floor is %.0f cm too %s", math.abs(floor), floor > 0 and "high" or "low")
+            end
+        end
+        local liner = inner and inner.extent.z < LINER
+        if sides and liner then
+            -- The rails' height in the middle. The box round a part that slopes is higher than the part there.
+            local s, c = math.sin(math.rad(cabinet.roll)), math.cos(math.rad(cabinet.roll))
+            local slope = math.abs(s)
+            local rails = spot[3] + (inner.origin.z + inner.extent.z - inner.extent.y * slope) * c - inner.origin.y * s
+            local wall = sides.z + sides.ez - 2 * sides.ey * math.abs(math.sin(math.rad(sides.tilt)))
+            local up = rails - wall
+            -- A cabinet with a guessed place is measured less exactly.
+            if math.abs(up) > (cabinet.native and 4.5 or 8) then
+                problem("the cabinet is %.0f cm too %s for the table's walls", math.abs(up), up > 0 and "high" or "low")
+            end
+            local along = spot[2] + inner.origin.y - sides.y
+            if cabinet.roll == 0 and math.abs(inner.extent.y - sides.ey) < 4 and math.abs(along) > 4.5 then
+                problem("the cabinet is %.0f cm too far %s", math.abs(along), along > 0 and "forward" or "back")
+            end
+        end
+        if not surface and not score then
+            problem("no score display was found")
+        end
+        if not sides then
+            problem("not fully checked: no side walls were found")
+        elseif not liner and not body then
+            problem("not fully checked: the cabinet's inner part " .. (inner and "is too big to measure by" or "wasn't found"))
+        end
+    end
+    log(string.format("VRTM check: %s %s | %s", tostring(rawget(_G, "VRTM_table_id")),
+        tostring(rawget(_G, "VRTM_table_name") or "?"), #problems == 0 and "OK" or table.concat(problems, "; ")))
+end
+
 local function build(map)
     local parts = named_parts(map)
     if not parts.playfield_obj then
@@ -1007,7 +1261,11 @@ local function build(map)
     end
 
     local function place(live)
-        local ok, placed = pcall(intro_cabinet, game_folder, playfield, walls, live, try(function() return body_boxes(map) end))
+        local bodies = try(function() return body_boxes(map, playfield) end)
+        if bodies then
+            bodies.sides = try(function() return side_walls(map) end)
+        end
+        local ok, placed = pcall(intro_cabinet, game_folder, playfield, walls, live, bodies)
         if not ok then
             say("intro cabinet failed: " .. tostring(placed))
         end
@@ -1017,7 +1275,7 @@ local function build(map)
             for _, name in ipairs({ "backbox", "cabinet_frames" }) do
                 try(function() parts[name]:SetVisibility(false, false) end)
             end
-            try(function() hide_rails(map) end)
+            try(function() hide_rails(map, bodies and bodies.matched) end)
             if not native_placed then
                 try(function() trim_front(map, playfield.y + (playfield.ey or 63) + 3, playfield.z) end)
             end
@@ -1034,6 +1292,7 @@ local function build(map)
     end
     -- Pinball M: the table stays as the game shows it, with no cabinet or DMD of ours.
     if ok and manager == false then
+        no_cabinet = true
         say("no cabinet added in this game")
         return
     end
@@ -1246,6 +1505,7 @@ uevr.sdk.callbacks.on_pre_engine_tick(function()
         next_look = since + WAIT
         shown_parts, window, dmd_since = nil, nil, nil
         VRTM_stand, adjusting, surface = nil, false, nil
+        placed_cabinet, rail_top, check_at, checked, no_cabinet = nil, nil, nil, false, false
         return
     end
     if asking then
@@ -1276,6 +1536,17 @@ uevr.sdk.callbacks.on_pre_engine_tick(function()
         end
     end
     local now = os.clock()
+    if map and done and not checked and not no_cabinet then
+        -- Once the score display has had time to be found.
+        check_at = check_at or now + 3
+        if now >= check_at and (not window or now >= check_at + 20) then
+            checked = true
+            local ok, problem = pcall(check_cabinet, map)
+            if not ok then
+                say("the check failed: " .. tostring(problem))
+            end
+        end
+    end
     if not map or done or now < next_look then
         return
     end
