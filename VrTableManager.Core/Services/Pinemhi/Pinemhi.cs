@@ -120,9 +120,79 @@ public static partial class Pinemhi
 
     // ---- Tables without a ROM ----
 
-    static readonly Dictionary<string, (DateTime Stamp, string? Name)> Romless = new(
+    /// <summary>What a table's script said, and the modified time of the file it was read from.</summary>
+    sealed record RomlessEntry(DateTime Stamp, string? Name);
+
+    /// <param name="Version">Bump when <see cref="RomlessNameIn"/> changes: older files are then ignored.</param>
+    sealed record RomlessFile(int Version, Dictionary<string, RomlessEntry> Tables);
+
+    const int RomlessVersion = 1;
+
+    static string RomlessPath => Path.Combine(AppSettings.DataDir, "pinemhi-tables.json");
+
+    // By table file. Kept on disk, so a table file is opened only when it's new or has changed.
+    static readonly Dictionary<string, RomlessEntry> Romless = new(
         StringComparer.OrdinalIgnoreCase
     );
+    static bool romlessLoaded,
+        romlessChanged;
+
+    /// <summary>Reads the saved answers, once. Call it holding the lock on <see cref="Romless"/>.</summary>
+    static void LoadRomless()
+    {
+        if (romlessLoaded)
+        {
+            return;
+        }
+
+        romlessLoaded = true;
+        try
+        {
+            if (
+                File.Exists(RomlessPath)
+                && JsonSerializer.Deserialize<RomlessFile>(File.ReadAllText(RomlessPath))
+                    is { Version: RomlessVersion, Tables: { } tables }
+            )
+            {
+                foreach (var (vpx, entry) in tables)
+                {
+                    if (entry != null)
+                    {
+                        Romless[vpx] = entry;
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+            when (e is IOException or UnauthorizedAccessException or JsonException)
+        { /* the table files are read again */
+        }
+    }
+
+    /// <summary>Saves what <see cref="RomlessName"/> found since the last save, for the next start.</summary>
+    public static void SaveRomless()
+    {
+        lock (Romless)
+        {
+            if (!romlessChanged)
+            {
+                return;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(AppSettings.DataDir);
+                SafeFile.WriteAllText(
+                    RomlessPath,
+                    JsonSerializer.Serialize(new RomlessFile(RomlessVersion, Romless))
+                );
+                romlessChanged = false;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            { /* tried again after the next check */
+            }
+        }
+    }
 
     /// <summary>
     /// The name a table's script hands PINemHi's romsub.exe, the way a table without a ROM reports its scores
@@ -143,6 +213,7 @@ public static partial class Pinemhi
             var stamp = File.GetLastWriteTimeUtc(source);
             lock (Romless)
             {
+                LoadRomless();
                 if (Romless.TryGetValue(vpx, out var cached) && cached.Stamp == stamp)
                 {
                     return cached.Name;
@@ -157,7 +228,8 @@ public static partial class Pinemhi
             );
             lock (Romless)
             {
-                Romless[vpx] = (stamp, name);
+                Romless[vpx] = new(stamp, name);
+                romlessChanged = true;
             }
 
             return name;

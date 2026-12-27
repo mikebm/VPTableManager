@@ -9,6 +9,30 @@ namespace VrTableManager.ViewModels;
 // add-ons, art and updates like a table installed from Get Tables.
 public sealed partial class LibraryViewModel
 {
+    /// <summary>
+    /// At startup, waits for the list of tables and then the catalog, for a job that needs them. The status line says
+    /// that <paramref name="what"/> is next.
+    /// </summary>
+    internal async Task WaitForCatalogAsync(string what)
+    {
+        if (IsLoaded && App.Catalog.AllGames.Count > 0)
+        {
+            return;
+        }
+
+        var waiting = $"{what} is next, once your tables have been checked…";
+        App.Status.Text = waiting;
+        await Ready;
+        if (App.Catalog.AllGames.Count == 0) // else a saved catalog is in, and a newer one may be downloading
+        {
+            await App.Catalog.LoadingDoneAsync();
+        }
+        if (App.Status.Text == waiting)
+        {
+            App.Status.Text = "";
+        }
+    }
+
     [RelayCommand]
     async Task AddTableFileAsync()
     {
@@ -38,6 +62,8 @@ public sealed partial class LibraryViewModel
             );
             return;
         }
+
+        await WaitForCatalogAsync(Path.GetFileName(file));
 
         // Which table is it?
         var name = Path.GetFileName(file);

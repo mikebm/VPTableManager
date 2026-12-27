@@ -37,6 +37,7 @@ public sealed partial class LibraryViewModel
             return;
         }
 
+        await WaitForCatalogAsync(Path.GetFileName(file));
         // Which catalog remix it is, so it gets its picture and updates; one that isn't listed goes in by itself.
         var title = $"{onto.Manifest.GameName}: VPU Remix";
         var shown = item.RemixChoices.Take(3).ToList();

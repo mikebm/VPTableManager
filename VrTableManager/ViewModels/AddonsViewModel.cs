@@ -122,7 +122,10 @@ public sealed partial class AddonsViewModel(MainViewModel app) : ChildViewModel(
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     Task UpdateAddon(AddonSlot slot) =>
-        slot.Update is { } u ? GetAddonAsync(u.Kind, u.Table, u.Game, u.File) : Task.CompletedTask;
+        // The card's table, not the update's: a check may have read it again since.
+        slot.Update is { } u
+            ? GetAddonAsync(u.Kind, slot.Item.Table, u.Game, u.File)
+            : Task.CompletedTask;
 
     [RelayCommand]
     internal async Task UpdateAllAddonsAsync()
@@ -132,16 +135,16 @@ public sealed partial class AddonsViewModel(MainViewModel app) : ChildViewModel(
         // be skipped as busy).
         var byTable = App
             .Library.AllInstalled.Select(i =>
-                i.Addons.Select(s => s.Update).OfType<AddonUpdate>().ToList()
+                (Item: i, Updates: i.Addons.Select(s => s.Update).OfType<AddonUpdate>().ToList())
             )
-            .Where(us => us.Count > 0)
+            .Where(x => x.Updates.Count > 0)
             .ToList();
         await Task.WhenAll(
-            byTable.Select(async updates =>
+            byTable.Select(async x =>
             {
-                foreach (var u in updates)
+                foreach (var u in x.Updates)
                 {
-                    await GetAddonAsync(u.Kind, u.Table, u.Game, u.File);
+                    await GetAddonAsync(u.Kind, x.Item.Table, u.Game, u.File);
                 }
             })
         );
@@ -578,6 +581,11 @@ public sealed partial class AddonsViewModel(MainViewModel app) : ChildViewModel(
     [RelayCommand]
     async Task RemoveAddonAsync(AddonSlot slot)
     {
+        if (slot.Kind == AddonKind.Pup && slot.Item.Table.EngineInfo.SharedPupFolder)
+        {
+            await App.Library.Ready; // every table is asked whether it uses the pack too
+        }
+
         var table = slot.Item.Table;
         var state = slot.State;
         var record = Addons.Record(table, slot.Kind);

@@ -204,6 +204,13 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
 
     readonly SemaphoreSlim _catalogGate = new(1, 1);
 
+    /// <summary>Waits for a catalog load that's running, whether or not it works out.</summary>
+    internal async Task LoadingDoneAsync()
+    {
+        await _catalogGate.WaitAsync();
+        _catalogGate.Release();
+    }
+
     /// <summary>
     /// An old saved copy is showing and the current one hasn't been tried yet. Linking tables and resuming
     /// downloads wait: linking marks each table as tried, and an old copy's download links may be gone.

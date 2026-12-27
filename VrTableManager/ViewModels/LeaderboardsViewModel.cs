@@ -439,24 +439,37 @@ public sealed partial class InstalledItem
     public IReadOnlyList<PinemhiChoice> PinemhiChoices =>
         [new(this, "Same as all tables", null), new(this, "On", true), new(this, "Off", false)];
 
-    public void RefreshPinemhi(AppSettings s)
+    public void RefreshPinemhi(AppSettings s) =>
+        ShowPinemhi(
+            s,
+            Pinemhi.EnabledFor(s, Table.Manifest) ? Pinemhi.Unsupported(s, Table) : null
+        );
+
+    /// <param name="unsupported">From <see cref="Pinemhi.Unsupported"/>, which may read the table file.</param>
+    public void ShowPinemhi(AppSettings s, string? unsupported)
     {
-        // A loose table has no vrtm.json of its own to keep a choice in: it follows the setting for all tables.
-        PinemhiAvailable = s.PinemhiEnabled && Table is { IsVpx: true, SharedFolder: false };
+        ShowPinemhiMenu(s);
         var on = Pinemhi.EnabledFor(s, Table.Manifest);
-        var why = on ? Pinemhi.Unsupported(s, Table) : null;
+        var why = on ? unsupported : null;
         PinemhiShown = on && why == null;
         PinemhiOn = on;
         PinemhiBadge =
             why == null ? "PINEMHI"
             : Pinemhi.IsInstall(s.PinemhiDir) ? "PINEMHI · NOT SUPPORTED"
             : "PINEMHI · NOT SET UP";
+        PinemhiTip = why ?? "Sends this table's scores to pinemhi.com";
+    }
+
+    /// <summary>The PINemHi choice in the ⋯ menu, which needs no look at the table file.</summary>
+    public void ShowPinemhiMenu(AppSettings s)
+    {
+        // A loose table has no vrtm.json to keep a choice in: it follows the setting for all tables.
+        PinemhiAvailable = s.PinemhiEnabled && Table is { IsVpx: true, SharedFolder: false };
         PinemhiMenuHeader = Table.Manifest.Pinemhi switch
         {
             true => "PINemHi: on",
             false => "PINemHi: off",
             null => s.PinemhiAllTables ? "PINemHi: on (all tables)" : "PINemHi: off (all tables)",
         };
-        PinemhiTip = why ?? "Sends this table's scores to pinemhi.com";
     }
 }

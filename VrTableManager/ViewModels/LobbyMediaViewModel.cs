@@ -179,6 +179,7 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
     [RelayCommand(AllowConcurrentExecutions = true)]
     async Task GetLobbyMedia(InstalledItem item)
     {
+        await App.Library.WaitForCatalogAsync(item.Title);
         var table = item.Table;
         if (!item.CanGetLobbyMedia)
         {

@@ -266,7 +266,7 @@ public sealed partial class PlayViewModel
     {
         var job = new JobItem("Patching tables for VR play");
         App.Downloads.Jobs.Insert(0, job);
-        var patched = 0;
+        var patched = new List<InstalledTable>();
         var failed = new List<string>();
         foreach (var table in tables)
         {
@@ -296,7 +296,7 @@ public sealed partial class PlayViewModel
                     continue;
                 }
 
-                patched++;
+                patched.Add(table);
                 Settings.DmdFixDeclined.RemoveAll(p =>
                     string.Equals(p, table.TablePath, StringComparison.OrdinalIgnoreCase)
                 );
@@ -318,9 +318,14 @@ public sealed partial class PlayViewModel
         }
 
         Settings.Save();
+        if (patched.Count > 0)
+        {
+            // A check that's running may have read them before they were patched.
+            App.Library.RefreshTable([.. patched]);
+        }
         job.Finish(
             (job.Cts.IsCancellationRequested ? "Cancelled. " : "✓ ")
-                + $"Patched {patched} table{(patched == 1 ? "" : "s")} for VR play."
+                + $"Patched {patched.Count} table{(patched.Count == 1 ? "" : "s")} for VR play."
                 + (failed.Count > 0 ? $" Not patched: {string.Join("; ", failed)}" : ""),
             error: failed.Count > 0
         );

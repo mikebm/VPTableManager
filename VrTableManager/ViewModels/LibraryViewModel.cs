@@ -118,8 +118,11 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
 
     List<InstalledItem> _allInstalled = [];
 
-    /// <summary>Every installed table, whatever My Tables' search and filters show (empty until the first scan is in).</summary>
-    internal IReadOnlyList<InstalledItem> AllInstalled => IsLoaded ? _allInstalled : [];
+    /// <summary>
+    /// Every installed table, whatever My Tables' search and filters show. Until the first scan is in, these are the
+    /// saved ones: await <see cref="Ready"/> for a job that needs the full list.
+    /// </summary>
+    internal IReadOnlyList<InstalledItem> AllInstalled => _allInstalled;
     PlayStats _stats = new();
 
     /// <summary>The play counts, favourites and last-played times (read from the stats file).</summary>
@@ -129,8 +132,35 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     internal void MutateStats(Action<PlayStats> change) => _stats = PlayStats.Mutate(change);
 
     /// <summary>False until the first scan is in: My Tables says it's loading, and nothing is filtered.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsCards))]
+    [
+        ObservableProperty,
+        NotifyPropertyChangedFor(nameof(ShowsCards), nameof(CanUseAllTables))
+    ]
     public partial bool IsLoaded { get; set; }
+
+    /// <summary>
+    /// Every table is being read, at startup or again. A card is locked (<see cref="InstalledItem.IsChecked"/>)
+    /// until its own table has been read.
+    /// </summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanUseAllTables))]
+    public partial bool IsChecking { get; set; }
+
+    /// <summary>What works on every table (RESCAN, VR PATCH ALL TABLES) waits for the check to end.</summary>
+    public bool CanUseAllTables => IsLoaded && !IsChecking;
+
+    Task _check = Task.CompletedTask;
+
+    /// <summary>Waits until no check of every table is running, however it ended.</summary>
+    internal async Task CheckDoneAsync()
+    {
+        while (IsChecking)
+        {
+            await Task.WhenAny(_check);
+        }
+    }
+
+    /// <summary>The cards that are up to date in the check that's running: the end of it leaves them alone.</summary>
+    readonly HashSet<InstalledItem> _unlocked = [];
 
     [ObservableProperty]
     public partial string LoadingText { get; set; } = "Loading your tables…";
@@ -142,10 +172,10 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     /// <summary>My Tables can be used: the scan is in, or the saved cards are up.</summary>
     public bool ShowsCards => IsLoaded || ShowingSaved;
 
-    /// <summary>A whole rescan was asked for while the saved cards were up.</summary>
+    /// <summary>A check of every table was asked for while one was running.</summary>
     bool _rescanWanted;
 
-    /// <summary>Tables played or changed while the saved cards were up: read again once the scan is in.</summary>
+    /// <summary>Tables played or changed during a check: read again once it's done.</summary>
     readonly List<InstalledTable> _changedWhileChecking = [];
 
     // Asynchronously: the catalog's work mustn't run in the middle of the scan that completes this.
@@ -153,8 +183,6 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
 
     /// <summary>Completes with the first scan, for what needs the list of tables at startup.</summary>
     internal Task Ready => _loaded.Task;
-
-    int _scanGeneration;
 
     /// <summary>The cards as they were last time, without touching the table folders.</summary>
     void ShowSaved(List<SavedCard> saved)
@@ -243,18 +271,20 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
 
     /// <summary>
     /// The startup scan: the folders and each table's files are read in the background, so the window is up and
-    /// responding meanwhile. A <see cref="RefreshInstalled"/> in that time is newer, and this one is dropped.
+    /// responding meanwhile. The saved cards are shown first, and each is unlocked once its table has been read.
     /// </summary>
-    internal async Task LoadInstalledAsync()
+    internal Task LoadInstalledAsync() => _check = LoadFirstAsync();
+
+    async Task LoadFirstAsync()
     {
-        var generation = _scanGeneration;
+        IsChecking = true;
         try
         {
             var (saved, sizes) = await Task.Run(() =>
                 (TableListCache.Load(Settings), TableSizes.Load())
             );
             _savedSizes ??= sizes; // a scan meanwhile may have loaded them already, and counted more
-            if (generation == _scanGeneration && saved.Count > 0)
+            if (saved.Count > 0)
             {
                 try
                 {
@@ -268,13 +298,10 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             }
 
             var times = new ScanTimes();
-            var found = await Task.Run(() => ReadLibrary(times));
+            var found = await ReadUnlockingAsync(times, recheckVideos: false);
             StartupLog.Mark($"read {found.Count} tables ({times})");
-            if (generation == _scanGeneration)
-            {
-                ShowLibrary(found);
-                StartupLog.Mark("My Tables filled");
-            }
+            ShowLibrary(found);
+            StartupLog.Mark("My Tables filled");
         }
         finally
         {
@@ -286,25 +313,178 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
 
             // Also after a scan that failed (which is reported): the catalog mustn't wait for ever.
             IsLoaded = true;
+            IsChecking = false;
             _loaded.TrySetResult();
             App.Couch.Refresh(); // or it stays on "Loading your tables…" when the scan failed
+            AfterCheck();
         }
     }
 
-    /// <summary>The disk half of a rescan. Safe off the UI thread: it touches no view model.</summary>
-    List<CardFiles> ReadLibrary(ScanTimes? times = null)
+    /// <summary>
+    /// Every table read again in the background. The cards stay up, locked until each one's table has been read; Play
+    /// works meanwhile, as at startup.
+    /// </summary>
+    async Task CheckAgainAsync(bool countAllSizes)
+    {
+        IsChecking = true;
+        LoadingText = "Checking your tables…";
+        foreach (var item in _allInstalled)
+        {
+            item.IsChecked = false;
+        }
+
+        try
+        {
+            ShowLibrary(
+                await ReadUnlockingAsync(null, recheckVideos: countAllSizes),
+                countAllSizes
+            );
+        }
+        catch (Exception e)
+        {
+            App.Status.Text = "Couldn't read your tables: " + e.Message;
+            foreach (var item in _allInstalled)
+            {
+                item.IsChecked = true; // as they were before
+            }
+        }
+        finally
+        {
+            IsChecking = false;
+        }
+
+        AfterCheck();
+    }
+
+    /// <summary>What was asked for while a check was running, now that it's done.</summary>
+    void AfterCheck()
+    {
+        _unlocked.Clear();
+        var changed = TableInstaller.DistinctTables(_changedWhileChecking).ToArray();
+        _changedWhileChecking.Clear();
+        if (_rescanWanted)
+        {
+            _rescanWanted = false;
+            RefreshInstalled();
+        }
+        else if (changed.Length > 0)
+        {
+            RefreshTable(changed);
+        }
+    }
+
+    /// <summary>A few tables read, and how far the check is.</summary>
+    sealed record CheckProgress(List<CardFiles> Read, int Done, int Total);
+
+    /// <summary>Reads every table in the background, in the order the cards are shown, unlocking the cards as it goes.</summary>
+    async Task<List<CardFiles>> ReadUnlockingAsync(ScanTimes? times, bool recheckVideos)
+    {
+        _unlocked.Clear();
+        var shown = Installed.Select(i => i.Table.TablePath).ToList();
+        var text = LoadingText;
+        var reading = true;
+        var progress = new Progress<CheckProgress>(p =>
+        {
+            if (reading)
+            {
+                LoadingText = $"{text} {p.Done} of {p.Total}";
+                UnlockCards(p.Read);
+            }
+        });
+        try
+        {
+            return await Task.Run(() => 
+                ReadLibrary(shown, progress, times, recheckVideos, Settings)
+            );
+        }
+        finally
+        {
+            reading = false;
+        }
+    }
+
+    /// <summary>These tables have been read: their cards show what was found and can be used.</summary>
+    void UnlockCards(List<CardFiles> read)
+    {
+        var locked = new Dictionary<string, InstalledItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in _allInstalled.Where(i => !i.IsChecked))
+        {
+            locked.TryAdd(item.Table.TablePath, item);
+        }
+
+        foreach (var files in read)
+        {
+            if (!locked.TryGetValue(files.Table.TablePath, out var item))
+            {
+                continue; // new since last time: its card comes at the end
+            }
+
+            if (App.Status.IsBusy(files.Table.TablePath))
+            {
+                _changedWhileChecking.Add(files.Table); // a job is changing it: read again at the end
+            }
+
+            item.Rescanned(files.Table);
+            ApplyCard(item, files);
+            item.IsChecked = true;
+            _unlocked.Add(item);
+        }
+    }
+
+    /// <summary>The disk half of a check. Safe off the UI thread: it touches no view model.</summary>
+    /// <param name="first">The tables (by path) to read before the others, in this order.</param>
+    static List<CardFiles> ReadLibrary(
+        List<string> first,
+        IProgress<CheckProgress> progress,
+        ScanTimes? times,
+        bool recheckVideos,
+        AppSettings settings
+    )
     {
         var clock = Stopwatch.StartNew();
-        var tables = TableInstaller.Scan(Settings);
+        var tables = TableInstaller.Scan(settings);
         if (times != null)
         {
             times.Finding = clock.ElapsedMilliseconds;
         }
 
-        return tables.Select(t => ReadCard(t, times)).ToList();
+        var rank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in first)
+        {
+            rank.TryAdd(path, rank.Count);
+        }
+
+        var cards = new CardFiles[tables.Count];
+        var batch = new List<CardFiles>();
+        var done = 0;
+        var since = Environment.TickCount64;
+        foreach (
+            var at in Enumerable
+                .Range(0, tables.Count)
+                .OrderBy(i => rank.GetValueOrDefault(tables[i].TablePath, int.MaxValue))
+        )
+        {
+            batch.Add(cards[at] = ReadCard(tables[at], settings, times, recheckVideos));
+            done++;
+            if (Environment.TickCount64 - since >= 200)
+            {
+                progress.Report(new(batch, done, tables.Count));
+                batch = [];
+                since = Environment.TickCount64;
+            }
+        }
+
+        VideoChecks.Save();
+        return [.. cards]; // what's left in the batch is shown with the whole list
     }
 
-    CardFiles ReadCard(InstalledTable t, ScanTimes? times = null)
+    /// <param name="recheckVideos">Look for the videos' files, not only at their saved dates (<see cref="VideoChecks"/>).</param>
+    static CardFiles ReadCard(
+        InstalledTable t,
+        AppSettings settings,
+        ScanTimes? times = null,
+        bool recheckVideos = true
+    )
     {
         var clock = Stopwatch.StartNew();
         long last = 0;
@@ -319,7 +499,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         var facts = t.Facts();
         var roms = Lap();
         var addons = Enum.GetValues<AddonKind>()
-            .ToDictionary(k => k, k => Services.Addons.StateOf(t, k, Settings));
+            .ToDictionary(k => k, k => Services.Addons.StateOf(t, k, settings));
         var addonTime = Lap();
         var artwork = new CardArtwork(
             UserArtwork.Key(t, UserArtwork.Kind.Card),
@@ -347,8 +527,9 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             scale,
             height,
             t.IsVpx && MediaPackAudio.Existing(t.Folder) != null,
-            t.HasOwnFolder && LobbyVideo.Existing(t.Folder) != null,
-            t.IsVpx && LoadingVideo.Own(t) != null,
+            t.HasOwnFolder && VideoChecks.HasVideo(LobbyVideo.Folder(t.Folder), recheckVideos),
+            t.HasOwnFolder
+                && VideoChecks.HasVideo(LoadingVideo.TableFolder(t.Folder), recheckVideos),
             t.HasOwnFolder && WheelArt.Saved(t.Folder) != null,
             t.IsVpx && VrDmdFix.HasBackup(t.TablePath)
         );
@@ -403,8 +584,9 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     }
 
     /// <summary>
-    /// Reads every table again. For changes to the whole library (the table folders, a restore); a change to one
-    /// table goes through <see cref="RefreshTable"/>. Sizes are counted only for tables that have none saved.
+    /// Reads every table again, in the background (<see cref="CheckDoneAsync"/> waits for it). For changes to the
+    /// whole library (the table folders, a restore); a change to one table goes through <see cref="RefreshTable"/>.
+    /// Sizes are counted only for tables that have none saved.
     /// </summary>
     internal void RefreshInstalled() => RefreshInstalled(countAllSizes: false);
 
@@ -419,15 +601,19 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             return;
         }
 
-        if (ShowingSaved)
+        if (IsChecking)
         {
-            // The scan that's running may have passed what changed: again once it's in.
+            // The check that's running may have passed what changed: again once it's done.
             _rescanWanted = true;
             return;
         }
 
-        ShowLibrary(ReadLibrary(), countAllSizes);
-        _loaded.TrySetResult();
+        if (!IsLoaded)
+        {
+            return; // the startup scan is still to come
+        }
+
+        _check = CheckAgainAsync(countAllSizes);
     }
 
     /// <summary>
@@ -443,16 +629,25 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         }
 
         var changed = tables.OfType<InstalledTable>().ToList();
-        if (ShowingSaved)
+        if (IsChecking)
         {
-            // Not a scan here: it would hold up the window while the drive is still being read.
+            // Read again at the end, as the check may have read them before they changed. A store's game has no files
+            // here, and the check lists it anyway.
+            changed.RemoveAll(t => !t.EngineInfo.ManagesFiles);
             _changedWhileChecking.AddRange(changed);
-            return;
+            if (
+                !ShowsCards
+                || changed.Count == 0
+                || _allInstalled.Any(i =>
+                    !i.IsChecked && changed.Any(t => TableInstaller.SameTable(i.Table, t))
+                )
+            )
+            {
+                return; // a card that's still locked waits for the check
+            }
         }
-
-        if (!IsLoaded || changed.Any(t => !t.EngineInfo.ManagesFiles))
+        else if (!IsLoaded || changed.Any(t => !t.EngineInfo.ManagesFiles))
         {
-            // Before the first scan is in, it may have read this table's folder already: read them all.
             RefreshInstalled();
             return;
         }
@@ -461,7 +656,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         var found = TableInstaller.DistinctTables(
             changed.Select(TableInstaller.Rescan).OfType<InstalledTable>()
         );
-        var cards = found.Select(t => ReadCard(t)).ToList();
+        var cards = found.Select(t => ReadCard(t, Settings)).ToList();
         _stats = PlayStats.Load();
 
         // Out go the cards of what was there; in go what's there now, keeping a card when it's the same table.
@@ -486,11 +681,16 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
                 .Concat(items)
                 .OrderBy(i => i.Table.Manifest.GameName, StringComparer.OrdinalIgnoreCase),
         ];
+        if (IsChecking)
+        {
+            _unlocked.UnionWith(items);
+        }
         foreach (var gone in before.Except(items))
         {
             Sizes.Remove(gone.Table.TablePath);
         }
 
+        StartPinemhiBadges(items);
         ShowCollections(); // a new card's collection menu
         ShowInstalled();
         App.Couch?.Refresh();
@@ -538,7 +738,6 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     /// <summary>The UI half of a rescan: the cards for what <see cref="ReadLibrary"/> found.</summary>
     void ShowLibrary(List<CardFiles> found, bool countAllSizes = false)
     {
-        _scanGeneration++;
         // Re-read stats every time: the VR lobby and its launcher write them too.
         _stats = PlayStats.Load();
         // Tables found again keep their item (and so their card): a rescan runs after every table you play, install
@@ -553,7 +752,11 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             {
                 if (before.Remove(f.Table.TablePath, out var kept))
                 {
-                    kept.Rescanned(f.Table);
+                    // Unlocked during the check: it may have been changed since, so what was read is older.
+                    if (!_unlocked.Contains(kept))
+                    {
+                        kept.Rescanned(f.Table);
+                    }
                     return (Item: kept, Files: f);
                 }
                 return (Item: new InstalledItem(f.Table, App), Files: f);
@@ -566,10 +769,20 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         _ = EnsurePinemhiListAsync();
         foreach (var (item, files) in cards)
         {
-            ApplyCard(item, files);
-            item.IsChecked = true;
+            if (_unlocked.Contains(item))
+            {
+                item.ApplyStats(_stats);
+            }
+            else
+            {
+                ApplyCard(item, files);
+                item.IsChecked = true;
+            }
         }
+        MarkStartup("cards updated");
+        StartPinemhiBadges(_allInstalled);
         ShowInstalled();
+        MarkStartup("cards filtered");
         App.Couch?.Refresh(); // not built yet while this one loads
 
         // Sizes as saved, but tables gone are dropped. Counted: every table on RESCAN, else the ones without a size.
@@ -588,25 +801,20 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         _ = CountSizesAsync(toCount, isRescan: countAllSizes);
         StartLinking();
         SaveTableList();
+    }
 
-        if (_rescanWanted)
+    /// <summary>A line in startup.log, for the first scan only.</summary>
+    void MarkStartup(string step)
+    {
+        if (!_loaded.Task.IsCompleted)
         {
-            _rescanWanted = false;
-            _changedWhileChecking.Clear();
-            RefreshInstalled();
-        }
-        else if (_changedWhileChecking.Count > 0)
-        {
-            var changed = TableInstaller.DistinctTables(_changedWhileChecking).ToArray();
-            _changedWhileChecking.Clear();
-            RefreshTable(changed);
+            StartupLog.Mark(step);
         }
     }
 
     /// <summary>What a scan read for one card, onto the card.</summary>
     void ApplyCard(InstalledItem item, CardFiles files)
     {
-        item.RefreshPinemhi(Settings);
         ApplySaved(item, files);
         if (item.Table.IsVpx)
         {
@@ -1115,6 +1323,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     [RelayCommand(AllowConcurrentExecutions = true)]
     async Task ReinstallAsync(InstalledItem item)
     {
+        await WaitForCatalogAsync(item.Title);
         var marker = item.Table.IncompleteInstall;
         var gameId = marker?.GameId ?? item.Table.Manifest.GameId;
         var fileId = marker?.TableFileId ?? item.Table.Manifest.TableFileId;
@@ -1205,15 +1414,59 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     /// <summary>A PINemHi setting changed: the badges and menus say so.</summary>
     internal void RefreshPinemhi()
     {
-        RefreshPinemhiBadges();
+        StartPinemhiBadges(AllInstalled);
         _ = EnsurePinemhiListAsync();
     }
 
-    void RefreshPinemhiBadges()
+    Task _pinemhiBadges = Task.CompletedTask;
+
+    /// <summary>
+    /// Updates these cards' PINemHi badges. For a table PINemHi is on for, that can mean reading the script out of
+    /// the table file (only when it's new or has changed), so those are done in the background. One run at a time, so
+    /// the newest settings win.
+    /// </summary>
+    void StartPinemhiBadges(IReadOnlyList<InstalledItem> items)
     {
-        foreach (var item in AllInstalled)
+        var toRead = new List<InstalledItem>();
+        foreach (var item in items)
         {
-            item.RefreshPinemhi(Settings);
+            if (Pinemhi.EnabledFor(Settings, item.Table.Manifest))
+            {
+                item.ShowPinemhiMenu(Settings);
+                toRead.Add(item);
+            }
+            else
+            {
+                item.RefreshPinemhi(Settings);
+            }
+        }
+        if (toRead.Count > 0)
+        {
+            _pinemhiBadges = ReadPinemhiBadgesAsync(_pinemhiBadges, toRead);
+        }
+    }
+
+    async Task ReadPinemhiBadgesAsync(Task previous, List<InstalledItem> items)
+    {
+        await Task.WhenAny(previous); // however it ended
+        // A few at a time, so closing the app halfway keeps the answers so far.
+        foreach (var some in items.Chunk(25))
+        {
+            var tables = some.Select(i => i.Table).ToList();
+            var unsupported = await BackgroundIo.Run(() =>
+            {
+                var found = tables.Select(t => Pinemhi.Unsupported(Settings, t)).ToList();
+                Pinemhi.SaveRomless();
+                return found;
+            });
+            for (var i = 0; i < some.Length; i++)
+            {
+                // Else the table was read again meanwhile, and a later run does its badge.
+                if (ReferenceEquals(some[i].Table, tables[i]))
+                {
+                    some[i].ShowPinemhi(Settings, unsupported[i]);
+                }
+            }
         }
     }
 
@@ -1242,7 +1495,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         // Only a new list changes any badge; refreshing for a fresh one would ask again and loop.
         if (fetched)
         {
-            RefreshPinemhiBadges();
+            StartPinemhiBadges(AllInstalled);
         }
     }
 

@@ -153,6 +153,7 @@ public sealed partial class LibraryViewModel
         List<InstalledItem> toFix = [];
         try
         {
+            await CheckDoneAsync(); // tables just copied in are listed by it
             await _gameLinking;
             // Tables with a job running (update, add-on, ROM, Fix table match) are left alone: the job saves
             // vrtm.json from what it read at its start, and would undo the link, or this would undo its work.
@@ -215,6 +216,7 @@ public sealed partial class LibraryViewModel
 
             linking = false;
             AutoLinkProgress = "Reading the tables back…";
+            await CheckDoneAsync();
             // Read them back from disk: a rescan while this ran (a download finishing, the lobby closing) may have
             // replaced the tables with copies read before they were saved, which would still show as unlinked.
             if (changed.Count > 0)
@@ -341,7 +343,8 @@ public sealed partial class LibraryViewModel
             return;
         }
 
-        await App.Catalog.InstallAsync(u.Game, u.File, u.Table);
+        // The card's table, not the update's: a check may have read it again since.
+        await App.Catalog.InstallAsync(u.Game, u.File, item.Table);
     }
 
     [RelayCommand]
@@ -351,11 +354,18 @@ public sealed partial class LibraryViewModel
         // with anything else you start meanwhile. Each table has one update, so they can't collide, except that a
         // VPU Remix is made by patching its base table's file: remixes go once the tables they patch are updated,
         // so a patch never reads a base that's being replaced.
-        var updates = _allInstalled.Select(i => i.Update).OfType<TableUpdate>().ToList();
-        static bool IsRemixUpdate(TableUpdate u) =>
-            VpuRemix.IsRemix(u.File) || VpuRemix.IsRemix(u.Table.Manifest);
-        Task InstallAll(IEnumerable<TableUpdate> us) =>
-            Task.WhenAll(us.Select(u => App.Catalog.InstallAsync(u.Game, u.File, u.Table)));
+        var updates = _allInstalled
+            .Where(i => i.Update != null)
+            .Select(i => (Item: i, Update: i.Update!))
+            .ToList();
+        static bool IsRemixUpdate((InstalledItem Item, TableUpdate Update) u) =>
+            VpuRemix.IsRemix(u.Update.File) || VpuRemix.IsRemix(u.Item.Table.Manifest);
+        Task InstallAll(IEnumerable<(InstalledItem Item, TableUpdate Update)> us) =>
+            Task.WhenAll(
+                us.Select(u =>
+                    App.Catalog.InstallAsync(u.Update.Game, u.Update.File, u.Item.Table)
+                )
+            );
         await InstallAll(updates.Where(u => !IsRemixUpdate(u)));
         await InstallAll(updates.Where(IsRemixUpdate));
     }

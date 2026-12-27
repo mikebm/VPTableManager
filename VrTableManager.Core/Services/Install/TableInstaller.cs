@@ -1495,7 +1495,11 @@ public static class TableInstaller
         {
             table.Manifest.UserFolder = true;
         }
-        File.WriteAllText(path, JsonSerializer.Serialize(table.Manifest, JsonDefaults.Indented));
+        // Swapped in whole: a check in the background may be reading it.
+        SafeFile.WriteAllText(
+            path,
+            JsonSerializer.Serialize(table.Manifest, JsonDefaults.Indented)
+        );
     }
 
     /// <summary>
@@ -1703,13 +1707,18 @@ public static class TableInstaller
             ? new InstalledTable(m, t.TablePath, t.Folder) { SharedFolder = t.SharedFolder }
             : t;
 
-    static TableManifest? ReadManifest(string path)
+    static TableManifest? ReadManifest(string path, int tries = 5)
     {
         try
         {
             return File.Exists(path)
                 ? JsonSerializer.Deserialize<TableManifest>(File.ReadAllText(path))
                 : null;
+        }
+        catch (IOException) when (tries > 1)
+        {
+            Thread.Sleep(20); // it's being saved
+            return ReadManifest(path, tries - 1);
         }
         catch (Exception e)
             when (e
