@@ -99,9 +99,19 @@
             </Grid>
           </RadioButton>
           <RadioButton Classes="setupNav" GroupName="setupNav"
-                       IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=downloads}">
+                       IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=dof}">
             <Grid ColumnDefinitions="30,*">
               <TextBlock Classes="navNum" Text="08" />
+              <StackPanel Grid.Column="1">
+                <TextBlock Classes="navTitle" Text="Cabinet feedback" />
+                <TextBlock Classes="navSub" Text="DOF board, config, tests" />
+              </StackPanel>
+            </Grid>
+          </RadioButton>
+          <RadioButton Classes="setupNav" GroupName="setupNav"
+                       IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=downloads}">
+            <Grid ColumnDefinitions="30,*">
+              <TextBlock Classes="navNum" Text="09" />
               <StackPanel Grid.Column="1">
                 <TextBlock Classes="navTitle" Text="Downloads" />
                 <TextBlock Classes="navSub" Text="Table sites, the queue" />
@@ -111,7 +121,7 @@
           <RadioButton Classes="setupNav" GroupName="setupNav"
                        IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=updates}">
             <Grid ColumnDefinitions="30,*,Auto">
-              <TextBlock Classes="navNum" Text="09" />
+              <TextBlock Classes="navNum" Text="10" />
               <StackPanel Grid.Column="1">
                 <TextBlock Classes="navTitle" Text="Updates" />
                 <TextBlock Classes="navSub" Text="App, tables and engines" />
@@ -125,7 +135,7 @@
           <RadioButton Classes="setupNav" GroupName="setupNav"
                        IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=maintenance}">
             <Grid ColumnDefinitions="30,*">
-              <TextBlock Classes="navNum" Text="10" />
+              <TextBlock Classes="navNum" Text="11" />
               <StackPanel Grid.Column="1">
                 <TextBlock Classes="navTitle" Text="Maintenance" />
                 <TextBlock Classes="navSub" Text="Logs, storage, backup" />
@@ -137,7 +147,7 @@
           <RadioButton Classes="setupNav" GroupName="setupNav"
                        IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=games}">
             <Grid ColumnDefinitions="30,*">
-              <TextBlock Classes="navNum" Text="11" />
+              <TextBlock Classes="navNum" Text="12" />
               <StackPanel Grid.Column="1">
                 <TextBlock Classes="navTitle" Text="Future Pinball" />
                 <TextBlock Classes="navSub" Text="Desktop, VR, BAM and PuP" />
@@ -147,7 +157,7 @@
           <RadioButton Classes="setupNav" GroupName="setupNav"
                        IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=fp-controls}">
             <Grid ColumnDefinitions="30,*">
-              <TextBlock Classes="navNum" Text="12" />
+              <TextBlock Classes="navNum" Text="13" />
               <StackPanel Grid.Column="1">
                 <TextBlock Classes="navTitle" Text="Controls" />
                 <TextBlock Classes="navSub" Text="Buttons, nudge and plunger" />
@@ -159,7 +169,7 @@
           <RadioButton Classes="setupNav" GroupName="setupNav"
                        IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=uevr}">
             <Grid ColumnDefinitions="30,*">
-              <TextBlock Classes="navNum" Text="13" />
+              <TextBlock Classes="navNum" Text="14" />
               <StackPanel Grid.Column="1">
                 <TextBlock Classes="navTitle" Text="Pinball FX &amp; M" />
                 <TextBlock Classes="navSub" Text="Zen games through UEVR" />
@@ -169,7 +179,7 @@
           <RadioButton Classes="setupNav" GroupName="setupNav"
                        IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=leaderboards}">
             <Grid ColumnDefinitions="30,*">
-              <TextBlock Classes="navNum" Text="14" />
+              <TextBlock Classes="navNum" Text="15" />
               <StackPanel Grid.Column="1">
                 <TextBlock Classes="navTitle" Text="Leaderboards" />
                 <TextBlock Classes="navSub" Text="Online scores, PINemHi" />
@@ -196,19 +206,21 @@
       <setup:LobbySection DataContext="{Binding Lobby}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=lobby}" />
 
       <setup:CabinetSection DataContext="{Binding Lobby}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=cabinet}" />
-      <!-- 07 Downloads -->
+      <!-- 08 Cabinet feedback -->
+      <setup:DofSection DataContext="{Binding Dof}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=dof}" />
+      <!-- 09 Downloads -->
       <setup:DownloadsSection DataContext="{Binding Downloads}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=downloads}" />
-      <!-- 08 Updates -->
+      <!-- 10 Updates -->
       <setup:UpdatesSection DataContext="{Binding Updates}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=updates}" />
-      <!-- 09 Maintenance -->
+      <!-- 11 Maintenance -->
       <setup:MaintenanceSection DataContext="{Binding Maintenance}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=maintenance}" />
-      <!-- 10 Future Pinball -->
+      <!-- 12 Future Pinball -->
       <setup:FuturePinballSection DataContext="{Binding OtherGames}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=games}" />
-      <!-- 11 Future Pinball controls -->
+      <!-- 13 Future Pinball controls -->
       <setup:FuturePinballControlsSection DataContext="{Binding Controls}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=fp-controls}" />
-      <!-- 12 Pinball FX and M -->
+      <!-- 14 Pinball FX and M -->
       <setup:OtherGamesSection DataContext="{Binding OtherGames}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=uevr}" />
-      <!-- 13 Leaderboards -->
+      <!-- 15 Leaderboards -->
       <setup:LeaderboardsSection DataContext="{Binding Leaderboards}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=leaderboards}" />
     </Panel>
   </Grid>

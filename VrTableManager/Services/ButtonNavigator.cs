@@ -50,8 +50,8 @@ public sealed class ButtonNavigator : IDisposable
         // A key let go while another window had the focus never arrives here.
         window.Deactivated += (_, _) => _modifier = null;
         Reload();
-        _joysticks.Seen += text =>
-            Dispatcher.UIThread.Post(() => _vm.Play.ButtonNavigationLastPress = text);
+        _joysticks.Pressed += (input, name) =>
+            Dispatcher.UIThread.Post(() => _vm.Controls.ShowPress(input, name));
         _joysticks.DevicesChanged += text =>
             Dispatcher.UIThread.Post(() => _vm.Play.ButtonNavigationStatus = text);
         if (!OperatingSystem.IsWindows() || !_joysticks.Start())
@@ -76,7 +76,9 @@ public sealed class ButtonNavigator : IDisposable
     }
 
     // Not while a table the manager started is running: the buttons are the table's then.
-    bool Enabled => _vm.Settings.ButtonNavigation && !_vm.Play.TableRunning;
+    bool Enabled => _vm.Settings.ButtonNavigation
+        && !_vm.Play.TableRunning
+        && !_vm.Controls.ButtonsAreForTest;
 
     static KeyModifiers FlagOf(Key key) =>
         key is Key.LeftShift or Key.RightShift ? KeyModifiers.Shift

@@ -1,4 +1,4 @@
-<!-- Setup → 13 Leaderboards (PINemHi). -->
+<!-- Setup → 15 Leaderboards (PINemHi). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:VrTableManager.ViewModels"
@@ -11,7 +11,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="14 · OTHER" />
+          <TextBlock Classes="eyebrow" Text="15 · OTHER" />
           <TextBlock Classes="display" FontSize="42" Text="Leaderboards" />
           <TextBlock Classes="body" TextWrapping="Wrap"
                      Text="Optional online high scores through PINemHi (pinemhi.com), a free community service for Visual Pinball." />

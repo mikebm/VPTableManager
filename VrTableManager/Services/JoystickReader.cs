@@ -44,8 +44,11 @@ public sealed unsafe class JoystickReader : IDisposable
 
     string _devices = "";
 
-    /// <summary>Every new button press with what it is and the action it has, to tell what a controller sends.</summary>
-    public event Action<string>? Seen;
+    /// <summary>
+    /// Every new button press on the board's numbering, as VPX writes it, and the controller's name. Called on the
+    /// reader's own thread.
+    /// </summary>
+    public event Action<string, string>? Pressed;
 
     /// <param name="buttons">The buttons to use now; asked for on every press.</param>
     /// <param name="onAction">Called on the reader's own thread.</param>
@@ -243,21 +246,14 @@ public sealed unsafe class JoystickReader : IDisposable
             pad.Down.Remove(id);
         }
 
-        var news = new List<string>();
-        foreach (var id in pressed.Where(i => !pad.Held.Contains(i)))
+        foreach (var id in pressed.Where(i => !pad.Held.Contains(i) && i < StandardOffset))
         {
-            var what =
-                id >= StandardOffset ? $"standard button {id - StandardOffset}"
-                : id >= 0x100 ? $"hat {(id - 0x100) / 4} direction {(id - 0x100) % 4}"
-                : $"button {id}";
-            var does =
-                id >= StandardOffset ? ManagerGamepad(id - StandardOffset) : RawAction(pad, id);
-            news.Add($"{what} ({(does == CabinetAction.None ? "no action" : does)})");
-        }
-
-        if (news.Count > 0)
-        {
-            Seen?.Invoke("Last press: " + string.Join(", ", news));
+            // Controllers that share a GUID are numbered 1, 2… in the order they were found, as VPX does.
+            var n = _pads.Where(p => p.Guid == pad.Guid).ToList().IndexOf(pad) + 1;
+            Pressed?.Invoke(
+                $"SDLJoy_{pad.Guid}_{n};{id}",
+                SDL3.SDL_GetJoystickNameForID(pad.Id) ?? "Controller"
+            );
         }
 
         // A game controller's button shows up twice, by VPX's number and by the standard layout, in the same

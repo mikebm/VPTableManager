@@ -410,6 +410,33 @@ public sealed class AppSettings
     /// </summary>
     public string LobbyDofEffects { get; set; } = "auto";
 
+    /// <summary>The output board picked in Setup → Cabinet feedback (<see cref="DofBoards"/>); null until picked.</summary>
+    public string? DofBoard { get; set; }
+
+    /// <summary>The PinOne solenoid kit picked in Setup (<see cref="DofKits"/>); null until picked.</summary>
+    public string? DofKit { get; set; }
+
+    /// <summary>The sound output the exciters and bass shaker are on, for Setup's tests; null until picked.</summary>
+    public string? DofSpeakerDevice { get; set; }
+
+    /// <summary>What each settings file had before Setup changed nudge, plunger or sound (<see cref="VpxSensors"/>).</summary>
+    public Dictionary<string, Dictionary<string, string>>? VpxSensorsBefore { get; set; }
+
+    /// <summary>Moving a boost slider in Setup plays a short sound.</summary>
+    public bool DofBoostSound { get; set; } = true;
+
+    /// <summary>VR play doesn't vibrate the controllers while a cabinet board is plugged in.</summary>
+    public bool NoRumbleWithBoard { get; set; } = true;
+
+    /// <summary>The channels the amplifier feeds the bass shaker from, as Equalizer APO names them.</summary>
+    public string? DofShakerChannels { get; set; }
+
+    /// <summary>The player says the board's safety limits are set, so effects can be tested.</summary>
+    public bool DofSafetyConfirmed { get; set; }
+
+    /// <summary>[Plugin.DOF] Enable as it was in each ini before Setup switched it on, for Undo.</summary>
+    public Dictionary<string, string>? DofPluginBefore { get; set; }
+
     /// <summary>
     /// How big the VR lobby's cabinets are, in percent of a real machine (75–125, see <see cref="Lobby.LobbyLayout"/>).
     /// A bigger cabinet keeps the same gap to its neighbours, so the ring grows with it.

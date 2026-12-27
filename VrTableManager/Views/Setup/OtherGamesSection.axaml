@@ -1,4 +1,4 @@
-<!-- Setup → 12 Other games. -->
+<!-- Setup → 14 Other games. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:VrTableManager.ViewModels"
@@ -48,7 +48,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="13 · OTHER" />
+          <TextBlock Classes="eyebrow" Text="14 · OTHER" />
           <TextBlock Classes="display" FontSize="42" Text="Pinball FX &amp; M" />
           <TextBlock Classes="body" Text="Optional Zen pinball games, launched in VR through UEVR." />
         </StackPanel>

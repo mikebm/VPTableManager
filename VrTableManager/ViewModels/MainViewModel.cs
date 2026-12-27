@@ -41,6 +41,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public UpdatesViewModel Updates { get; }
     public MaintenanceViewModel Maintenance { get; }
     public LeaderboardsViewModel Leaderboards { get; }
+    public DofViewModel Dof { get; }
 
     readonly ChildViewModel[] _children;
 
@@ -80,6 +81,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             Updates = new(this),
             Maintenance = new(this),
             Leaderboards = new(this),
+            Dof = new(this),
         ];
         Status.BusyChanged += Library.SetBusy;
         LoadChildSettings(Settings);
@@ -339,6 +341,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public void PrepareToClose()
     {
         Library.SaveTableListNow(); // renames and the like since the last scan
+        _ = Dof.EndTestAsync(); // closing DofBridge's input turns the outputs off even if this isn't finished
         Downloads.PrepareToClose();
     }
 

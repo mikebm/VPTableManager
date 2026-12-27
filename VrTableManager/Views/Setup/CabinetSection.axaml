@@ -169,7 +169,7 @@
           </StackPanel>
         </Border>
 
-        <Button Classes="small setupNext" Content="NEXT: DOWNLOADS  ›" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="downloads" />
+        <Button Classes="small setupNext" Content="NEXT: CABINET FEEDBACK  ›" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="dof" />
       </StackPanel>
     </Grid>
   </ScrollViewer>

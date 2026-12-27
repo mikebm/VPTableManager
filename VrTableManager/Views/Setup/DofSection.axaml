@@ -1,0 +1,229 @@
+<!-- Setup → 08 Cabinet feedback: the output board, DOF, its config and a test of each effect. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VrTableManager.ViewModels"
+             xmlns:s="using:VrTableManager.Services"
+             x:Class="VrTableManager.Views.Setup.DofSection"
+             xmlns:svc="clr-namespace:VrTableManager.Services;assembly=VrTableManager"
+             x:DataType="vm:DofViewModel">
+  <ScrollViewer>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="980" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Classes="setupPage">
+        <StackPanel Classes="setupHead">
+          <TextBlock Classes="eyebrow" Text="08 · GENERAL" />
+          <TextBlock Classes="display" FontSize="42" Text="Cabinet feedback (DOF)" />
+          <TextBlock Classes="body" TextWrapping="Wrap" Text="Solenoids, motors and lights on a pinball cabinet. Work down this page from the top." />
+          <Button Classes="small" Content="CHECK AGAIN" HorizontalAlignment="Left" Command="{Binding RefreshCommand}" />
+        </StackPanel>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="1. Your board" />
+            <ComboBox Width="320" PlaceholderText="Pick your board" ItemsSource="{Binding BoardChoices}" SelectedIndex="{Binding BoardIndex}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding BoardNote}" />
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding BoardAdvice}" IsVisible="{Binding BoardAdvice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSettingsTool}">
+              <Button Classes="small" Content="DOWNLOAD THE LATEST SETTINGS TOOL" Command="{Binding DownloadToolCommand}" />
+              <Button Classes="small" Content="OPEN THE TOOL" Command="{Binding OpenToolCommand}" IsVisible="{Binding HasDownloadedTool}" />
+              <Button Classes="small" Content="ITS DOWNLOAD PAGE" Command="{Binding OpenSettingsToolCommand}" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding ToolStatus}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="You don't need to map your cabinet buttons in the board's tool for this app: it reads the buttons you set up in VPX." IsVisible="{Binding HasSettingsTool}" />
+            <CheckBox IsChecked="{Binding SafetyConfirmed}"
+                      Content="Every solenoid and motor has a life extender or a time limit set" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="2. VPX" />
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding VpxStatus}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="small" Content="TURN ON VPX'S DOF PLUGIN" Command="{Binding EnablePluginCommand}" IsVisible="{Binding CanEnablePlugin}" />
+              <Button Classes="small" Content="UNDO" Command="{Binding UndoPluginCommand}" IsVisible="{Binding CanUndoPlugin}" />
+            </StackPanel>
+            <TextBlock Classes="h2" Text="DirectOutput" />
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding DirectOutputStatus}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="3. Your DOF config" />
+            <TextBlock Classes="body" TextWrapping="Wrap"
+                       Text="The DOF Config Tool is a website that writes the file saying which output does what. It isn't DirectOutput, and it isn't your board's settings tool. It's run by volunteers and takes donations." />
+            <TextBlock Classes="body" TextWrapping="Wrap"
+                       Text="1. Register and log in.&#10;2. Under Cabinet, open Devices, set your board to 1 (PinOne for any PinOne) and click Update.&#10;3. If your solenoids share toys, make the combos under Combine Toys.&#10;4. Open Port Assignments, pick what each output drives and click Update. P:001 is output 1 on the board.&#10;5. Click Generate config at the top right. The zip that downloads is picked up from your Downloads folder." />
+            <StackPanel Spacing="8" IsVisible="{Binding ShowKits}">
+              <TextBlock Text="Cleveland's suggested layout" FontWeight="SemiBold" />
+              <ComboBox Width="420" HorizontalAlignment="Left" PlaceholderText="Pick your solenoid kit" ItemsSource="{Binding KitChoices}" SelectedIndex="{Binding KitIndex}" />
+              <SelectableTextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding KitSteps}" />
+              <Button Classes="small" Content="CLEVELAND'S DOF GUIDE" HorizontalAlignment="Left" Command="{Binding OpenGuideCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="small" Content="OPEN THE DOF CONFIG TOOL" Command="{Binding OpenConfigToolCommand}" />
+              <Button Classes="small" Content="CHOOSE A ZIP OR INI…" Command="{Binding ChooseZipCommand}" />
+              <Button Classes="small" Content="PUT THE OLD CONFIG BACK" Command="{Binding UndoConfigCommand}" IsVisible="{Binding CanUndoConfig}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding WaitingForZip}">
+              <TextBlock Classes="muted" Text="Waiting for the zip…" VerticalAlignment="Center" />
+              <Button Classes="small" Content="STOP WAITING" Command="{Binding StopWaitingCommand}" />
+            </StackPanel>
+            <TextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding ConfigStatus}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="4. Test" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Start with lights. Close tables, the lobby and the board's settings tool first. A flipper test may do nothing if your board drives the flippers from the buttons. Tick the box under Your board to turn the buttons on." />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Motors: test the shaker and gear motor first with their sliders on the PinOne tool's Outputs page (Cleveland puts Gear on output 11 and Shaker on 12, with PWM Enabled on). The Shaker button here tests the shaker through DOF. The test table has no gear motor."
+                       IsVisible="{Binding ShowKits}" />
+            <ComboBox Width="320" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:DofTarget">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ItemsControl ItemsSource="{Binding Effects}" IsEnabled="{Binding CanTest}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="s:DofEffect">
+                  <Button Classes="small" Margin="0,0,8,8" Content="{Binding Name}"
+                          Command="{Binding $parent[ItemsControl].((vm:DofViewModel)DataContext).TestEffectCommand}"
+                          CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="small" Content="TEST ALL" Command="{Binding TestAllCommand}" IsEnabled="{Binding CanTest}" />
+              <Button Classes="small" Content="STOP" Command="{Binding StopTestCommand}" IsVisible="{Binding Testing}" />
+            </StackPanel>
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding TestStatus}" />
+            <TextBlock Classes="body" TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding PowerWarning}" IsVisible="{Binding PowerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="5. Exciters and bass shaker" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="These run on sound, not DOF. Pick the output your amplifier is on, start with its volume low and press each button. For the bass shaker, also turn up Shaker Volume and Shaker Frequency on the amplifier." />
+            <TextBlock Text="Set up the output in Windows" FontWeight="SemiBold" />
+            <TextBlock Classes="body" TextWrapping="Wrap"
+                       Text="1. On the Playback tab, click the amplifier's output once, then Configure.&#10;2. Choose 7.1 Surround for four exciters, or 5.1 for two.&#10;3. Untick Subwoofer, and finish.&#10;4. Come back and press CHECK AGAIN.&#10;If Configure is greyed out, or only Stereo is listed, check you picked the amplifier. Unplugging its USB cable shows which entry it is." />
+            <Button Classes="small" Content="OPEN WINDOWS SPEAKER SETUP" HorizontalAlignment="Left" Command="{Binding OpenSoundSetupCommand}" />
+            <TextBlock Text="Set up VPX" FontWeight="SemiBold" />
+            <TextBlock Classes="body" TextWrapping="Wrap"
+                       Text="Pick the amplifier under Test below, then save it here. Haptics are a second copy of the table sounds for another sound device. Leave them off if your amplifier drives the shaker." />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+              <TextBlock Text="Playfield output mode" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding SoundModes}" SelectedIndex="{Binding SoundModeIndex}" />
+              <TextBlock Grid.Row="1" Text="Haptic sound device" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="1" Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding HapticChoices}" SelectedItem="{Binding Haptic}" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="16">
+              <CheckBox Content="Cabinet play" IsChecked="{Binding SoundForCabinet}" />
+              <CheckBox Content="VR play (instead of the headset)" IsChecked="{Binding SoundForVr}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="small" Content="SAVE TO VPX" Command="{Binding SaveSoundCommand}" />
+              <Button Classes="small" Content="UNDO" Command="{Binding UndoSoundCommand}" />
+            </StackPanel>
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding SoundStatus}" />
+            <TextBlock Text="Test" FontWeight="SemiBold" />
+            <ComboBox Width="420" PlaceholderText="Pick the amplifier's output" ItemsSource="{Binding SpeakerDevices}" SelectedItem="{Binding Speaker}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="svc:SpeakerDevice">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ItemsControl ItemsSource="{Binding SpeakerTests}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="s:SsfTest">
+                  <Button Classes="small" Margin="0,0,8,8" Content="{Binding Name}"
+                          Command="{Binding $parent[ItemsControl].((vm:DofViewModel)DataContext).TestSpeakerCommand}"
+                          CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Find the bass shaker: tick the channels to try, press PLAY LOW TONE, and leave ticked only what moves it. An amplifier may take the shaker's signal from several channels. The shaker boost goes to the ticked ones. The amplifier's Shaker Volume is the only control for the shaker alone." />
+            <ItemsControl ItemsSource="{Binding ShakerChannelTicks}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChannelTick">
+                  <CheckBox Margin="0,0,16,4" Content="{Binding Channel.Name}" IsChecked="{Binding IsTicked}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="small" Content="PLAY LOW TONE" HorizontalAlignment="Left" Command="{Binding FindShakerCommand}" />
+            <Button Classes="small" Content="STOP" HorizontalAlignment="Left" Command="{Binding StopSpeakerCommand}" />
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding SpeakerStatus}" />
+            <TextBlock Text="Boost" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Windows stops at 100%. The free Equalizer APO can go further, on the output picked under Test. Install it, tick your amplifier when it asks which devices, and restart the PC. The boost applies to everything played there. Start low, since a big boost can distort loud sounds. Moving a slider saves it, and can play a short sound so you can compare. The bass shaker slider raises the low sounds of the ticked channels, so whatever else is on them gets more bass too. Together with another slider, no channel goes over +12 dB." />
+            <Button Classes="small" Content="GET EQUALIZER APO" HorizontalAlignment="Left" Command="{Binding GetEqualizerCommand}" IsVisible="{Binding !HasEqualizer}" />
+            <StackPanel Spacing="8" IsVisible="{Binding HasEqualizer}">
+              <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Row="0" Text="Exciters" VerticalAlignment="Center" />
+              <Slider Grid.Row="0" Grid.Column="1" Width="300" Minimum="0" Maximum="{Binding MaxBoost}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ExciterGain}" />
+              <TextBlock Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Text="{Binding ExciterGain, StringFormat=+{0:0} dB}" />
+              <TextBlock Grid.Row="1" Text="Backbox speakers" VerticalAlignment="Center" />
+              <Slider Grid.Row="1" Grid.Column="1" Width="300" Minimum="0" Maximum="{Binding MaxBoost}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding FrontGain}" />
+              <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Text="{Binding FrontGain, StringFormat=+{0:0} dB}" />
+              <TextBlock Grid.Row="2" Text="Bass shaker" VerticalAlignment="Center" />
+              <Slider Grid.Row="2" Grid.Column="1" Width="300" Minimum="0" Maximum="{Binding MaxBoost}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ShakerGain}" />
+              <TextBlock Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" Text="{Binding ShakerGain, StringFormat=+{0:0} dB}" />
+              </Grid>
+              <CheckBox Content="Play a sound when I move a slider" IsChecked="{Binding BoostSound}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="small" Content="REMOVE BOOST" Command="{Binding RemoveBoostCommand}" />
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding BoostStatus}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="Controller vibration" />
+            <CheckBox Content="No controller vibration in VR when a cabinet board is plugged in" IsChecked="{Binding NoRumbleWithBoard}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="With no board plugged in, the Quest controllers vibrate as VPX is set to. This doesn't change DOF." />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="6. The VR lobby" />
+            <CheckBox IsChecked="{Binding App.Lobby.LobbyDof}" Content="Fire the cabinet's DOF effects in the VR lobby" />
+            <Button Classes="small" Content="MORE VR LOBBY SETTINGS" HorizontalAlignment="Left" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="lobby" />
+          </StackPanel>
+        </Border>
+
+        <Button Classes="small setupNext" Content="NEXT: DOWNLOADS  ›" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="downloads" />
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

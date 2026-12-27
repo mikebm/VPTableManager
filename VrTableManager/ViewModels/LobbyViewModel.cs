@@ -360,6 +360,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
                 App.Status.Text = "The lobby is already open.";
                 return;
             }
+            await App.Dof.EndTestAsync(); // the lobby uses the board
             using var lobby = LobbyRunner.Start(program, dotnetRoot, cabinet);
             App.Downloads.Jobs.Remove(job);
             App.Status.Text = cabinet

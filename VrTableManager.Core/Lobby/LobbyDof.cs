@@ -295,6 +295,27 @@ public static class LobbyDof
         return dotNet() ?? libDof;
     }
 
+    /// <summary>The installed 32-bit DirectOutput, which Future Pinball uses; null when there's none.</summary>
+    public static Install? FindDotNet32() =>
+        Find(
+            RegisteredFolders(),
+            [@"C:\DirectOutput"],
+            f =>
+                File.Exists(f)
+                && (
+                    DllIs64(f) == false
+                    || (
+                        DllIs64(f) == null
+                        && !string.Equals(
+                            Path.GetFileName(Path.GetDirectoryName(f)),
+                            "x64",
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+                ),
+            DllIs64
+        );
+
     /// <summary>
     /// An installed .NET DirectOutput: the 64-bit one when there is one (a 32-bit-only install still works, through
     /// the 32-bit helper). Looks where DOF's COM object is registered, then in DOF's usual folder (C:\DirectOutput,

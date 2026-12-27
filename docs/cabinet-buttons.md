@@ -52,6 +52,10 @@ With the [table list](vr-lobby.md#the-table-list) up, the d-pad and left stick u
 
 In a table, the controller does what you set up in VPX.
 
+## Button test
+
+**Setup → VPX controls → Button test** lists each button or key as you press it, with what VPX does with it. Tick the box to stop the buttons moving around the manager while you are on that page. Your Exit button unticks it.
+
 ## Moving around the manager
 
 The same buttons move around the manager itself, in every play mode, from a keyboard (a cabinet board that types keys) or a joystick or game controller. It uses what you've set up in VPX, so there is nothing else to set. Turn it off under **Setup → VPX controls → Moving around the manager**.
@@ -113,6 +117,20 @@ Joystick buttons only count on the board VPX has them mapped for, so a game pad 
 
 ## Cabinet feedback (DOF)
 
+**Setup → Cabinet feedback** gets DOF ready, for tables as well as the lobby. Work down the page:
+
+1. **Your board.** Pick it from the list. The page lists what to set on it before anything is tested. For a PinOne, **DOWNLOAD THE LATEST SETTINGS TOOL** gets it from the maker's GitHub releases, and **OPEN THE TOOL** runs it.
+2. **VPX.** Turn on VPX's DOF plugin for every play mode. **UNDO** puts the setting back.
+3. **Your DOF config.** **OPEN THE DOF CONFIG TOOL** opens it in your browser. Register, add your board, assign its outputs and click **Generate Config**. The app picks the zip up from your Downloads folder and asks before installing it. **CHOOSE A ZIP OR INI…** installs one you already have. The config it replaces is backed up, and `Cabinet.xml` is left alone. For a PinOne, pick your solenoid kit to see Cleveland's suggested Combine Toys and output layout. The DOF Config Tool is run by volunteers and takes donations.
+4. **Test.** A button for each effect in the config's `dof_test` table. It needs the VR lobby installed.
+5. **Exciters and bass shaker.** These run on sound, not DOF. **OPEN WINDOWS SPEAKER SETUP** opens the window where you set it to 7.1 or 5.1. Pick the output your amplifier is on, then play a tone on each speaker channel.
+   You can also save the playfield output mode and haptic sound device to VPX here.
+   With [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installed on the amplifier, sliders boost the exciters, the backbox speakers and the bass shaker by up to 12 dB. Moving a slider saves it. It also plays a short sound, unless you untick the box. The app writes `vrtm-exciters.txt` in Equalizer APO's config folder and includes it from `config.txt`. **REMOVE BOOST** takes both out. To find the bass shaker, tick a channel and press **PLAY LOW TONE**. The shaker boost goes to the channels you leave ticked.
+   **Controller vibration** turns VPX's rumble off for VR play while a cabinet board is plugged in. It doesn't change DOF. It's on by default.
+6. **The VR lobby.** Turn its DOF effects on or off.
+
+### In the VR lobby
+
 With **Setup → VR lobby → Cabinet feedback (DOF)** on, the lobby fires your cabinet's DOF effects as you browse: flipper pulses, lights, shaker and so on. It's off by default.
 
 You don't have to install DOF separately. VPX comes with a DOF plugin (libdof, in VPX's `plugins\dof` folder), and the lobby can use it. It picks the DOF your tables use:
@@ -142,3 +160,14 @@ Each event is pulsed for 150 ms; durations and blinks set in the Config Tool tak
 When a table starts, the lobby lets go of DOF so the table's DOF can use the output boards. Letting go turns every output off, so the Start effect (E806) only gets under a second, and a longer one set for it in the Config Tool gets cut short. DOF comes back on when you return to the lobby.
 
 If nothing fires, look in the lobby's log (see above) for lines starting `DOF:`. `effects from table …` says which effects it fires and why. `ready …, global config …` means it's running with that config. With VPX's plugin, `global config none` is fine as long as the same line counts one or more table config files; with none of either it has nothing to fire. `error …` says why it isn't running, and `not found` means the lobby found neither VPX's DOF plugin nor `DirectOutput.dll`.
+
+## Nudge and plunger
+
+**Setup → VPX controls → Nudge and plunger on a cabinet board** points VPX at your board.
+
+1. Calibrate the board in its settings tool. For a PinOne, tick **Enable Velocity Output (Rx/Ry)**.
+2. Press **READ THE BOARD**, then pull the plunger or push the cabinet to see which axis moves.
+3. Tick the ways of playing to save for, then press **SAVE NUDGE** and **SAVE PLUNGER**. This replaces the sensors VPX had there.
+4. In VPX, turn on **Plunger quick release**.
+
+**UNDO** puts back the settings from before.

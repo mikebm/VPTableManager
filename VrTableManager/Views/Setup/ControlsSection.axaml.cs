@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using VrTableManager.Services;
 using VrTableManager.ViewModels;
 
 namespace VrTableManager.Views.Setup;
@@ -31,6 +32,11 @@ public partial class ControlsSection : UserControl
                 return;
             }
 
+            if (Vm is { } shown)
+            {
+                shown.ButtonTestShown = IsVisible;
+            }
+
             if (IsVisible)
             {
                 Vm?.RefreshControls();
@@ -47,6 +53,11 @@ public partial class ControlsSection : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        if (Vm is { } shown)
+        {
+            shown.ButtonTestShown = IsVisible;
+        }
+
         _top = TopLevel.GetTopLevel(this);
         _top?.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         _top?.AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -66,6 +77,12 @@ public partial class ControlsSection : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         StopWaiting();
+        if (Vm is { } hidden)
+        {
+            hidden.ButtonTestShown = false;
+        }
+
+        _down.Clear();
         _top?.RemoveHandler(KeyDownEvent, OnKeyDown);
         _top?.RemoveHandler(KeyUpEvent, OnKeyUp);
         if (_top is Window w)
@@ -93,14 +110,26 @@ public partial class ControlsSection : UserControl
         if (IsVisible && Vm is { CapturingRow: null } vm)
         {
             vm.RefreshControls();
+            if (vm.ResumeReading)
+            {
+                vm.ResumeReading = false;
+                vm.ReadBoardCommand.Execute(null);
+            }
         }
     }
 
     /// <summary>Switching away (Alt+Tab, the Windows key, a click elsewhere) isn't a key for the row.</summary>
     void OnWindowDeactivated(object? sender, EventArgs e)
     {
+        var reading = Vm?.IsReadingBoard == true;
         StopWaiting();
+        if (reading && Vm is { } vm)
+        {
+            vm.ResumeReading = true;
+        }
+
         _held = PhysicalKey.None;
+        _down.Clear(); // a key let go elsewhere never arrives here
     }
 
     static bool IsSwitchModifier(PhysicalKey k) =>
@@ -109,6 +138,9 @@ public partial class ControlsSection : UserControl
                 or PhysicalKey.AltRight
                 or PhysicalKey.MetaLeft
                 or PhysicalKey.MetaRight;
+
+    /// <summary>Keys held, so a repeat isn't listed again.</summary>
+    readonly HashSet<PhysicalKey> _down = [];
 
     void OnKeyDown(object? sender, KeyEventArgs e)
     {
@@ -122,6 +154,12 @@ public partial class ControlsSection : UserControl
         {
             e.Handled = true;
             return;
+        }
+
+        // Cabinet boards that type keys show in the button test too.
+        if (IsVisible && ScanCodes.From(e.PhysicalKey) is { } pressed && _down.Add(e.PhysicalKey))
+        {
+            Vm?.ShowPress(VpxKeyMap.KeyInput(pressed));
         }
 
         if (!IsVisible || Vm is not { CapturingRow: not null } vm)
@@ -144,6 +182,7 @@ public partial class ControlsSection : UserControl
 
     void OnKeyUp(object? sender, KeyEventArgs e)
     {
+        _down.Remove(e.PhysicalKey);
         if (_pendingModifier != PhysicalKey.None && e.PhysicalKey == _pendingModifier)
         {
             _pendingModifier = PhysicalKey.None;

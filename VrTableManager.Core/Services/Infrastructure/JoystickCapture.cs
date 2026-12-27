@@ -12,6 +12,9 @@ namespace VrTableManager.Services;
 /// moved later is found, and the file is never held while VPX updates it. Every call is on the thread that opened it.
 /// </para>
 /// </summary>
+/// <summary>A controller and where its axes are, from -32768 to 32767.</summary>
+public sealed record ControllerAxes(string Device, string Name, IReadOnlyList<short> Values);
+
 public sealed class JoystickCapture : IDisposable
 {
     const uint InitJoystick = 0x00000200;
@@ -73,6 +76,9 @@ public sealed class JoystickCapture : IDisposable
     delegate byte HatFn(IntPtr joystick, int hat);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    delegate short AxisFn(IntPtr joystick, int axis);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     delegate void UpdateFn();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -91,6 +97,8 @@ public sealed class JoystickCapture : IDisposable
         _hats;
     readonly ButtonFn _button;
     readonly HatFn _hat;
+    readonly CountFn _axes;
+    readonly AxisFn _axis;
     readonly UpdateFn _update;
 
     sealed class Pad
@@ -136,6 +144,8 @@ public sealed class JoystickCapture : IDisposable
         _guidToString = Fn<GuidToStringFn>("SDL_GUIDToString");
         _name = Fn<NameFn>("SDL_GetJoystickName");
         _buttons = Fn<CountFn>("SDL_GetNumJoystickButtons");
+        _axes = Fn<CountFn>("SDL_GetNumJoystickAxes");
+        _axis = Fn<AxisFn>("SDL_GetJoystickAxis");
         _hats = Fn<CountFn>("SDL_GetNumJoystickHats");
         _button = Fn<ButtonFn>("SDL_GetJoystickButton");
         _hat = Fn<HatFn>("SDL_GetJoystickHat");
@@ -258,6 +268,30 @@ public sealed class JoystickCapture : IDisposable
         {
             pad.ReadyAt = ready;
         }
+    }
+
+    /// <summary>Every plugged-in controller's axes as they are now.</summary>
+    public IReadOnlyList<ControllerAxes> Axes()
+    {
+        if (_disposed)
+        {
+            return [];
+        }
+
+        if (DateTime.UtcNow >= _nextScan)
+        {
+            Scan();
+        }
+
+        _update();
+        return
+        [
+            .. _pads.Select(p => new ControllerAxes(
+                p.Device,
+                p.Name,
+                [.. Enumerable.Range(0, Math.Max(0, _axes(p.Handle))).Select(i => _axis(p.Handle, i))]
+            )),
+        ];
     }
 
     static readonly byte[] HatDirections = [HatLeft, HatRight, HatUp, HatDown]; // VPX's order

@@ -777,6 +777,7 @@ public sealed partial class ControlsViewModel(MainViewModel app) : ChildViewMode
     public void ReleaseControllers()
     {
         PauseControllers();
+        StopReadingBoard();
         if (_joysticks == null)
         {
             return;

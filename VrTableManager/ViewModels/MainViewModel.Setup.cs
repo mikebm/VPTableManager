@@ -16,6 +16,7 @@ public sealed partial class MainViewModel
         "fit",
         "lobby",
         "cabinet",
+        "dof",
         "downloads",
         "updates",
         "maintenance",
@@ -36,6 +37,15 @@ public sealed partial class MainViewModel
             SetupSection = SetupSections[0];
             return;
         }
+        if (value == "dof")
+        {
+            _ = Dof.Refresh();
+        }
+        else
+        {
+            _ = Dof.EndTestAsync(); // its Stop button is out of sight
+        }
+
         if (Settings.SetupSection == value)
         {
             return;
@@ -47,6 +57,18 @@ public sealed partial class MainViewModel
     /// <summary>The top tab showing: 0 My Tables, 1 Get Tables, 2 Setup.</summary>
     [ObservableProperty]
     public partial int MainTab { get; set; }
+
+    partial void OnMainTabChanged(int value)
+    {
+        if (value != 2)
+        {
+            _ = Dof.EndTestAsync();
+        }
+        else if (SetupSection == "dof")
+        {
+            _ = Dof.Refresh();
+        }
+    }
 
     static readonly int[] ScreenTurns = [0, 90, 270];
 

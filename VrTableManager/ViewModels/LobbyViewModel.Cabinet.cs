@@ -66,6 +66,7 @@ public sealed partial class LobbyViewModel
         try
         {
             // Off the UI thread: it goes through every table's PuP pack first.
+            await App.Dof.EndTestAsync(); // VPX's tables use the board
             using var vpx = await Task.Run(() => Launcher.StartVpxFrontend(Settings));
             App.Play.TableRunning = true; // the buttons are VPX's now
             App.Status.Text = "VPX's frontend is running. This window comes back when you quit it.";

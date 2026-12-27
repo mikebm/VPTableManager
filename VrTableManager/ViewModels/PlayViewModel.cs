@@ -19,10 +19,6 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
     /// <summary>A table the manager started is running: the buttons belong to it, not to the manager.</summary>
     public bool TableRunning { get; internal set; }
 
-    /// <summary>The last controller button pressed and what it does in the manager.</summary>
-    [ObservableProperty]
-    public partial string ButtonNavigationLastPress { get; set; } = "Last press: none yet";
-
     /// <summary>Which controllers are being read for moving around the manager.</summary>
     [ObservableProperty]
     public partial string ButtonNavigationStatus { get; set; } = "";
@@ -248,6 +244,7 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
             var held = App.Status.TryBeginBusy(item.Table.TablePath);
             try
             {
+                await App.Dof.EndTestAsync(); // the table uses the board
                 proc = await engine.LaunchAsync(Settings, item.Table, mode, CancellationToken.None);
             }
             finally

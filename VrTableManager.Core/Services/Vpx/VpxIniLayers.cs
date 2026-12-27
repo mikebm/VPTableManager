@@ -331,7 +331,18 @@ public static class VpxIniLayers
         {
             yield return ("Player", "ForceBloomOff", "1");
         }
+
+        // On a cabinet the buttons and toys are what's felt, not the headset's controllers. DOF is a separate
+        // setting and isn't touched.
+        if (mode == PlayMode.Vr && s.NoRumbleWithBoard && CabinetBoardPluggedIn())
+        {
+            yield return ("Player", "RumbleMode", "0");
+        }
     }
+
+    /// <summary>Whether an output board the app knows by its USB ID is plugged in.</summary>
+    static bool CabinetBoardPluggedIn() =>
+        OperatingSystem.IsWindows() && DofBoards.Suggest(DofBoards.ConnectedDevices()) != null;
 
     /// <summary>
     /// Set for one table's launch and never kept, even if VPX writes them back changed: the PinUP Player folder is
