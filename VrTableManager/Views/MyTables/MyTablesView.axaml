@@ -54,7 +54,7 @@
 
       <!-- Table updates banner: one slim line -->
       <Border CornerRadius="10" Padding="14,6" BorderBrush="{StaticResource Insert}" BorderThickness="1" Background="#14E5483B"
-              IsVisible="{Binding TableUpdateCount, Converter={x:Static v:Converters.NonZero}}"
+              IsVisible="{Binding TableUpdateNoticeCount, Converter={x:Static v:Converters.NonZero}}"
               ToolTip.Tip="Authors released newer versions. Updating keeps your ROMs, high scores and table settings.">
         <Grid ColumnDefinitions="Auto,*,Auto">
           <TextBlock FontFamily="{StaticResource Display}" FontWeight="Black" FontSize="18" Foreground="{StaticResource Insert}"

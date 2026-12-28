@@ -41,7 +41,7 @@ See [Fixes made for VR](docs/installing-tables.md#fixes-made-for-vr).
 Add-ons are matched to the table's ROM and installed where VPX's plugins look. They're tracked, so a newer version shows up as an update. Already have a pack? Each add-on menu has **Add a … you already have** for its archive or unpacked folder.
 
 ### Staying up to date
-- Every time the app starts, it checks for new versions of VR Table Manager, your tables, their add-ons, Visual Pinball X, UEVR and BAM. **SHOW THEM** (or the **Updates** filter) lists the tables with a newer version. Update one, or all of them with one button. Turn update tracking on or off for a linked table in its ⋯ menu; it is on by default.
+- Every time the app starts, it checks for new versions of VR Table Manager, your tables, their add-ons, Visual Pinball X, UEVR and BAM. **SHOW THEM** (or the **Updates** filter) lists the tables with a newer version. Update one, or all of them with one button. If you would rather not see updates in My Tables, untick **Show table updates in My Tables** on **Setup → Updates**. Turn update tracking on or off for a linked table in its ⋯ menu; it is on by default.
 - Updating a table keeps its ROMs, high scores, settings, favourite star and play history.
 
 ### VR, desktop or cabinet

@@ -380,6 +380,12 @@ public sealed class AppSettings
     /// </summary>
     public bool ButtonNavigation { get; set; } = true;
 
+    /// <summary>
+    /// My Tables shows the table updates banner, the count on its tab and the UPDATE badges on cards. Setup → Updates
+    /// lists table updates either way.
+    /// </summary>
+    public bool ShowTableUpdateNotices { get; set; } = true;
+
     /// <summary>The cabinet lobby's playfield screen (<see cref="Lobby.CabinetLobby.Key"/>); empty is the primary one.</summary>
     public string LobbyPlayfieldScreen { get; set; } = "";
 

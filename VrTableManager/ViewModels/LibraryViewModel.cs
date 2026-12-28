@@ -89,7 +89,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         InstalledFilter = UpdatesFilter;
     }
 
-    [ObservableProperty]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowCardUpdates))]
     public partial string InstalledFilter { get; set; } = "All";
 
     [ObservableProperty]
@@ -1028,9 +1028,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
                 .OrderBy(i => LetterRails.SortKey(i.Title), StringComparer.OrdinalIgnoreCase),
             NotTrackedFilter => pool.Where(i => i.IsUpdateTrackingOff)
                 .OrderBy(i => LetterRails.SortKey(i.Title), StringComparer.OrdinalIgnoreCase),
-            LinkedFilter => pool.Where(i =>
-                    i.Table.Manifest.TableFileId != "" || i.IsCustomLinked
-                )
+            LinkedFilter => pool.Where(i => i.Table.Manifest.TableFileId != "" || i.IsCustomLinked)
                 .OrderBy(i => LetterRails.SortKey(i.Title), StringComparer.OrdinalIgnoreCase),
             UnlinkedFilter => pool.Where(IsUnlinked)
                 .OrderBy(i => LetterRails.SortKey(i.Title), StringComparer.OrdinalIgnoreCase),

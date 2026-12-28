@@ -47,7 +47,7 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Text="MY TABLES" VerticalAlignment="Center" />
             <Border Classes="chip hot" Padding="6,1" VerticalAlignment="Center"
-                    IsVisible="{Binding Library.TableUpdateCount, Converter={x:Static v:Converters.NonZero}}"
+                    IsVisible="{Binding Library.TableUpdateNoticeCount, Converter={x:Static v:Converters.NonZero}}"
                     ToolTip.Tip="Table updates available">
               <TextBlock Text="{Binding Library.TableUpdateCount}" />
             </Border>

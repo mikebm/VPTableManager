@@ -71,7 +71,15 @@
         <StackPanel Orientation="Horizontal" Spacing="5" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Top"
                     IsVisible="{Binding Owner.Library.BadgesOnArt}">
           <Border Classes="chip hot" IsVisible="{Binding IsIncomplete}"><TextBlock Text="INCOMPLETE" /></Border>
-          <Border Classes="chip hot" IsVisible="{Binding HasUpdate}"><TextBlock Text="UPDATE" /></Border>
+          <Border Classes="chip hot">
+            <Border.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="HasUpdate" />
+                <Binding Path="Owner.Library.ShowCardUpdates" />
+              </MultiBinding>
+            </Border.IsVisible>
+            <TextBlock Text="UPDATE" />
+          </Border>
           <Border Classes="chip hot" IsVisible="{Binding NeedsRom}"><TextBlock Text="NEEDS ROM" /></Border>
           <Border Classes="chip quiet" IsVisible="{Binding IsUpdateTrackingOff}"
                   ToolTip.Tip="Update tracking is off; this table is omitted from catalog update checks">
@@ -531,7 +539,15 @@
           <WrapPanel IsVisible="{Binding Owner.Library.BadgesInText}">
             <Border Classes="chip" Margin="0,0,5,4"><TextBlock Text="{Binding EngineBadge}" /></Border>
             <Border Classes="chip hot" Margin="0,0,5,4" IsVisible="{Binding IsIncomplete}"><TextBlock Text="INCOMPLETE" /></Border>
-            <Border Classes="chip hot" Margin="0,0,5,4" IsVisible="{Binding HasUpdate}"><TextBlock Text="UPDATE" /></Border>
+            <Border Classes="chip hot" Margin="0,0,5,4">
+              <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="HasUpdate" />
+                  <Binding Path="Owner.Library.ShowCardUpdates" />
+                </MultiBinding>
+              </Border.IsVisible>
+              <TextBlock Text="UPDATE" />
+            </Border>
             <Border Classes="chip hot" Margin="0,0,5,4" IsVisible="{Binding NeedsRom}"><TextBlock Text="NEEDS ROM" /></Border>
             <Border Classes="chip quiet" Margin="0,0,5,4" IsVisible="{Binding IsUpdateTrackingOff}"
                     ToolTip.Tip="Update tracking is off; this table is omitted from catalog update checks">
@@ -566,7 +582,13 @@
             <TextBlock Classes="muted" FontSize="11.5" TextWrapping="Wrap" Text="{Binding RomUnavailableText}"
                        IsVisible="{Binding RomUnavailable}" />
           </Panel>
-          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0" IsVisible="{Binding HasUpdate}">
+          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+            <Grid.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="HasUpdate" />
+                <Binding Path="Owner.Library.ShowCardUpdates" />
+              </MultiBinding>
+            </Grid.IsVisible>
             <TextBlock FontSize="12" Foreground="{StaticResource Insert}" FontWeight="SemiBold" Text="{Binding UpdateLabel}"
                        TextWrapping="Wrap" VerticalAlignment="Center" />
             <Button Grid.Column="1" Classes="small" Content="UPDATE" Margin="8,0,0,0"

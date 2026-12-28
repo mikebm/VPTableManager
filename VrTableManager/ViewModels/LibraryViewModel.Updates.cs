@@ -9,8 +9,24 @@ namespace VrTableManager.ViewModels;
 // My Tables: newer catalog versions of installed tables, and their rule sheets.
 public sealed partial class LibraryViewModel
 {
-    [ObservableProperty]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(TableUpdateNoticeCount))]
     public partial int TableUpdateCount { get; set; }
+
+    /// <summary>Setup → Updates: whether My Tables points out table updates.</summary>
+    [
+        ObservableProperty,
+        NotifyPropertyChangedFor(nameof(TableUpdateNoticeCount), nameof(ShowCardUpdates))
+    ]
+    public partial bool ShowTableUpdateNotices { get; set; } = true;
+
+    partial void OnShowTableUpdateNoticesChanged(bool value) =>
+        SaveSetting(s => s.ShowTableUpdateNotices = value);
+
+    /// <summary>The count for My Tables' banner and tab: 0, hiding both, with the notices off.</summary>
+    public int TableUpdateNoticeCount => ShowTableUpdateNotices ? TableUpdateCount : 0;
+
+    /// <summary>Cards show their update. With the notices off, they still do under the Updates filter.</summary>
+    public bool ShowCardUpdates => ShowTableUpdateNotices || InstalledFilter == UpdatesFilter;
 
     [ObservableProperty]
     public partial string TableUpdateText { get; set; } = "Checking after the catalog loads…";
@@ -51,7 +67,9 @@ public sealed partial class LibraryViewModel
             i.Table.Manifest.TableFileId != "" && !i.Table.Manifest.TrackUpdates
         );
         var untracked = UnlinkedCount = _allInstalled.Count(IsUnlinked);
-        AutoLinkableCount = _allInstalled.Count(i => IsUnlinked(i) && !i.Table.Manifest.CustomVersion && i.Table.IsVpx && i.CanRename);
+        AutoLinkableCount = _allInstalled.Count(i =>
+            IsUnlinked(i) && !i.Table.Manifest.CustomVersion && i.Table.IsVpx && i.CanRename
+        );
         var others =
             untracked == 0 ? ""
             : untracked == 1
