@@ -630,6 +630,20 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
             App.Status.Text = "Couldn't add the ROM: " + e.Message;
             return;
         }
+
+        try
+        {
+            // A clone may need its parent set too: the card then asks for it.
+            await Task.Run(() => RomRequirements.RefreshParents(item.Table, Settings));
+            if (TableInstaller.CanRename(item.Table))
+            {
+                TableInstaller.SaveManifest(item.Table);
+            }
+        }
+        catch (Exception e)
+        {
+            App.Status.Text = "The ROM was copied, but the table's vrtm.json wasn't saved: " + e.Message;
+        }
         App.Library.RefreshTable(item.Table);
     }
 }

@@ -1354,15 +1354,31 @@ public static class TableInstaller
         }
     }
 
+    /// <summary>
+    /// Copies a ROM zip into the table's pinmame\roms. When the table has no ROM name, or only one from a zip
+    /// added before, the manifest takes this zip's name. The caller saves the manifest.
+    /// </summary>
     public static string AddRom(InstalledTable table, string romZip)
     {
-        var dest = Path.Combine(table.Folder, "pinmame", "roms", Path.GetFileName(romZip));
+        // A browser's " (1)" on a second download isn't part of the ROM's name.
+        var rom = System.Text.RegularExpressions.Regex.Replace(
+            Path.GetFileNameWithoutExtension(romZip),
+            @" \(\d+\)$",
+            ""
+        );
+        var dest = Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip");
         CopyFile(romZip, dest);
-        // No ROM name known for this table: the zip you picked names it.
-        if (table.Manifest.RomNames.Count == 0 && CanRename(table))
+        var m = table.Manifest;
+        if (
+            (m.RomNames.Count == 0 || m.RomPicked)
+            && !m.RomParents.Contains(rom, StringComparer.OrdinalIgnoreCase)
+            && CanRename(table)
+        )
         {
-            table.Manifest.RomNames = [Path.GetFileNameWithoutExtension(romZip)];
-            SaveManifest(table);
+            m.RomNames = [rom];
+            m.RomParents = [];
+            m.RomAlias = null;
+            m.RomPicked = true;
         }
         return dest;
     }
@@ -1885,11 +1901,18 @@ public static class TableInstaller
                 m.RomNames = [];
                 m.RomParents = [];
                 m.RomAlias = null;
+                m.RomPicked = false;
             }
-            else if (script.RomName == null && m.RomAlias == null)
+            // A zip you added and still have stays the table's ROM.
+            else if (
+                script.RomName == null
+                && m.RomAlias == null
+                && !(m.RomPicked && table.LoadedRom != null)
+            )
             {
                 m.RomNames = VpsRomNames(game);
                 m.RomParents = [];
+                m.RomPicked = false;
             }
         }
         try

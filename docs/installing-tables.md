@@ -101,7 +101,7 @@ Most tables based on a real machine need its ROM to run. The app gets it for you
 - **ROM ▾ on a table card:**
   - **Get ROM** fetches it again, or for the first time if it was missing.
   - **Get all ROM versions** downloads every version on the ROM page, each under its original name. That's handy if you switch between versions in the script.
-  - **Add a ROM zip you have…** copies in one you already have.
+  - **Add a ROM zip you have…** copies in one you already have. It's also offered, as **ADD ROM**, on an unlinked table whose ROM name isn't known. You can add another zip there if you picked the wrong one.
   - **Search VPUniverse for the ROM** shows up when the catalog has no download for it, and opens a search.
 
 Tables without a ROM (original tables, most EMs) skip all this.

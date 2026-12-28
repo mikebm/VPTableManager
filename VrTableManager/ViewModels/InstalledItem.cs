@@ -167,7 +167,7 @@ public sealed partial class InstalledItem : ObservableObject
     /// False while the card shows what was saved last time and the table's folder hasn't been read yet: only Play
     /// works, as anything that changes files could undo what changed since.
     /// </summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRename), nameof(CanTrackUpdates))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanRename), nameof(CanTrackUpdates), nameof(CanAddRom))]
     public partial bool IsChecked { get; set; } = true;
 
     /// <summary>The picture the card had last time, shown until the catalog has loaded.</summary>
@@ -378,6 +378,21 @@ public sealed partial class InstalledItem : ObservableObject
         !NeedsRom && RomSource != null && Table.Manifest.RomCheck < RomRequirements.Version;
 
     public bool NeedsRom => Table.MissingRoms.Count > 0;
+
+    /// <summary>
+    /// ADD ROM: a ROM is missing, or the table isn't linked to a catalog version and its ROM name is unknown or
+    /// from a zip you added. Only where the name can be saved (not a loose .vpx).
+    /// </summary>
+    public bool CanAddRom =>
+        NeedsRom
+        || (
+            Table.IsVpx
+            && Table.Manifest.TableFileId == ""
+            && (Table.Manifest.RomNames.Count == 0 || Table.Manifest.RomPicked)
+            && !Table.Manifest.ScriptUsesNoPinMame
+            && !RomRequirements.TaggedNoRom(Table.Manifest)
+            && CanRename
+        );
 
     /// <summary>Where the catalog has attract audio for this table (set by the view model); empty when it has none.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanGetAttractAudio))]

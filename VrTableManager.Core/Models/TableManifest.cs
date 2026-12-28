@@ -55,6 +55,12 @@ public sealed class TableManifest
     /// <summary>ROM names the table expects in pinmame/roms (from VPS).</summary>
     public List<string> RomNames { get; set; } = [];
 
+    /// <summary>The name in <see cref="RomNames"/> is that of a zip you added, so adding another replaces it.</summary>
+    public bool RomPicked { get; set; }
+
+    /// <summary>The ROM check read the table script and it doesn't use PinMAME.</summary>
+    public bool ScriptUsesNoPinMame { get; set; }
+
     /// <summary>
     /// Parent ROM sets the table's ROM also needs (a clone takes files from its parent, e.g. afm_113b
     /// needs afm_113). Only listed when PinMAME said the set isn't complete without them.

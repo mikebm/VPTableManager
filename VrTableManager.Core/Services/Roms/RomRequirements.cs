@@ -18,7 +18,7 @@ namespace VrTableManager.Services;
 public static class RomRequirements
 {
     /// <summary>Bump when the check learns something new, so installed tables are checked again.</summary>
-    public const int Version = 8;
+    public const int Version = 9;
 
     /// <summary>The Virtual Pinball Spreadsheet's tag for a table file that runs without PinMAME.</summary>
     public const string NoRomFeature = "no ROM";
@@ -45,13 +45,16 @@ public static class RomRequirements
             m.RomCheck = Version;
         }
 
-        var before = (string.Join(",", m.RomNames), string.Join(",", m.RomParents), m.RomAlias);
+        var before = State();
         AltPacks.FixLayout(t.Folder);
         MoveBundledRoms(t.Folder);
         MoveLooseNvram(t.Folder);
         TableMusic.FixLayout(t.Folder, t.TablePath);
 
         var info = RomDetector.Inspect(t.TablePath);
+        m.ScriptUsesNoPinMame = !info.UsesPinMame;
+        // A name the script gives, or no ROM at all, takes over from a zip you added.
+        m.RomPicked &= info.RomName == null && !info.NoRomNeeded && !TaggedNoRom(m);
         if (info.NoRomNeeded || TaggedNoRom(m))
         {
             m.RomNames = [];
@@ -106,8 +109,16 @@ public static class RomRequirements
         m.RomParents = ParentsNeeded(s, pinmameDir, game);
         return Changed();
 
-        bool Changed() =>
-            before != (string.Join(",", m.RomNames), string.Join(",", m.RomParents), m.RomAlias);
+        bool Changed() => before != State();
+
+        (string, string, string?, bool, bool) State() =>
+            (
+                string.Join(",", m.RomNames),
+                string.Join(",", m.RomParents),
+                m.RomAlias,
+                m.RomPicked,
+                m.ScriptUsesNoPinMame
+            );
     }
 
     /// <summary>
