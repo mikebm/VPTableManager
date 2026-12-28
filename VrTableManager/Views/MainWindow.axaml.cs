@@ -96,6 +96,7 @@ public partial class MainWindow : Window, IUiHost
                 p.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase) || Directory.Exists(p)
             )
             .ToList();
+
     bool TakesDrops => !_vm.Couch.IsOpen && !DialogOpen;
 
     void OnDragOver(object? sender, DragEventArgs e)
@@ -811,16 +812,23 @@ public partial class MainWindow : Window, IUiHost
         return result;
     }
 
-    IReadOnlyList<VrTableManager.Lobby.CabinetScreen> IUiHost.Screens() =>
+    IReadOnlyList<VrTableManager.Lobby.CabinetScreen> IUiHost.Screens()
+    {
+        // In the Cabinet page's order, so a screen has the same number on both.
+        var order = VrTableManager.Services.Displays.All().Select(d => (d.X, d.Y)).ToList();
+        return
         [
-            .. Screens.All.Select(s => new VrTableManager.Lobby.CabinetScreen(
-                s.Bounds.X,
-                s.Bounds.Y,
-                s.Bounds.Width,
-                s.Bounds.Height,
-                s.IsPrimary
-            )),
+            .. Screens
+                .All.Select(s => new VrTableManager.Lobby.CabinetScreen(
+                    s.Bounds.X,
+                    s.Bounds.Y,
+                    s.Bounds.Width,
+                    s.Bounds.Height,
+                    s.IsPrimary
+                ))
+                .OrderBy(s => order.IndexOf((s.X, s.Y)) is var i && i < 0 ? int.MaxValue : i),
         ];
+    }
 
     public void ShowScreenLabels(IReadOnlyList<VrTableManager.Services.Display> displays)
     {

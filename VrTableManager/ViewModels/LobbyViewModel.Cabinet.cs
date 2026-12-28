@@ -182,8 +182,8 @@ public sealed partial class LobbyViewModel
         var names = screens
             .Select(
                 (m, i) =>
-                    $"Screen {i + 1}: {m.Width}?{m.Height} "
-                    + (m.Primary ? "(main)" : $"at {CabinetLobby.Key(screens, i)}")
+                    $"Screen {i + 1}: {m.Width}x{m.Height}"
+                    + (m.Primary ? " (main)" : $" at {CabinetLobby.Key(screens, i)}")
             )
             .ToList();
         var keys = screens.Select((_, i) => CabinetLobby.Key(screens, i)).ToList();

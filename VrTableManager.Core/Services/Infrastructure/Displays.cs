@@ -22,6 +22,7 @@ public sealed record Display(
 /// <summary>The monitors Windows has on, named the way VPX (through SDL) names them.</summary>
 public static partial class Displays
 {
+    /// <summary>In the order of Windows' display configuration, which should be how Windows Settings numbers them.</summary>
     public static IReadOnlyList<Display> All()
     {
         if (!OperatingSystem.IsWindows())
@@ -41,7 +42,7 @@ public static partial class Displays
 
     static List<Display> Query()
     {
-        var friendly = FriendlyNames();
+        var configured = Configured();
         var found = new List<(string Device, int X, int Y, int W, int H, bool Primary)>();
         EnumDisplayMonitors(
             IntPtr.Zero,
@@ -69,13 +70,15 @@ public static partial class Displays
         return
         [
             .. found
-                .OrderBy(f => f.X)
+                .OrderBy(f => configured.TryGetValue(f.Device, out var c) ? c.Order : int.MaxValue)
+                .ThenBy(f => f.X)
                 .ThenBy(f => f.Y)
                 .Select(f =>
                 {
                     // A monitor whose name Windows didn't give can't be named the way VPX does, so it isn't one to save.
-                    var known = friendly.TryGetValue(f.Device, out var found);
-                    var name = known ? found! : "Unnamed monitor";
+                    var name = configured.GetValueOrDefault(f.Device).Name;
+                    var known = !string.IsNullOrEmpty(name);
+                    name = known ? name : "Unnamed monitor";
                     return new Display(
                         $"{name} [{f.X}, {f.Y}]",
                         name,
@@ -90,10 +93,14 @@ public static partial class Displays
         ];
     }
 
-    /// <summary>The monitor's own name by the display it's on ("\\.\DISPLAY1"), from Windows' display configuration.</summary>
-    static Dictionary<string, string> FriendlyNames()
+    /// <summary>
+    /// The monitor's name and its place in Windows' display configuration, by the display it's on ("\\.\DISPLAY1").
+    /// </summary>
+    static Dictionary<string, (int Order, string Name)> Configured()
     {
-        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, (int Order, string Name)>(
+            StringComparer.OrdinalIgnoreCase
+        );
         int paths = 0,
             modes = 0;
         byte[] pathBuffer = [],
@@ -148,9 +155,10 @@ public static partial class Displays
 
             var device = Encoding.Unicode.GetString(source, 20, 64).TrimEnd('\0');
             var name = Encoding.Unicode.GetString(target, 36, 128).TrimEnd('\0');
-            if (device.Length > 0 && name.Length > 0)
+            // Duplicated screens share a display: the first one counts.
+            if (device.Length > 0)
             {
-                result[device] = name;
+                result.TryAdd(device, (i, name));
             }
         }
         return result;
