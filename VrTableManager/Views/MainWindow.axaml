@@ -130,7 +130,7 @@
                             IsVisible="{Binding IsWaitingForUser}" ToolTip.Tip="Opens the file's page in your browser again" />
                     <Button Classes="small" Content="I SAVED IT…" IsVisible="{Binding IsWaitingForUser}"
                             Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Downloads.PickDownloadedFileCommand}" CommandParameter="{Binding}"
-                            ToolTip.Tip="Saved the file somewhere other than your Downloads folder? Point to it." />
+                            ToolTip.Tip="Saved the file somewhere other than your downloads folder? Point to it." />
                     <Button Classes="small primary" Content="DONE" Command="{Binding DoneWaitingCommand}" IsVisible="{Binding WaitingForMany}"
                             ToolTip.Tip="Finished downloading the files you want from this page" />
                     <Button Classes="small danger" Content="CANCEL" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}" />

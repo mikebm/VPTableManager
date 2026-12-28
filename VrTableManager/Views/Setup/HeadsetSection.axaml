@@ -44,7 +44,8 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <CheckBox Content="Warn me before a VR launch when SteamVR is the active runtime" IsChecked="{Binding WarnSteamVrRuntime}" />
+            <CheckBox Content="I know what I'm doing: don't warn me about using SteamVR" IsChecked="{Binding KeepSteamVr}"
+                      IsVisible="{Binding IsSteamVrRuntime}" />
             <WrapPanel>
               <Button Classes="small" Content="OPEN META QUEST LINK" Margin="0,0,8,8" IsVisible="{Binding HasMetaLinkApp}" Command="{Binding OpenMetaLinkAppCommand}" />
               <Button Classes="small" Content="RECHECK" Margin="0,0,8,8" Command="{Binding App.RecheckSetupCommand}" />

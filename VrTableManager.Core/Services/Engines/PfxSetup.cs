@@ -225,18 +225,23 @@ public static partial class PfxSetup
 
     public static string InjectorPath(AppSettings s) => Path.Combine(s.UevrDir, "UEVRInjector.exe");
 
-    public static IEnumerable<string> UevrCandidateDirs()
+    public static IEnumerable<string> UevrCandidateDirs(string? browserDownloads = null)
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         yield return Path.Combine(home, "VPinball", "UEVR");
+        if (!string.IsNullOrWhiteSpace(browserDownloads))
+        {
+            yield return Path.Combine(browserDownloads, "UEVR");
+        }
+
         yield return Path.Combine(home, "Downloads", "UEVR");
         yield return Path.Combine(home, "Documents", "UEVR");
         yield return @"C:\UEVR";
         yield return @"C:\Games\UEVR";
     }
 
-    public static string? AutoDetectUevr() =>
-        UevrCandidateDirs().FirstOrDefault(d => File.Exists(Path.Combine(d, "UEVRInjector.exe")));
+    public static string? AutoDetectUevr(string? browserDownloads = null) =>
+        UevrCandidateDirs(browserDownloads).FirstOrDefault(d => File.Exists(Path.Combine(d, "UEVRInjector.exe")));
 
     /// <summary>Unpacks a downloaded UEVR profile zip into %APPDATA%\UnrealVRMod\&lt;game process&gt;.</summary>
     public static void ImportProfile(string zip, ZenGame? g = null)

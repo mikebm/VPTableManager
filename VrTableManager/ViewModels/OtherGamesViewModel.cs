@@ -458,7 +458,9 @@ public sealed partial class OtherGamesViewModel(MainViewModel app) : ChildViewMo
         string? failure = null;
         try
         {
-            var source = FuturePinballBamProfiles.FindExtractedAioFolder();
+            var source = FuturePinballBamProfiles.FindExtractedAioFolder(
+                App.Downloads.Assisted.DownloadsDir
+            );
             source ??= await Ui.PickFolderAsync(
                 "Choose the extracted Future Pinball and BAM Essentials folder"
             );

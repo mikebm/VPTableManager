@@ -11,7 +11,7 @@ This covers getting a table into VR Table Manager and adding its extras: the ROM
 Where the file is hosted decides what happens next:
 
 - **GitHub and direct links** just download.
-- **VPUniverse, VPForums and other community sites** want you to download yourself. The download page opens in your normal browser. Sign in if it asks, accept the site's terms and click Download. The app watches your Downloads folder and takes the file from there. If you saved it somewhere else, click **I SAVED IT…** on the job and point it at the file.
+- **VPUniverse, VPForums and other community sites** want you to download yourself. The download page opens in your normal browser. Sign in if it asks, accept the site's terms and click Download. The app watches your Downloads folder and takes the file from there. If your browser saves downloads to another folder, choose that folder with **CHANGE FOLDER** under **Setup → Downloads**. If you saved it somewhere else, click **I SAVED IT…** on the job and point it at the file.
 
 You can follow every install under **Setup → Downloads**. If you close the app halfway through, it offers to finish next time.
 
@@ -77,7 +77,7 @@ A patch made from a different table, or a different version of it, can't be appl
 From **Get Tables**, click **INSTALL** on the remix. Or, on the base table's card in My Tables, use **⋯** (MORE) **→ VPU Remixes → Get from the catalog**. That list only shows remixes of this table. The ones that won't fit are marked "needs an older version" or "made for another table" and listed last.
 
 1. If you don't have the base table, the app offers to install it first, then the remix.
-2. The VPUniverse page opens in your browser. Download the `.dif` there. The app picks it up from your Downloads folder, the same way it does for tables.
+2. The VPUniverse page opens in your browser. Download the `.dif` there. The app picks it up from your Downloads folder (or the folder chosen under **Setup → Downloads**), the same way it does for tables.
 3. The app asks whether to install the remix **as a new table** next to the original, or **in place of** the original.
 
 **Already downloaded a remix?** On the base table's card, use **⋯ → VPU Remixes → Add a remix file you downloaded…**. It takes a `.dif`, a zip with one in it, or a remix someone has already made into a `.vpx`. The app asks which catalog remix it is, or **NOT LISTED** if it isn't in the catalog. It warns you before going on if the catalog says the remix is for a different table, or if the patch's size doesn't match your table.

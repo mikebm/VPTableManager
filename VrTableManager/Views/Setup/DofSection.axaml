@@ -56,7 +56,7 @@
             <TextBlock Classes="body" TextWrapping="Wrap"
                        Text="The DOF Config Tool is a website that writes the file saying which output does what. It isn't DirectOutput, and it isn't your board's settings tool. It's run by volunteers and takes donations." />
             <TextBlock Classes="body" TextWrapping="Wrap"
-                       Text="1. Register and log in.&#10;2. Under Cabinet, open Devices, set your board to 1 (PinOne for any PinOne) and click Update.&#10;3. If your solenoids share toys, make the combos under Combine Toys.&#10;4. Open Port Assignments, pick what each output drives and click Update. P:001 is output 1 on the board.&#10;5. Click Generate config at the top right. The zip that downloads is picked up from your Downloads folder." />
+                       Text="1. Register and log in.&#10;2. Under Cabinet, open Devices, set your board to 1 (PinOne for any PinOne) and click Update.&#10;3. If your solenoids share toys, make the combos under Combine Toys.&#10;4. Open Port Assignments, pick what each output drives and click Update. P:001 is output 1 on the board.&#10;5. Click Generate config at the top right. The zip that downloads is picked up from your downloads folder." />
             <StackPanel Spacing="8" IsVisible="{Binding ShowKits}">
               <TextBlock Text="Cleveland's suggested layout" FontWeight="SemiBold" />
               <ComboBox Width="420" HorizontalAlignment="Left" PlaceholderText="Pick your solenoid kit" ItemsSource="{Binding KitChoices}" SelectedIndex="{Binding KitIndex}" />

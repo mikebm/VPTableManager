@@ -21,10 +21,7 @@ public sealed partial class LibraryViewModel
     async Task AddRemixFile(InstalledItem item)
     {
         var onto = item.Table;
-        var downloads = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads"
-        );
+        var downloads = App.Downloads.Assisted.DownloadsDir;
         if (
             await Ui.PickFileAsync(
                 $"Choose the {onto.Manifest.GameName} remix you downloaded",

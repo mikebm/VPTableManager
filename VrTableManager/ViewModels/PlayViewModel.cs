@@ -405,9 +405,15 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
                 return true;
             }
 
+            // With SteamVR kept on purpose, the headset may not be a Quest.
+            var steamVr =
+                !Settings.WarnSteamVrRuntime && OpenXrRuntimes.Active() is { IsSteamVr: true };
             var hasLinkApp = File.Exists(HeadsetViewModel.MetaLinkApp);
             var message =
-                hs.State == HeadsetState.NotConnected
+                hs.State == HeadsetState.NotConnected && steamVr
+                    ? "Your headset isn't connected, so the table would open on your monitor instead.\n\n"
+                        + "Start SteamVR and turn on your headset, then press Try again. On a Quest, connect Quest Link or Virtual Desktop first."
+                : hs.State == HeadsetState.NotConnected
                     ? "Your Quest isn't connected to the PC, so the table would open on your monitor instead.\n\n"
                         + "1. Open Meta Quest Link on this PC.\n"
                         + "2. Connect the Quest with a USB-C cable, or use Air Link (same Wi-Fi).\n"
@@ -463,7 +469,9 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
             quest
                 ? "• A gamepad is ignored for a few seconds after anything is pressed on the Quest controllers."
                 : "• Put the Quest controllers down so nothing gets pressed by accident.",
-            runtime == "OpenVR"
+            runtime == "OpenVR" && !Settings.WarnSteamVrRuntime
+                ? "• In the UEVR window that opens, keep OpenVR selected."
+            : runtime == "OpenVR"
                 ? "⚠ Last time UEVR ran through OpenVR (SteamVR). In the UEVR window that opens, choose OpenXR before it injects; it's smoother for these games."
                 : "• In the UEVR window that opens, keep OpenXR selected.",
             "• UEVR's own menu: hold both thumbsticks for a moment (or press Insert). A quick click no longer opens it.",

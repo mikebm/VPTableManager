@@ -31,7 +31,10 @@ public sealed partial class DownloadsViewModel : ChildViewModel, IAsyncDisposabl
         : base(app)
     {
         LeftFromLastTime = Pending.Items;
-        Assisted = new AssistedDownloader(app.Ui.OpenExternal);
+        Assisted = new AssistedDownloader(app.Ui.OpenExternal)
+        {
+            CustomDownloadsDir = app.Settings.BrowserDownloadsDir,
+        };
         Jobs.CollectionChanged += (_, e) =>
         {
             foreach (JobItem j in e.NewItems ?? Array.Empty<JobItem>())
@@ -59,6 +62,46 @@ public sealed partial class DownloadsViewModel : ChildViewModel, IAsyncDisposabl
     {
         MaxParallelDownloads = Math.Clamp(s.MaxParallelDownloads, 1, 4);
         DeleteDownloadsAfterInstall = s.DeleteDownloadsAfterInstall;
+        ShowDownloadsFolder(s.BrowserDownloadsDir);
+    }
+
+    void ShowDownloadsFolder(string? custom)
+    {
+        Assisted.CustomDownloadsDir = custom;
+        RefreshDownloadsFolderText();
+        OnPropertyChanged(nameof(HasCustomDownloadsFolder));
+    }
+
+    /// <summary>The chosen folder can come and go (a USB or network drive).</summary>
+    internal void RefreshDownloadsFolderText() => OnPropertyChanged(nameof(DownloadsFolderText));
+
+    public bool HasCustomDownloadsFolder => Assisted.CustomDownloadsDir != null;
+
+    [RelayCommand]
+    async Task ChooseDownloadsFolderAsync()
+    {
+        if (await Ui.PickFolderAsync("The folder your browser saves downloads to") is not { } dir)
+        {
+            return;
+        }
+
+        // Picking the Windows folder is the same as not choosing one.
+        var custom = string.Equals(
+            Path.TrimEndingDirectorySeparator(dir),
+            Path.TrimEndingDirectorySeparator(Assisted.DefaultDownloadsDir),
+            StringComparison.OrdinalIgnoreCase
+        )
+            ? null
+            : dir;
+        SaveSetting(s => s.BrowserDownloadsDir = custom);
+        ShowDownloadsFolder(custom);
+    }
+
+    [RelayCommand]
+    void UseDefaultDownloadsFolder()
+    {
+        SaveSetting(s => s.BrowserDownloadsDir = null);
+        ShowDownloadsFolder(null);
     }
 
     // ---- Jobs ----
@@ -66,9 +109,14 @@ public sealed partial class DownloadsViewModel : ChildViewModel, IAsyncDisposabl
     public ObservableCollection<JobItem> Jobs { get; } = [];
 
     public string DownloadsFolderText =>
-        $"Files are picked up from {Assisted.DownloadsDir}. Saved somewhere else? Use I SAVED IT on the download.";
+        (
+            Assisted.CustomDownloadsDir is { } custom && custom != Assisted.DownloadsDir
+                ? $"{custom} isn't there, so the Windows Downloads folder is used. "
+                : ""
+        )
+        + $"Files are picked up from {Assisted.DownloadsDir}. Saved somewhere else? Use I SAVED IT on the download.";
 
-    /// <summary>A job waiting on you in the browser: you saved the file somewhere other than the Downloads folder.</summary>
+    /// <summary>A job waiting on you in the browser: you saved the file somewhere other than the downloads folder.</summary>
     [RelayCommand]
     async Task PickDownloadedFileAsync(JobItem job)
     {

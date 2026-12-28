@@ -216,10 +216,7 @@ public sealed partial class AddonsViewModel(MainViewModel app) : ChildViewModel(
     async Task InstallAddonFileAsync(AddonSlot slot)
     {
         var table = slot.Item.Table;
-        var downloads = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads"
-        );
+        var downloads = App.Downloads.Assisted.DownloadsDir;
         // Packs people already have are often unpacked folders (an altsound\<rom> or pupvideos\<pack> from another
         // setup), so a folder will do as well as the archive. Either way it's copied; the original stays.
         // A backglass is one file, so it goes straight to picking it (or the archive it came in).

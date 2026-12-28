@@ -46,6 +46,11 @@ public sealed partial class MainViewModel
             _ = Dof.EndTestAsync(); // its Stop button is out of sight
         }
 
+        if (value == "downloads")
+        {
+            Downloads.RefreshDownloadsFolderText();
+        }
+
         if (Settings.SetupSection == value)
         {
             return;
@@ -67,6 +72,10 @@ public sealed partial class MainViewModel
         else if (SetupSection == "dof")
         {
             _ = Dof.Refresh();
+        }
+        else if (SetupSection == "downloads")
+        {
+            Downloads.RefreshDownloadsFolderText();
         }
     }
 

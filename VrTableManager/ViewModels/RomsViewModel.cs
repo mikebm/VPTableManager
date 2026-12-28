@@ -606,10 +606,7 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
         var wanted =
             item.Table.MissingRoms.FirstOrDefault()
             ?? item.Table.Manifest.RomNames.FirstOrDefault();
-        var downloads = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads"
-        );
+        var downloads = App.Downloads.Assisted.DownloadsDir;
         var file = await Ui.PickFileAsync(
             $"Choose the ROM zip for {item.Title}",
             "*.zip",

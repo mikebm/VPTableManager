@@ -196,7 +196,7 @@ public sealed partial class JobItem : ObservableObject
             WaitingForMany = false;
         });
 
-    /// <summary>A file you saved somewhere other than the Downloads folder.</summary>
+    /// <summary>A file you saved somewhere other than the downloads folder.</summary>
     public void HandOff(string file) => SetHandoff(new Handoff(file, false));
 
     public Handoff? TakeHandoff()

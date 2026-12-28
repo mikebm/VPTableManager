@@ -92,7 +92,6 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
             _test?.Cancel(); // taking the tick away stops what's firing
         }
 
-
         if (Settings.DofSafetyConfirmed != value)
         {
             SaveSetting(s => s.DofSafetyConfirmed = value);
@@ -421,6 +420,7 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         _speaker?.Cancel();
         return _testRun;
     }
+
     /// <summary>What a look at the PC found. Gathered off the UI thread.</summary>
     sealed record Found(
         DofBoard? Suggested,
@@ -587,6 +587,7 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
             ? "There's nowhere to put a config until VPX or DirectOutput is set up."
             : string.Join("\n", lines);
     }
+
     [RelayCommand]
     async Task DownloadTool()
     {
@@ -649,9 +650,10 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         await Refresh();
         VpxStatus = problem ?? VpxStatus;
     }
+
     /// <summary>
     /// Opens the Config Tool in the player's browser, then waits for the zip from its Generate Config button to
-    /// land in Downloads.
+    /// land in the downloads folder.
     /// </summary>
     [RelayCommand(AllowConcurrentExecutions = true)] // pressed again, it reopens the site
     async Task OpenConfigTool()
@@ -659,7 +661,7 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         Ui.OpenExternal(ConfigToolUrl);
         _zipWait?.Cancel();
         var wait = _zipWait = new CancellationTokenSource();
-        var downloads = new AssistedDownloader(Ui.OpenExternal).DownloadsDir;
+        var downloads = App.Downloads.Assisted.DownloadsDir;
         WaitingForZip = true;
         try
         {
@@ -680,7 +682,8 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
             {
                 await Install(zip);
             }
-        }        catch (OperationCanceledException)
+        }
+        catch (OperationCanceledException)
         {
             // stopped, or a zip was picked by hand
         }
@@ -705,10 +708,7 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
     {
         _zipWait?.Cancel(); // first, so a download landing while the picker is open isn't installed too
         if (
-            await Ui.PickFileAsync(
-                "Pick the zip or .ini from the DOF Config Tool",
-                "*.zip;*.ini"
-            )
+            await Ui.PickFileAsync("Pick the zip or .ini from the DOF Config Tool", "*.zip;*.ini")
             is not { } file
         )
         {
@@ -746,8 +746,7 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         );
 
     [RelayCommand]
-    Task UndoConfig() =>
-        ChangeConfig(DofConfigZip.Undo, "Couldn't put the old config back: ");
+    Task UndoConfig() => ChangeConfig(DofConfigZip.Undo, "Couldn't put the old config back: ");
 
     async Task ChangeConfig(Action<IReadOnlyList<string>> change, string failed)
     {
@@ -769,6 +768,7 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         await Refresh();
         ConfigStatus = problem ?? ConfigStatus;
     }
+
     void ShowEffects()
     {
         Effects.Clear();
@@ -873,9 +873,10 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
             Testing = false;
         }
     }
+
     static string Verdict(DofTarget target, DofTestResult result) =>
-        !target.Dof.IsLibDof
-            ? "If nothing moved, check DirectOutput's log for the board."
-        : result.BoardFound ? "DOF found a board. If nothing moved, check that output's wiring and assignment."
+        !target.Dof.IsLibDof ? "If nothing moved, check DirectOutput's log for the board."
+        : result.BoardFound
+            ? "DOF found a board. If nothing moved, check that output's wiring and assignment."
         : "DOF didn't report finding a board. Check it's plugged in and powered.";
 }

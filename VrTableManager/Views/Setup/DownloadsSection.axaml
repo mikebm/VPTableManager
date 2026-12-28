@@ -22,8 +22,13 @@
           <StackPanel Spacing="10">
             <TextBlock Classes="h2" Text="Downloading from table sites" />
             <TextBlock Classes="body"
-                       Text="Table sites are run by the community and paid for by their ads, and their terms ask that you download yourself. So when you install a table, its page opens in your own browser: sign in if asked, accept the site's terms, and click Download. The app picks the file up from your Downloads folder and does everything else (unpacking, ROMs, add-ons, layout). Your password goes only to the site, never to this app." />
+                       Text="Table sites are run by the community and paid for by their ads, and their terms ask that you download yourself. So when you install a table, its page opens in your browser: sign in if asked, accept the site's terms, and click Download. The app picks the file up from your downloads folder and does everything else (unpacking, ROMs, add-ons, layout). Your password goes only to the site, never to this app." />
             <TextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding DownloadsFolderText}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="If your browser saves downloads to another folder, choose that folder here." />
+            <WrapPanel>
+              <Button Classes="small" Content="CHANGE FOLDER" Margin="0,0,8,0" Command="{Binding ChooseDownloadsFolderCommand}" />
+              <Button Classes="small" Content="USE WINDOWS DOWNLOADS FOLDER" IsVisible="{Binding HasCustomDownloadsFolder}" Command="{Binding UseDefaultDownloadsFolderCommand}" />
+            </WrapPanel>
             <WrapPanel>
               <Button Content="VPUNIVERSE" Margin="0,0,8,8" Command="{Binding OpenSiteCommand}" CommandParameter="https://vpuniverse.com/login/" />
               <Button Content="VPFORUMS" Margin="0,0,8,8" Command="{Binding OpenSiteCommand}" CommandParameter="https://www.vpforums.org/index.php?app=core&amp;module=global&amp;section=login" />

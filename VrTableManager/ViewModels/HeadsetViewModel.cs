@@ -26,7 +26,17 @@ public sealed partial class HeadsetViewModel(MainViewModel app) : ChildViewModel
     public partial bool IsMetaRuntime { get; set; }
 
     [ObservableProperty]
+    public partial bool IsSteamVrRuntime { get; set; }
+
+    [ObservableProperty]
     public partial bool WarnSteamVrRuntime { get; set; }
+
+    /// <summary>"I know what I'm doing": SteamVR is used on purpose, so it isn't warned about.</summary>
+    public bool KeepSteamVr
+    {
+        get => !WarnSteamVrRuntime;
+        set => WarnSteamVrRuntime = !value;
+    }
 
     public string[] RefreshRates { get; } =
     ["0 (headset default)", "72 Hz", "80 Hz", "90 Hz", "120 Hz"];
@@ -34,8 +44,12 @@ public sealed partial class HeadsetViewModel(MainViewModel app) : ChildViewModel
     [ObservableProperty]
     public partial string RefreshRate { get; set; } = "";
 
-    partial void OnWarnSteamVrRuntimeChanged(bool value) =>
+    partial void OnWarnSteamVrRuntimeChanged(bool value)
+    {
         SaveSetting(s => s.WarnSteamVrRuntime = value);
+        OnPropertyChanged(nameof(KeepSteamVr));
+        RefreshVrStatus();
+    }
 
     partial void OnRefreshRateChanged(string value) =>
         SaveSetting(s => s.VrRefreshRate = int.TryParse(value?.Split(' ')[0], out var r) ? r : 0);
@@ -73,7 +87,8 @@ public sealed partial class HeadsetViewModel(MainViewModel app) : ChildViewModel
 
         var active = Runtimes.FirstOrDefault(r => r.IsActive);
         IsMetaRuntime = active?.IsMeta == true;
-        IsRuntimeWarning = active == null || active.IsSteamVr;
+        IsSteamVrRuntime = active?.IsSteamVr == true;
+        IsRuntimeWarning = active == null || (active.IsSteamVr && WarnSteamVrRuntime);
         RuntimeTitle = active == null ? "No OpenXR runtime is active" : $"Active: {active.Name}";
         RuntimeAdvice = active switch
         {
@@ -81,6 +96,8 @@ public sealed partial class HeadsetViewModel(MainViewModel app) : ChildViewModel
                 "Install the Meta Quest Link app (or Virtual Desktop), then make it the active runtime below.",
             { IsMeta: true } =>
                 "Best for Quest Link and Air Link: VPX talks to the headset directly. Set the refresh rate and render resolution in the Meta Quest Link app (Devices → your Quest → Graphics preferences). ASW is set below.",
+            { IsSteamVr: true } when !WarnSteamVrRuntime =>
+                "VPX uses SteamVR for VR. In SteamVR, turn Motion Smoothing off for pinball.",
             { IsSteamVr: true } =>
                 "SteamVR adds a layer between VPX and a Quest, which often costs frames and adds stutter. Unless you need it, switch to Meta Quest Link (cable/Air Link) or Virtual Desktop (VDXR). In SteamVR, turn Motion Smoothing off for pinball.",
             { Name: "Virtual Desktop (VDXR)" } =>

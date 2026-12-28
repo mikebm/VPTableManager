@@ -18,7 +18,7 @@ Cabinet play uses `BAM\FPLoader.exe` too. With the recommended settings on, it l
 
 ## TerryRed's settings
 
-TerryRed's recommended Future Pinball setup can be applied in one step. Download and extract the Essentials package, then click **APPLY TERRYRED SETTINGS**. The app looks in your Downloads folder first, and asks for the folder if it isn't there.
+TerryRed's recommended Future Pinball setup can be applied in one step. Download and extract the Essentials package, then click **APPLY TERRYRED SETTINGS**. The app looks in your Downloads folder (or the folder chosen under **Setup → Downloads**) first, and asks for the folder if it isn't there.
 
 It installs the desktop BAM settings in `BAM`, the VR settings in `BAM-OpenVR` and the PinEvent V2 defaults in `Future Pinball\Scripts`, and applies the matching Future Pinball settings before each launch. Screen resolution and controls aren't included. **RESTORE ORIGINAL FUTURE PINBALL SETUP** puts things back.
 

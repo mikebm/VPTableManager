@@ -127,7 +127,13 @@ public sealed class AppSettings
     public int MaxParallelDownloads { get; set; } = 2;
 
     /// <summary>
-    /// Once a download is installed, delete the file your browser saved (in your Downloads folder, or wherever you
+    /// The folder your web browser saves downloads to, when it isn't the Windows Downloads folder. Null for the
+    /// Windows one.
+    /// </summary>
+    public string? BrowserDownloadsDir { get; set; }
+
+    /// <summary>
+    /// Once a download is installed, delete the file your browser saved (in your downloads folder, or wherever you
     /// pointed I SAVED IT). A failed install keeps the file, so you can try again with it.
     /// </summary>
     public bool DeleteDownloadsAfterInstall { get; set; } = true;

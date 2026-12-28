@@ -53,7 +53,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             Settings.FpDir = fp;
             Settings.Save();
         }
-        if (string.IsNullOrWhiteSpace(Settings.UevrDir) && PfxSetup.AutoDetectUevr() is { } uevr)
+        if (string.IsNullOrWhiteSpace(Settings.UevrDir) && PfxSetup.AutoDetectUevr(Settings.BrowserDownloadsDir) is { } uevr)
         {
             Settings.UevrDir = uevr;
             Settings.Save();
@@ -200,7 +200,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             OtherGames.FpDir = fp;
         }
 
-        if (string.IsNullOrWhiteSpace(OtherGames.UevrDir) && PfxSetup.AutoDetectUevr() is { } uevr)
+        if (string.IsNullOrWhiteSpace(OtherGames.UevrDir) && PfxSetup.AutoDetectUevr(Settings.BrowserDownloadsDir) is { } uevr)
         {
             OtherGames.UevrDir = uevr;
         }

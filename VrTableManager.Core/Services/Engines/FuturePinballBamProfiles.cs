@@ -51,15 +51,7 @@ public static class FuturePinballBamProfiles
             });
     }
 
-    /// <summary>Finds an already-extracted Essentials package in Downloads, if present.</summary>
-    public static string? FindExtractedAioFolder() =>
-        FindExtractedAioFolder(
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "Downloads"
-            )
-        );
-
+    /// <summary>Finds an already-extracted Essentials package in the downloads folder, if present.</summary>
     public static string? FindExtractedAioFolder(string downloads)
     {
         if (!Directory.Exists(downloads))

@@ -2286,6 +2286,7 @@ public static class TableInstaller
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             Path.Combine(profile, "Downloads"),
             DownloadsFolder() ?? "",
+            settings.BrowserDownloadsDir ?? "",
         ];
         // Copying a folder that holds where the copy goes would copy into itself.
         bool Holds(string other) =>

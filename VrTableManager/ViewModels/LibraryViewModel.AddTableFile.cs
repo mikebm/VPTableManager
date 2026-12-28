@@ -36,10 +36,7 @@ public sealed partial class LibraryViewModel
     [RelayCommand]
     async Task AddTableFileAsync()
     {
-        var downloads = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads"
-        );
+        var downloads = App.Downloads.Assisted.DownloadsDir;
         if (
             await Ui.PickFileAsync(
                 "Choose the table you downloaded",

@@ -27,7 +27,7 @@ public static class SitePolicy
 /// <summary>
 /// Downloads from table sites the way their terms ask: the file page opens in your own browser, you
 /// sign in, accept the terms and click Download there, and the app picks the finished file up from your
-/// Downloads folder (or you point it at the file). Several pages can wait at once (VPUniverse makes you sit
+/// downloads folder (or you point it at the file). Several pages can wait at once (VPUniverse makes you sit
 /// through a timer on each): a new file goes to the waiting job that takes its type and whose game or ROM
 /// its name carries (<see cref="Score"/>); when that can't be told, you hand it over with I SAVED IT.
 /// </summary>
@@ -102,10 +102,20 @@ public sealed class AssistedDownloader
     public AssistedDownloader(Action<string> openInBrowser, string? downloadsDir = null)
     {
         _openInBrowser = openInBrowser;
-        DownloadsDir = downloadsDir ?? FindDownloadsDir();
+        DefaultDownloadsDir = downloadsDir ?? FindDownloadsDir();
     }
 
-    public string DownloadsDir { get; }
+    /// <summary>Where downloads are picked up from when no other folder is chosen.</summary>
+    public string DefaultDownloadsDir { get; }
+
+    /// <summary>The folder chosen on Setup → Downloads, or null.</summary>
+    public string? CustomDownloadsDir { get; set; }
+
+    /// <summary>The chosen folder; the default one if none is chosen or the chosen one isn't there.</summary>
+    public string DownloadsDir =>
+        !string.IsNullOrWhiteSpace(CustomDownloadsDir) && Directory.Exists(CustomDownloadsDir)
+            ? CustomDownloadsDir
+            : DefaultDownloadsDir;
 
     /// <summary>The Windows Downloads folder (wherever it was moved to), else %USERPROFILE%\Downloads.</summary>
     static string FindDownloadsDir()
@@ -175,8 +185,10 @@ public sealed class AssistedDownloader
         try
         {
             Directory.CreateDirectory(destDir);
+            // Kept for the whole wait: after a change of folder, every file in the new one would look new.
+            var folder = DownloadsDir;
             var host = Uri.TryCreate(pageUrl, UriKind.Absolute, out var u) ? u.Host : "the site";
-            var seen = Snapshot();
+            var seen = Snapshot(folder);
             var sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
             var got = new List<string>();
             var lastGot = DateTime.UtcNow;
@@ -188,7 +200,7 @@ public sealed class AssistedDownloader
             _openInBrowser(pageUrl);
             job.Report(
                 $"Download {what ?? "it"} from {host} in your browser: sign in and accept the site's terms if it asks, then click Download. "
-                    + $"It's picked up from {DownloadsDir} as soon as it's saved."
+                    + $"It's picked up from {folder} as soon as it's saved."
             );
 
             while (true)
@@ -218,7 +230,7 @@ public sealed class AssistedDownloader
                         doneAt ??= DateTime.UtcNow;
                     }
                 }
-                foreach (var file in FinishedNewFiles(seen, sizes, started))
+                foreach (var file in FinishedNewFiles(folder, seen, sizes, started))
                 {
                     var owner = Claim(file, job);
                     if (owner == Owner.Other)
@@ -281,7 +293,7 @@ public sealed class AssistedDownloader
                 {
                     // DONE was pressed: a download that's still being saved (or just finished) is still yours.
                     // Give the browser a moment, and longer while it's still writing a file.
-                    if (PartialDownloads(started))
+                    if (PartialDownloads(folder, started))
                     {
                         lastBusy = DateTime.UtcNow;
                     }
@@ -311,7 +323,7 @@ public sealed class AssistedDownloader
             if (got.Count == 0)
             {
                 throw new InvalidOperationException(
-                    $"No file arrived in {DownloadsDir}. Try again; if your browser saves somewhere else, use I SAVED IT while it waits."
+                    $"No file arrived in {folder}. Try again; if your browser saves somewhere else, use I SAVED IT while it waits."
                 );
             }
 
@@ -360,13 +372,13 @@ public sealed class AssistedDownloader
     }
 
     /// <summary>A file the browser started saving since the wait began and hasn't finished.</summary>
-    bool PartialDownloads(DateTime started)
+    static bool PartialDownloads(string folder, DateTime started)
     {
         try
         {
-            return Directory.Exists(DownloadsDir)
+            return Directory.Exists(folder)
                 && Directory
-                    .EnumerateFiles(DownloadsDir)
+                    .EnumerateFiles(folder)
                     .Any(f =>
                         Partial.Contains(Path.GetExtension(f).ToLowerInvariant())
                         && File.GetLastWriteTimeUtc(f) >= started
@@ -553,15 +565,15 @@ public sealed class AssistedDownloader
             StringSplitOptions.RemoveEmptyEntries
         );
 
-    Dictionary<string, DateTime> Snapshot()
+    static Dictionary<string, DateTime> Snapshot(string folder)
     {
         var d = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-        if (!Directory.Exists(DownloadsDir))
+        if (!Directory.Exists(folder))
         {
             return d;
         }
 
-        foreach (var f in Directory.EnumerateFiles(DownloadsDir))
+        foreach (var f in Directory.EnumerateFiles(folder))
         {
             d[f] = File.GetLastWriteTimeUtc(f);
         }
@@ -570,18 +582,19 @@ public sealed class AssistedDownloader
     }
 
     /// <summary>Files saved since the wait began whose size has stopped changing and that nothing is still writing.</summary>
-    IEnumerable<string> FinishedNewFiles(
+    static IEnumerable<string> FinishedNewFiles(
+        string folder,
         Dictionary<string, DateTime> seen,
         Dictionary<string, long> sizes,
         DateTime started
     )
     {
-        if (!Directory.Exists(DownloadsDir))
+        if (!Directory.Exists(folder))
         {
             yield break;
         }
 
-        foreach (var f in Directory.EnumerateFiles(DownloadsDir).ToList())
+        foreach (var f in Directory.EnumerateFiles(folder).ToList())
         {
             var ext = Path.GetExtension(f).ToLowerInvariant();
             if (!Wanted.Contains(ext) && !IsPicture(ext))
