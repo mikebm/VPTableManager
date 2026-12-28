@@ -1325,7 +1325,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         if (marker?.Dragged == true)
         {
             App.Status.Text =
-                $"{item.Title} wasn't fully copied. Remove it and drag the file or folder in again.";
+                $"{item.Title} wasn't fully copied. Add the file again and choose REPLACE.";
             return;
         }
         var gameId = marker?.GameId ?? item.Table.Manifest.GameId;

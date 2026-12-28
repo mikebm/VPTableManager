@@ -105,6 +105,7 @@ public sealed partial class LibraryViewModel
             return; // cancelled
         }
         InstalledTable? replacing;
+        string? newName = null;
         if (remix)
         {
             if (bases.Count == 0)
@@ -152,39 +153,122 @@ public sealed partial class LibraryViewModel
         }
         else
         {
-            // Already installed: this replaces it (ROMs, high scores and settings in its folder stay).
-            replacing = string.IsNullOrEmpty(game.Id)
-                ? null
-                : _allInstalled
-                    .FirstOrDefault(i =>
-                        // A custom version you dragged in is never replaced.
-                        !i.Table.Manifest.CustomVersion
-                        && i.Table.Manifest.GameId == game.Id
-                        && i.Table.Manifest.Engine
-                            == (fp ? TableManifest.FuturePinball : TableManifest.Vpx)
-                    )
-                    ?.Table;
-            if (
-                replacing != null
-                && await Ui.ChoiceAsync(
-                    $"{game.Name} is already installed",
-                    "Replace it with this file? Its ROMs, high scores and settings stay.",
-                    ["REPLACE", "CANCEL"]
-                ) != 0
-            )
+            await Ready; // the tables already installed, and their names
+            var engine = fp ? TableManifest.FuturePinball : TableManifest.Vpx;
+            if (await AskReplaceOrNewAsync(game, engine) is not { } choice)
             {
                 return;
             }
+
+            replacing = choice.Replacing;
+            // A new table beside one you have needs a name of its own.
+            if (replacing == null && choice.Installed)
+            {
+                newName = await AskNewNameAsync(file, game.Name);
+                if (newName == null)
+                {
+                    return;
+                }
+            }
         }
 
-        await InstallFileAsync(
-            file,
-            game,
-            tf,
-            replacing,
-            bases.Select(b => b.SourcePath).ToList(),
-            remix
+        if (newName != null)
+        {
+            _namesWaiting.Add(newName);
+        }
+
+        try
+        {
+            await InstallFileAsync(
+                file,
+                game,
+                tf,
+                replacing,
+                bases.Select(b => b.SourcePath).ToList(),
+                remix,
+                customName: newName
+            );
+        }
+        finally
+        {
+            if (newName != null)
+            {
+                _namesWaiting.Remove(newName);
+            }
+        }
+    }
+
+    /// <summary>The table as it's installed now, or null when it's gone.</summary>
+    InstalledTable? CurrentTable(InstalledTable table) =>
+        _allInstalled
+            .Select(i => i.Table)
+            .FirstOrDefault(t => TableInstaller.SameTable(t, table) && File.Exists(t.TablePath))
+        ?? (table.IsIncomplete ? table : null);
+
+    /// <summary>
+    /// When the game is already installed, asks whether the file replaces one of those tables or goes in as a new one.
+    /// Replacing is null for a new table; Installed says whether there was one to ask about. Null when cancelled.
+    /// </summary>
+    async Task<(InstalledTable? Replacing, bool Installed)?> AskReplaceOrNewAsync(
+        VpsGame game,
+        string engine
+    )
+    {
+        var matches = _allInstalled
+            .Select(i => i.Table)
+            .Where(t =>
+                t.Manifest.Engine == engine
+                // Not in the catalog: the name is all there is to go by.
+                && (
+                    string.IsNullOrEmpty(game.Id)
+                        ? string.Equals(
+                            t.Manifest.GameName,
+                            game.Name,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                        : t.Manifest.GameId == game.Id
+                )
+            )
+            .ToList();
+        if (matches.Count == 0)
+        {
+            return (null, false);
+        }
+
+        // One an earlier import is about to replace can't be picked again, but it's still installed.
+        var open = matches.Where(t => !_replacingWaiting.Contains(t.TablePath)).ToList();
+
+        string Button(InstalledTable t) =>
+            "REPLACE "
+            + (
+                matches.Count(o => o.Manifest.GameName == t.Manifest.GameName) > 1
+                    ? Path.GetFileName(t.TablePath)
+                    : t.Manifest.GameName
+            ).ToUpperInvariant();
+
+        var have = string.Join(
+            "\n",
+            matches.Select(t => $"{t.Manifest.GameName}  ({Path.GetFileName(t.TablePath)})")
         );
+        var message =
+            $"You have:\n{have}\n\nAdd this file as a new table, or replace? Replacing keeps the table's name, ROMs, "
+            + "high scores and settings.";
+        if (matches.Any(t => t.Manifest.RemixOriginal != null))
+        {
+            message += " Replacing a remix also removes the original kept beside it.";
+        }
+
+        var pick = await Ui.ChoiceAsync(
+            $"{game.Name} is already installed",
+            message,
+            ["NEW TABLE", .. open.Select(Button), "CANCEL"]
+        );
+        if (pick == 0)
+        {
+            return (null, true);
+        }
+
+        return pick > 0 && pick <= open.Count ? (open[pick - 1], true) : null;
     }
 
     /// <summary>
@@ -204,6 +288,18 @@ public sealed partial class LibraryViewModel
     {
         var name = Path.GetFileName(file);
         var title = customName ?? game.Name;
+        // An update may have renamed the table's file while the questions were open.
+        if (replacing != null && CurrentTable(replacing) is var current)
+        {
+            if (current == null)
+            {
+                App.Status.Text =
+                    $"{replacing.Manifest.GameName} has changed or is gone: add the file again.";
+                return;
+            }
+
+            replacing = current;
+        }
         // Replacing: an update, ROM fetch or add-on running for the table would be writing into the same folder.
         if (replacing != null && !App.Status.TryBeginBusy(replacing.TablePath))
         {
@@ -215,7 +311,7 @@ public sealed partial class LibraryViewModel
         var verb =
             replacing == null ? ""
             : remix ? "Replace with remix: "
-            : "Update: ";
+            : "Replace: ";
         var job = new JobItem($"{verb}{title} — from {name}") { FileNames = [title] };
         App.Downloads.Jobs.Insert(0, job);
         try
@@ -286,6 +382,9 @@ public sealed partial class LibraryViewModel
     /// <summary>Names given to tables that are still waiting to be copied.</summary>
     readonly HashSet<string> _namesWaiting = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The paths of tables that imports still waiting to be copied will replace.</summary>
+    readonly HashSet<string> _replacingWaiting = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The imports started so far: each one waits for those before it.</summary>
     Task _imports = Task.CompletedTask;
 
@@ -341,9 +440,9 @@ public sealed partial class LibraryViewModel
     }
 
     /// <summary>
-    /// .vpx files dragged onto the window or picked with ADD A TABLE FILE. Each goes in as a new table: you pick which
-    /// catalog table it is, its version or Custom version, and what to call it. All the questions come first, so none
-    /// waits for a copy; the tables are then copied one at a time.
+    /// .vpx files dragged onto the window or picked with ADD A TABLE FILE. You pick which catalog table each is and its
+    /// version or Custom version; then whether it replaces one you have, or else what to call it. All the questions
+    /// come first, so none waits for a copy; the tables are then copied one at a time.
     /// </summary>
     internal async Task ImportVpxAsync(IEnumerable<string> files)
     {
@@ -357,7 +456,13 @@ public sealed partial class LibraryViewModel
         }
 
         _askingAboutPicked = true;
-        List<(string File, VpsGame Game, VpsTableFile TableFile, string Name)> answered = [];
+        List<(
+            string File,
+            VpsGame Game,
+            VpsTableFile TableFile,
+            string Name,
+            InstalledTable? Replacing
+        )> answered = [];
         try
         {
             while (_picked.TryDequeue(out var file))
@@ -366,22 +471,41 @@ public sealed partial class LibraryViewModel
                 await Ready; // the names already taken
                 if (
                     await AskWhichTableAsync(file, dropped: true) is not { } which
-                    || await AskNewNameAsync(file, which.Game.Name) is not { } newName
+                    || await AskReplaceOrNewAsync(which.Game, TableManifest.Vpx) is not { } choice
                 )
                 {
                     continue;
                 }
 
-                _namesWaiting.Add(newName);
-                answered.Add((file, which.Game, which.TableFile, newName));
+                // A replaced table keeps its name.
+                var newName =
+                    choice.Replacing?.Manifest.GameName
+                    ?? await AskNewNameAsync(file, which.Game.Name);
+                if (newName == null)
+                {
+                    continue;
+                }
+
+                if (choice.Replacing is { } old)
+                {
+                    _replacingWaiting.Add(old.TablePath);
+                }
+                else
+                {
+                    _namesWaiting.Add(newName);
+                }
+                answered.Add((file, which.Game, which.TableFile, newName, choice.Replacing));
             }
         }
         finally
         {
             _askingAboutPicked = false;
-            foreach (var (file, game, tf, newName) in answered)
+            foreach (var (file, game, tf, newName, replacing) in answered)
             {
-                _imports = Task.WhenAll(_imports, ImportOneAsync(file, game, tf, newName, _imports));
+                _imports = Task.WhenAll(
+                    _imports,
+                    ImportOneAsync(file, game, tf, newName, replacing, _imports)
+                );
             }
         }
     }
@@ -391,6 +515,7 @@ public sealed partial class LibraryViewModel
         VpsGame game,
         VpsTableFile tf,
         string newName,
+        InstalledTable? replacing,
         Task after
     )
     {
@@ -400,7 +525,7 @@ public sealed partial class LibraryViewModel
                 file,
                 game,
                 tf,
-                replacing: null,
+                replacing,
                 bases: [],
                 remix: false,
                 customName: newName,
@@ -409,9 +534,17 @@ public sealed partial class LibraryViewModel
         }
         finally
         {
-            _namesWaiting.Remove(newName);
+            if (replacing == null)
+            {
+                _namesWaiting.Remove(newName);
+            }
+            else
+            {
+                _replacingWaiting.Remove(replacing.TablePath);
+            }
         }
     }
+
     /// <summary>What to call a dropped table: a name no other table has. Null when cancelled.</summary>
     async Task<string?> AskNewNameAsync(string file, string suggested)
     {

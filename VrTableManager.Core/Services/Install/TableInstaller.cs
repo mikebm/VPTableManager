@@ -113,7 +113,8 @@ public sealed record InstallMarker(
     string TableFileId,
     string GameName,
     DateTime StartedAt,
-    bool Dragged = false
+    bool Dragged = false,
+    bool UserFolder = false
 );
 
 /// <summary>
@@ -164,7 +165,7 @@ public static class TableInstaller
     )
     {
         var isFp = !VpsCatalog.IsVpx(tf);
-        // A .vpx you dragged in or picked, to go in as a new table under your name for it.
+        // A .vpx you dragged in or picked: a new table, or in place of one.
         var yours =
             customName != null && downloaded.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase);
         var tableExt = isFp ? ".fpt" : ".vpx";
@@ -173,6 +174,14 @@ public static class TableInstaller
         string? keptCopy = null; // the original a remix replaces, copied aside until the install is in place
         var overwriting = false; // the install is writing over the original's own file name
         string? newFolder = null; // made for your .vpx: deleted again if the import doesn't finish
+        // A folder that already holds something (a table being replaced) is never deleted.
+        void Made(string folder)
+        {
+            if (!Directory.Exists(folder) || !Directory.EnumerateFileSystemEntries(folder).Any())
+            {
+                newFolder = folder;
+            }
+        }
         var done = false;
         try
         {
@@ -390,11 +399,21 @@ public static class TableInstaller
             }
 
             status("Installing files…");
+            // A folder you set up by hand that's being replaced stays yours, so Remove leaves it. Read before the
+            // install writes its marker there.
+            var yourFolder =
+                replacing is { IsVpx: true, SharedFolder: false }
+                && !settings.IsTablesRoot(replacing.Folder)
+                && !File.Exists(Path.Combine(replacing.Folder, ManifestName))
+                && (
+                    !File.Exists(Path.Combine(replacing.Folder, InstallingMarker))
+                    || ReadMarker(replacing.Folder)?.UserFolder == true
+                );
             overwriting = overwrites; // from here a failure must put the original back, not delete its copy
             var installed = await Task.Run(
                 () =>
                     isFp
-                        ? InstallFp(staging, main, settings)
+                        ? InstallFp(staging, main, settings, replacing, customName ?? game.Name)
                         : InstallVpx(
                             staging,
                             main,
@@ -404,13 +423,19 @@ public static class TableInstaller
                             tf.Id,
                             replacing,
                             customName,
-                            yours ? made => newFolder = made : null
+                            yours ? Made : null,
+                            yourFolder
                         ),
                 ct
             ); // copying can take a while; keep it off the UI thread
-            if (yours)
+            if (yours && replacing == null)
             {
                 ct.ThrowIfCancellationRequested();
+            }
+            // The table being replaced is already written over: stopping now would leave it half done.
+            if (replacing != null)
+            {
+                ct = CancellationToken.None;
             }
 
             // The name as saved now, not as it was when the update started (a rename may have come in between).
@@ -463,7 +488,8 @@ public static class TableInstaller
                 UserFolder =
                     !isFp
                     && (
-                        replacing?.Manifest.UserFolder == true
+                        yourFolder
+                        || replacing?.Manifest.UserFolder == true
                         || ReadManifest(Path.Combine(installed.folder, ManifestName))?.UserFolder
                             == true
                     ),
@@ -948,7 +974,8 @@ public static class TableInstaller
         string tableFileId,
         InstalledTable? replacing,
         string? customName,
-        Action<string>? made
+        Action<string>? made,
+        bool yourFolder
     )
     {
         var folder = TableFolderFor(game, tableFileId, settings, replacing, customName);
@@ -963,7 +990,8 @@ public static class TableInstaller
                     tableFileId,
                     customName ?? game.Name,
                     DateTime.Now,
-                    customName != null
+                    customName != null,
+                    yourFolder
                 ),
                 JsonDefaults.Indented
             )
@@ -978,6 +1006,29 @@ public static class TableInstaller
                 .Select(Path.GetFullPath)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase)
             : null;
+        // Replacing: scores, ROM settings and your art in the folder stay too.
+        if (replacing != null)
+        {
+            keep ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (
+                var dir in new[]
+                {
+                    "user",
+                    Path.Combine("pinmame", "cfg"),
+                    UserArtwork.FolderName,
+                    "medias",
+                }
+                    .Select(d => Path.Combine(folder, d))
+                    .Where(Directory.Exists)
+            )
+            {
+                keep.UnionWith(
+                    Directory
+                        .EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+                        .Select(Path.GetFullPath)
+                );
+            }
+        }
         // A backglass you installed here stays over the one a reinstall under the same name brings.
         if (
             replacing != null
@@ -1307,6 +1358,12 @@ public static class TableInstaller
     {
         var dest = Path.Combine(table.Folder, "pinmame", "roms", Path.GetFileName(romZip));
         CopyFile(romZip, dest);
+        // No ROM name known for this table: the zip you picked names it.
+        if (table.Manifest.RomNames.Count == 0 && CanRename(table))
+        {
+            table.Manifest.RomNames = [Path.GetFileNameWithoutExtension(romZip)];
+            SaveManifest(table);
+        }
         return dest;
     }
 
@@ -1315,7 +1372,9 @@ public static class TableInstaller
     static (string tablePath, string folder) InstallFp(
         string staging,
         string main,
-        AppSettings settings
+        AppSettings settings,
+        InstalledTable? replacing,
+        string newName
     )
     {
         if (string.IsNullOrWhiteSpace(settings.FpDir) || !Directory.Exists(settings.FpDir))
@@ -1329,6 +1388,49 @@ public static class TableInstaller
         var libsDir = Path.Combine(settings.FpDir, "Libraries");
         var contentRoot = Path.GetDirectoryName(main)!;
 
+        // Another table with the same file name is never written over. A new table is then saved under its name, and a
+        // replacement under the name of the table it replaces.
+        var stem = Path.GetFileNameWithoutExtension(main);
+        var savedAs = stem;
+        var target = Path.Combine(tablesDir, Path.GetFileName(main));
+        if (File.Exists(target) && (replacing == null || !SamePath(target, replacing.TablePath)))
+        {
+            if (replacing != null)
+            {
+                savedAs = Path.GetFileNameWithoutExtension(replacing.TablePath);
+            }
+            else
+            {
+                var wanted = SafeName(newName) is { Length: > 0 } safe ? safe : stem;
+                savedAs = wanted;
+                for (var n = 2; File.Exists(Path.Combine(tablesDir, savedAs + ".fpt")); n++)
+                {
+                    savedAs = $"{wanted} ({n})";
+                }
+            }
+        }
+
+        string SavedName(string file) =>
+            Path.GetFileNameWithoutExtension(file).Equals(stem, StringComparison.OrdinalIgnoreCase)
+                ? savedAs + Path.GetExtension(file)
+                : Path.GetFileName(file);
+
+        // Other tables that came in the same download don't replace yours.
+        bool AnotherTable(string file) =>
+            !file.Equals(main, StringComparison.OrdinalIgnoreCase)
+            && file.EndsWith(".fpt", StringComparison.OrdinalIgnoreCase)
+            && File.Exists(Path.Combine(tablesDir, SavedName(file)));
+
+        // A new table leaves the BAM settings you already have.
+        var cfgDir = Path.Combine(settings.FpDir, "BAM", "cfg");
+        var keptCfg =
+            replacing == null && Directory.Exists(cfgDir)
+                ? Directory
+                    .EnumerateFiles(cfgDir, "*", SearchOption.AllDirectories)
+                    .Select(Path.GetFullPath)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase)
+                : null;
+
         foreach (var file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
         {
             var ext = Path.GetExtension(file).ToLowerInvariant();
@@ -1338,9 +1440,10 @@ public static class TableInstaller
             }
             else if (
                 Path.GetDirectoryName(file)!.Equals(contentRoot, StringComparison.OrdinalIgnoreCase)
+                && !AnotherTable(file)
             )
             {
-                CopyFile(file, Path.Combine(tablesDir, Path.GetFileName(file))); // .fpt plus its .vbs/.ini/.directb2s
+                CopyFile(file, Path.Combine(tablesDir, SavedName(file))); // .fpt plus its .vbs/.ini/.directb2s
             }
         }
 
@@ -1359,11 +1462,11 @@ public static class TableInstaller
                     .Equals("BAM", StringComparison.OrdinalIgnoreCase)
             )
             {
-                CopyTree(dir, Path.Combine(settings.FpDir, "BAM", "cfg"));
+                CopyTree(dir, cfgDir, keptCfg);
             }
         }
 
-        return (Path.Combine(tablesDir, Path.GetFileName(main)), tablesDir);
+        return (Path.Combine(tablesDir, SavedName(main)), tablesDir);
     }
 
     // ---- Listing / removal -------------------------------------------------
@@ -1487,11 +1590,18 @@ public static class TableInstaller
             return null;
         }
 
-        m ??= new TableManifest
+        if (m == null)
         {
-            GameName = Path.GetFileName(folder),
-            VpxFile = Path.GetFileName(vpx),
-        };
+            var half = ReadMarker(folder);
+            m = new TableManifest
+            {
+                GameId = half?.GameId ?? "",
+                TableFileId = half?.TableFileId ?? "",
+                GameName = half?.GameName ?? Path.GetFileName(folder),
+                VpxFile = Path.GetFileName(vpx),
+            };
+        }
+
         return new InstalledTable(m, vpx, folder);
     }
 
@@ -2062,17 +2172,18 @@ public static class TableInstaller
     /// </summary>
     static void CarryOver(TableManifest from, TableManifest to, string folder)
     {
-        to.VrBackglass = from.VrBackglass;
-        to.Pinemhi = from.Pinemhi;
+        // What it doesn't say stays as the table being replaced had it.
+        to.VrBackglass = from.VrBackglass ?? to.VrBackglass;
+        to.Pinemhi = from.Pinemhi ?? to.Pinemhi;
         if (from.GameId != to.GameId)
         {
             return;
         }
 
-        to.PupPack = from.PupPack;
-        to.AltColor = from.AltColor;
-        to.AltSound = from.AltSound;
-        to.Backglass = from.Backglass;
+        to.PupPack = from.PupPack ?? to.PupPack;
+        to.AltColor = from.AltColor ?? to.AltColor;
+        to.AltSound = from.AltSound ?? to.AltSound;
+        to.Backglass = from.Backglass ?? to.Backglass;
         // A catalog version you picked says these itself.
         if (to.CustomVersion)
         {

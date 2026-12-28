@@ -356,6 +356,106 @@ public class InstallerTests : SmokeBase
             "a dragged folder with no .vpx at its top offers the ones further down"
         );
 
+        // Dragged in to replace a table: its folder stays, with what was in it.
+        var old = await Dragged("Replace Me");
+        var keptScore = Path.Combine(old.Folder, "pinmame", "nvram", "tt_l1.nv");
+        Directory.CreateDirectory(Path.GetDirectoryName(keptScore)!);
+        File.WriteAllText(keptScore, "score");
+        // Set up by hand, as far as the app can tell, with scores of its own.
+        File.Delete(Path.Combine(old.Folder, "vrtm.json"));
+        var emScore = Path.Combine(old.Folder, "user", "VPReg.stg");
+        Directory.CreateDirectory(Path.GetDirectoryName(emScore)!);
+        File.WriteAllText(emScore, "mine");
+        Directory.CreateDirectory(Path.Combine(beside, "user"));
+        File.WriteAllText(Path.Combine(beside, "user", "VPReg.stg"), "theirs");
+        Task<InstalledTable> Over(string file, CancellationToken token) =>
+            TableInstaller.InstallAsync(
+                file,
+                game,
+                custom,
+                settings,
+                _ => { },
+                token,
+                replacing: old,
+                customName: old.Manifest.GameName
+            );
+        var newer = Path.Combine(beside, "Mod v2.vpx");
+        File.Copy(loose, newer);
+        var replaced = await Over(newer, CancellationToken.None);
+        Check(
+            replaced.Folder == old.Folder
+                && replaced.Manifest.GameName == "Replace Me"
+                && File.Exists(replaced.TablePath)
+                && !File.Exists(old.TablePath)
+                && File.ReadAllText(keptScore) == "score",
+            "a dragged table can replace one, keeping its folder, name and scores"
+        );
+        Check(
+            File.ReadAllText(emScore) == "mine" && replaced.Manifest.UserFolder,
+            "replacing keeps user\\ scores, and a folder you made stays yours"
+        );
+        Directory.Delete(Path.Combine(beside, "user"), recursive: true);
+        // A read-only vrtm.json makes the replace fail after the files are copied in.
+        var saved = Path.Combine(replaced.Folder, "vrtm.json");
+        File.SetAttributes(saved, FileAttributes.ReadOnly);
+        old = replaced;
+        var failed = false;
+        try
+        {
+            await Over(newer, CancellationToken.None);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            failed = true;
+        }
+        File.SetAttributes(saved, FileAttributes.Normal);
+        Check(failed && File.Exists(keptScore), "a replace that fails leaves the table's folder");
+        File.Delete(newer);
+        TableInstaller.Remove(replaced);
+
+        // A new Future Pinball table beside one with the same file name doesn't overwrite it.
+        settings.FpDir = Path.Combine(root, "fp");
+        Directory.CreateDirectory(settings.FpDir);
+        var fpt = Path.Combine(root, "Spin.fpt");
+        File.WriteAllText(fpt, "first");
+        Task<InstalledTable> Fp(string? name) =>
+            TableInstaller.InstallAsync(
+                fpt,
+                game,
+                new VpsTableFile { Id = "", TableFormat = "FP" },
+                settings,
+                _ => { },
+                CancellationToken.None,
+                customName: name
+            );
+        var fpFirst = await Fp(null);
+        File.WriteAllText(fpt, "second");
+        var fpSecond = await Fp("Spin Again");
+        Check(
+            File.ReadAllText(fpFirst.TablePath) == "first"
+                && Path.GetFileName(fpSecond.TablePath) == "Spin Again.fpt"
+                && fpSecond.Manifest.GameName == "Spin Again",
+            "a new Future Pinball table keeps off the one with its file name"
+        );
+        // Replacing the first with a file named like the second leaves the second alone.
+        var other = Path.Combine(root, "Spin Again.fpt");
+        File.WriteAllText(other, "third");
+        var fpThird = await TableInstaller.InstallAsync(
+            other,
+            game,
+            new VpsTableFile { Id = "", TableFormat = "FP" },
+            settings,
+            _ => { },
+            CancellationToken.None,
+            replacing: fpFirst
+        );
+        Check(
+            File.ReadAllText(fpSecond.TablePath) == "second"
+                && File.ReadAllText(fpThird.TablePath) == "third"
+                && fpThird.TablePath == fpFirst.TablePath,
+            "replacing a Future Pinball table writes over that one only"
+        );
+
         var mine = await Dragged("Test Table Night Mod");
         var plain = await Dragged(game.Name);
         var plainAgain = await Dragged(game.Name + " (2)");
