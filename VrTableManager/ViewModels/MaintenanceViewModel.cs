@@ -78,6 +78,7 @@ public sealed partial class MaintenanceViewModel(MainViewModel app) : ChildViewM
                 Storage.Add(e);
             }
 
+            await ListOriginalsAsync();
             StorageStatus = $"{DiskUsage.Format(entries.Sum(e => e.Bytes))} in total";
         }
         catch (Exception e)
@@ -135,6 +136,110 @@ public sealed partial class MaintenanceViewModel(MainViewModel app) : ChildViewM
         }
         await RefreshStorageAsync();
         StorageStatus = $"✓ Freed {DiskUsage.Format(freed)}. " + StorageStatus;
+    }
+
+    // ---- Original backups of patched tables ----------------------------------------------------
+
+    public ObservableCollection<OriginalBackup> Originals { get; } = [];
+
+    [ObservableProperty]
+    public partial bool HasOriginals { get; set; }
+
+    [ObservableProperty]
+    public partial string OriginalsStatus { get; set; } = "";
+
+    async Task ListOriginalsAsync()
+    {
+        var found = await Task.Run(() => OriginalBackups.List(Settings));
+        Originals.Clear();
+        foreach (var b in found)
+        {
+            Originals.Add(b);
+        }
+
+        HasOriginals = found.Count > 0;
+        OriginalsStatus = HasOriginals
+            ? $"{DiskUsage.Format(found.Sum(b => b.Bytes))} in {found.Count} "
+                + (found.Count == 1 ? "copy" : "copies")
+            : "";
+    }
+
+    [RelayCommand]
+    async Task DeleteOriginalAsync(OriginalBackup backup)
+    {
+        var pick = await Ui.ChoiceAsync(
+            $"Delete the original of {backup.Name}?",
+            $"{backup.Description} {backup.Consequence}\n\nFrees about {backup.SizeText}. This can't be undone.",
+            ["DELETE", "CANCEL"]
+        );
+        if (pick == 0)
+        {
+            await DeleteAsync([backup]);
+        }
+    }
+
+    [RelayCommand]
+    async Task DeleteAllOriginalsAsync()
+    {
+        var all = Originals.ToList();
+        if (all.Count == 0)
+        {
+            return;
+        }
+
+        var pick = await Ui.ChoiceAsync(
+            "Delete all the originals?",
+            string.Join("\n\n", all.Select(b => b.Consequence).Distinct())
+                + $"\n\nFrees about {DiskUsage.Format(all.Sum(b => b.Bytes))}. This can't be undone.",
+            ["DELETE ALL", "CANCEL"]
+        );
+        if (pick == 0)
+        {
+            await DeleteAsync(all);
+        }
+    }
+
+    async Task DeleteAsync(IReadOnlyList<OriginalBackup> backups)
+    {
+        long freed = 0;
+        var problems = new List<string>();
+        foreach (var b in backups)
+        {
+            var path = b.Table.TablePath;
+            if (!App.Status.TryBeginBusy(path))
+            {
+                problems.Add($"{b.Name} has a job running");
+                continue;
+            }
+
+            try
+            {
+                // Read again: the table may have changed since the list was made.
+                await Task.Run(() =>
+                {
+                    if (TableInstaller.Rescan(b.Table) is { } now && File.Exists(b.Path))
+                    {
+                        OriginalBackups.Delete(b with { Table = now });
+                        freed += b.Bytes;
+                    }
+                });
+            }
+            catch (Exception e)
+            {
+                problems.Add($"{b.Name}: {e.Message}");
+            }
+            finally
+            {
+                App.Status.EndBusy(path);
+            }
+        }
+
+        App.Library.RefreshInstalled(); // the MORE menus offer what the copies allow
+        await RefreshStorageAsync();
+        StorageStatus =
+            $"✓ Freed {DiskUsage.Format(freed)}. "
+            + (problems.Count > 0 ? $"Not deleted: {string.Join("; ", problems)}. " : "")
+            + StorageStatus;
     }
 
     // ---- Backup ------------------------------------------------------------------------------

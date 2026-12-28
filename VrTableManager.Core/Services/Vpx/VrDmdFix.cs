@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using OpenMcdf;
 
@@ -50,6 +51,104 @@ public static class VrDmdFix
 
     public static bool HasBackup(string vpx) => File.Exists(BackupPath(vpx));
 
+    /// <summary>Left when the backup was deleted to save space: a hash of each part the fix had changed.</summary>
+    public static string PurgedPath(string vpx) => vpx + ".dmdfix.purged";
+
+    /// <summary>Whether this app patched the table, with or without the backup still there.</summary>
+    public static bool WasPatched(string vpx) => HasBackup(vpx) || StillPatched(vpx);
+
+    /// <summary>
+    /// The backup was deleted and the table still has a part the fix changed. A file that replaced the table doesn't.
+    /// </summary>
+    public static bool StillPatched(string vpx)
+    {
+        if (HasBackup(vpx) || !File.Exists(PurgedPath(vpx)))
+        {
+            return false;
+        }
+
+        try
+        {
+            var fixedParts = File.ReadAllLines(PurgedPath(vpx)).ToHashSet();
+            using var root = RootStorage.OpenRead(vpx);
+            var game = root.OpenStorage("GameStg");
+            for (var i = 0; Item(game, i) is { } item; i++)
+            {
+                if (fixedParts.Contains(Hash(item)))
+                {
+                    return true;
+                }
+            }
+        }
+        catch (Exception) { } // an unreadable table: nothing is known about it
+        return false;
+    }
+
+    /// <summary>Deletes the backup to save space, noting which parts were fixed.</summary>
+    public static void Purge(string vpx)
+    {
+        var fixedParts = new List<string>();
+        using (var before = RootStorage.OpenRead(BackupPath(vpx)))
+        using (var after = RootStorage.OpenRead(vpx))
+        {
+            var a = before.OpenStorage("GameStg");
+            var b = after.OpenStorage("GameStg");
+            for (var i = 0; Item(a, i) is { } was && Item(b, i) is { } now; i++)
+            {
+                if (!was.AsSpan().SequenceEqual(now) && IsFixOf(was, now))
+                {
+                    fixedParts.Add(Hash(now));
+                }
+            }
+        }
+
+        // Noted first: the launcher still has to know the table was patched.
+        File.WriteAllLines(PurgedPath(vpx), fixedParts);
+        File.Delete(BackupPath(vpx));
+    }
+
+    /// <summary>The table file was replaced or removed: what was kept for the old one goes.</summary>
+    public static void Forget(string vpx)
+    {
+        File.Delete(BackupPath(vpx));
+        File.Delete(PurgedPath(vpx));
+    }
+
+    /// <summary>Copies or moves what was kept for one table file to another, replacing what that one had.</summary>
+    public static void Keep(string from, string into, bool move)
+    {
+        foreach (var path in new Func<string, string>[] { BackupPath, PurgedPath })
+        {
+            if (!File.Exists(path(from)))
+            {
+                File.Delete(path(into));
+            }
+            else if (move)
+            {
+                File.Move(path(from), path(into), overwrite: true);
+            }
+            else
+            {
+                File.Copy(path(from), path(into), overwrite: true);
+            }
+        }
+    }
+
+    static byte[]? Item(Storage game, int i)
+    {
+        if (!game.TryOpenStream("GameItem" + i, out var s))
+        {
+            return null;
+        }
+
+        using (s)
+        {
+            return ReadAll(s);
+        }
+    }
+
+    static string Hash(byte[] item) => Convert.ToHexString(SHA256.HashData(item));
+
     /// <summary>
     /// The flashers that need the fix (empty when none, or the file can't be read). A flasher named like
     /// "...PUP..." always does. One with another name ("VR_DMD", as in Total Nuclear Annihilation) does only when
@@ -75,7 +174,18 @@ public static class VrDmdFix
         return
             backglass
             && VrBackglass.FindScreen(vpx, backglassFile, pupPlugin: dmds, packsIn) is { } screen
-            ? [.. found, new Flasher(screen.Item, screen.Name, true, screen.WholeFront, screen.Art, screen.Oversized)]
+            ?
+            [
+                .. found,
+                new Flasher(
+                    screen.Item,
+                    screen.Name,
+                    true,
+                    screen.WholeFront,
+                    screen.Art,
+                    screen.Oversized
+                ),
+            ]
             : found;
     }
 
@@ -138,7 +248,9 @@ public static class VrDmdFix
         }
 
         // The backup is written only once the patched copy checks out: a fix that fails leaves no backup behind.
-        var keepBackup = BackupIsOriginal(vpx);
+        // Once the original was deleted to save space, a patched table isn't saved as if it were one.
+        var purged = StillPatched(vpx);
+        var keepBackup = purged || BackupIsOriginal(vpx);
         var tmp = vpx + ".dmdfix.tmp";
         File.Copy(vpx, tmp, overwrite: true);
         try
@@ -177,7 +289,21 @@ public static class VrDmdFix
             {
                 File.Copy(vpx, BackupPath(vpx), overwrite: true);
             }
+            if (purged)
+            {
+                // The parts fixed now are noted with the earlier ones.
+                using var root = RootStorage.OpenRead(tmp);
+                var game = root.OpenStorage("GameStg");
+                File.AppendAllLines(
+                    PurgedPath(vpx),
+                    flashers.Select(f => Hash(Item(game, f.Item)!)).ToList()
+                );
+            }
             SafeFile.MoveReplacing(tmp, vpx);
+            if (!purged)
+            {
+                File.Delete(PurgedPath(vpx)); // about an earlier file of this name
+            }
         }
         finally
         {
@@ -223,11 +349,7 @@ public static class VrDmdFix
                 {
                     continue;
                 }
-                var fix = IsOldDmd(was, out _)
-                    ? now.AsSpan().SequenceEqual(Patch(was))
-                        || now.AsSpan().SequenceEqual(Patch(was, inFront: false))
-                    : VrBackglass.IsScreenFix(was, now);
-                if (!fix)
+                if (!IsFixOf(was, now))
                 {
                     return false;
                 }
@@ -238,19 +360,14 @@ public static class VrDmdFix
         {
             return false;
         }
-
-        static byte[]? Item(Storage game, int i)
-        {
-            if (!game.TryOpenStream("GameItem" + i, out var s) || s == null)
-            {
-                return null;
-            }
-            using (s)
-            {
-                return ReadAll(s);
-            }
-        }
     }
+
+    /// <summary>Whether an item that was <paramref name="was"/> is <paramref name="now"/> because of this fix.</summary>
+    static bool IsFixOf(byte[] was, byte[] now) =>
+        IsOldDmd(was, out _)
+            ? now.AsSpan().SequenceEqual(Patch(was))
+                || now.AsSpan().SequenceEqual(Patch(was, inFront: false))
+            : VrBackglass.IsScreenFix(was, now);
 
     /// <summary>
     /// Whether two table files have the same GameData (the script and the table's settings): the same version of

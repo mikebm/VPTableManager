@@ -302,7 +302,7 @@ public sealed partial class PlayViewModel
                 );
                 if (ItemFor(table) is { } item)
                 {
-                    item.HasDmdFix = true;
+                    item.HasDmdFix = VrDmdFix.HasBackup(table.TablePath);
                     item.DmdFixDeclined = false;
                 }
             }

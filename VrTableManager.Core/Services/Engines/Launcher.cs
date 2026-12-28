@@ -89,7 +89,7 @@ public static class Launcher
         else if (
             ownDisplay
             && table?.VrBackglass != true
-            && (s.VrAutoBackglass || VrDmdFix.HasBackup(tablePath))
+            && (s.VrAutoBackglass || VrDmdFix.WasPatched(tablePath))
         )
         {
             // The table shows VPX's Backglass window itself (a cabinet screen fixed with VrDmdFix): VPX would add its
@@ -422,7 +422,9 @@ public static class Launcher
     public static string? PupRootFor(string tablePath)
     {
         var dir = Path.GetDirectoryName(tablePath);
-        return dir != null && PupPacks.HasFiles(Path.Combine(dir, PupPacks.FolderName)) ? dir : null;
+        return dir != null && PupPacks.HasFiles(Path.Combine(dir, PupPacks.FolderName))
+            ? dir
+            : null;
     }
 
     /// <summary>

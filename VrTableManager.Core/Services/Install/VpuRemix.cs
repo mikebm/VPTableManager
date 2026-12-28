@@ -133,6 +133,12 @@ public static partial class VpuRemix
         }
 
         var m = kept != null ? t.Manifest.RemixOriginal!.Manifest : t.Manifest;
+        // Nor when the deleted original left the remix looking like any other table.
+        if (kept == null && m.TableFileId == remix.Id && IsRemix(remix))
+        {
+            return null;
+        }
+
         var parent = ParentOf(remix);
         return new BaseCandidate(
             t,

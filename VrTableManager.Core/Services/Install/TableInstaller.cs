@@ -378,14 +378,7 @@ public static class TableInstaller
                     {
                         File.Copy(from, into, overwrite: true);
                         PinemhiTable.Keep(from, into, move: false);
-                        if (VrDmdFix.HasBackup(from))
-                        {
-                            File.Copy(
-                                VrDmdFix.BackupPath(from),
-                                VrDmdFix.BackupPath(into),
-                                overwrite: true
-                            );
-                        }
+                        VrDmdFix.Keep(from, into, move: false);
                     },
                     ct
                 );
@@ -506,7 +499,8 @@ public static class TableInstaller
                 {
                     // PinMAME may have named a different ROM from the script's (an alias, or a parent set).
                     await Task.Run(
-                        () => CopyRomFiles(manifest, rom, pinmameDirs, downloaded, installed.folder),
+                        () =>
+                            CopyRomFiles(manifest, rom, pinmameDirs, downloaded, installed.folder),
                         ct
                     );
                 }
@@ -546,7 +540,7 @@ public static class TableInstaller
             )
             {
                 File.Delete(replacing.TablePath);
-                File.Delete(VrDmdFix.BackupPath(replacing.TablePath));
+                VrDmdFix.Forget(replacing.TablePath);
                 PinemhiTable.Forget(replacing.TablePath);
                 if (isFp && File.Exists(ManifestPathFor(replacing.TablePath, true)))
                 {
@@ -593,7 +587,7 @@ public static class TableInstaller
                 && SamePath(replacing.TablePath, installed.tablePath)
             )
             {
-                File.Delete(VrDmdFix.BackupPath(installed.tablePath));
+                VrDmdFix.Forget(installed.tablePath);
                 PinemhiTable.Forget(installed.tablePath);
             }
             done = true;
@@ -677,21 +671,10 @@ public static class TableInstaller
             PinemhiTable.Forget(remix.TablePath);
         }
         PinemhiTable.Keep(keptPath, origPath, move: true);
-        if (File.Exists(VrDmdFix.BackupPath(keptPath)))
-        {
-            File.Move(
-                VrDmdFix.BackupPath(keptPath),
-                VrDmdFix.BackupPath(origPath),
-                overwrite: true
-            );
-        }
-        else if (same)
-        {
-            File.Delete(VrDmdFix.BackupPath(origPath)); // the remix's own, not the original's
-        }
+        VrDmdFix.Keep(keptPath, origPath, move: true); // the remix's goes, when it was under the same name
         if (!same)
         {
-            File.Delete(VrDmdFix.BackupPath(remix.TablePath));
+            VrDmdFix.Forget(remix.TablePath);
         }
         File.WriteAllText(
             ManifestPathFor(origPath, false),
@@ -725,14 +708,7 @@ public static class TableInstaller
         {
             File.Move(kept, tablePath, overwrite: true);
             PinemhiTable.Keep(kept, tablePath, move: true);
-            if (File.Exists(VrDmdFix.BackupPath(kept)))
-            {
-                File.Move(
-                    VrDmdFix.BackupPath(kept),
-                    VrDmdFix.BackupPath(tablePath),
-                    overwrite: true
-                );
-            }
+            VrDmdFix.Keep(kept, tablePath, move: true);
             File.Delete(Path.Combine(Path.GetDirectoryName(tablePath)!, InstallingMarker));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -746,7 +722,7 @@ public static class TableInstaller
         try
         {
             File.Delete(kept);
-            File.Delete(VrDmdFix.BackupPath(kept));
+            VrDmdFix.Forget(kept);
             PinemhiTable.Forget(kept);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -1573,7 +1549,7 @@ public static class TableInstaller
         else
         {
             File.Delete(table.TablePath);
-            File.Delete(VrDmdFix.BackupPath(table.TablePath)); // no-op when there's none
+            VrDmdFix.Forget(table.TablePath); // no-op when there's none
             PinemhiTable.Forget(table.TablePath);
             var manifest = ManifestPathFor(table.TablePath, !table.IsVpx);
             if (File.Exists(manifest))
@@ -1991,9 +1967,7 @@ public static class TableInstaller
         }
 
         // With no PuP in the script, a ROM table's pack is named after the ROM or what it's an alias of.
-        List<string?> romNames = script.NoRomNeeded
-            ? []
-            : [script.RomName, .. script.AliasTargets];
+        List<string?> romNames = script.NoRomNeeded ? [] : [script.RomName, .. script.AliasTargets];
         var videos = Path.Combine(dir, PupPacks.FolderName);
         foreach (
             var candidate in romNames
@@ -2015,8 +1989,10 @@ public static class TableInstaller
                 var pack = PupPacks.PackRoots(folder).FirstOrDefault();
                 // A media-only pack has no .pup files, so its name or place has to say it's one.
                 var mediaOnly =
-                    (parent == videos || !candidate.Equals(name, StringComparison.OrdinalIgnoreCase))
-                    && PupPacks.HasFiles(folder);
+                    (
+                        parent == videos
+                        || !candidate.Equals(name, StringComparison.OrdinalIgnoreCase)
+                    ) && PupPacks.HasFiles(folder);
                 if (pack == null && !mediaOnly)
                 {
                     continue;
@@ -2201,6 +2177,7 @@ public static class TableInstaller
         AltPacks.FixLayout(folder);
         ClearReadOnly(folder);
     }
+
     static bool IsFolderName(string? name) =>
         !string.IsNullOrWhiteSpace(name)
         && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
@@ -2226,12 +2203,7 @@ public static class TableInstaller
     /// <see cref="TableSubfolders"/>: files named after it, and what's kept under its ROM's name. Its PuP pack, ROM
     /// and music are picked up separately.
     /// </summary>
-    static void StageFolder(
-        string vpx,
-        string staging,
-        AppSettings settings,
-        CancellationToken ct
-    )
+    static void StageFolder(string vpx, string staging, AppSettings settings, CancellationToken ct)
     {
         var dir = Path.GetDirectoryName(Path.GetFullPath(vpx))!;
         if (!IsOneTableFolder(dir, settings))
@@ -2261,12 +2233,7 @@ public static class TableInstaller
     }
 
     /// <summary>This table's files in folders it shares with other tables.</summary>
-    static void StageOwnParts(
-        string vpx,
-        string dir,
-        string staging,
-        CancellationToken ct
-    )
+    static void StageOwnParts(string vpx, string dir, string staging, CancellationToken ct)
     {
         void Stage(string file)
         {
@@ -2275,7 +2242,9 @@ public static class TableInstaller
         }
 
         var table = Path.GetFileNameWithoutExtension(vpx);
-        foreach (var sub in TableSubfolders.Select(s => Path.Combine(dir, s)).Where(Directory.Exists))
+        foreach (
+            var sub in TableSubfolders.Select(s => Path.Combine(dir, s)).Where(Directory.Exists)
+        )
         {
             foreach (var file in FilesUnder(sub))
             {
@@ -2425,6 +2394,7 @@ public static class TableInstaller
         );
         return key?.GetValue("{374DE290-123F-4565-9164-39C4925E467B}") as string;
     }
+
     /// <summary>The folders a table's extras go in, empty and ready for files you add yourself.</summary>
     static void CreateTableFolders(string folder, string? rom, string? pupName)
     {

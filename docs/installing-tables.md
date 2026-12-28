@@ -89,6 +89,8 @@ From **Get Tables**, click **INSTALL** on the remix. Or, on the base table's car
 - **In place of the original**, the remix takes over the table's folder and keeps its ROM, NVRAM and add-ons. The original is kept beside it as `<table name>.vpx.original`. **⋯ → VPU Remixes → Put the original back** switches back and removes the remix's table file. Replacing is only offered when the table has a separate folder, so it never touches other tables' files.
 - **`vrtm.json`** records the remix, the table it was made from, and the kept original.
 
+To save space, **Setup → Maintenance → Check sizes** lists the originals kept for patched tables (VR patch, PINemHi panel and VPU Remix). Deleting one keeps the patched table. It also removes the way back: a VR patch can't be undone, and a remix's original can't be put back. A VPU Remix may then not fit the table until it's installed again.
+
 ## The ROM
 
 Most tables based on a real machine need its ROM to run. The app gets it for you right after the table installs.

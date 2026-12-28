@@ -540,6 +540,30 @@ public class VrBackglassTests
             )
         );
 
+        // The backup deleted to save space: a later fix must not save the patched table as the original.
+        File.WriteAllBytes(Backglasses.PathFor(b2sOnly), [0]);
+        VrDmdFix.Apply(b2sOnly, dmds: false);
+        var unpatched = b2sBefore;
+        VrDmdFix.Purge(b2sOnly);
+        var knownPatched = VrDmdFix.WasPatched(b2sOnly) && !VrDmdFix.HasBackup(b2sOnly);
+        VrDmdFix.Apply(b2sOnly);
+        var noNewBackup = !VrDmdFix.HasBackup(b2sOnly) && VrDmdFix.StillPatched(b2sOnly);
+        // A file that replaces the table isn't a patched one, and is backed up again.
+        File.WriteAllBytes(b2sOnly, unpatched);
+        var replaced = !VrDmdFix.WasPatched(b2sOnly);
+        VrDmdFix.Apply(b2sOnly);
+        results.Add(
+            (
+                knownPatched
+                    && noNewBackup
+                    && replaced
+                    && VrDmdFix.HasBackup(b2sOnly)
+                    && !File.Exists(VrDmdFix.PurgedPath(b2sOnly)),
+                "VR backglass fix: after its backup is deleted, a patched table is never saved as the original"
+            )
+        );
+        VrDmdFix.Undo(b2sOnly);
+
         // With VPX's B2S plugin off, a .directb2s shows nothing on the screen.
         var b2sOff = Table(
             root,
@@ -958,7 +982,11 @@ public class VrBackglassTests
         var underPaint = Table(
             root,
             "screen over painted",
-            [Flasher("Bulb"), Panel("PinCab_PUP_backglass", "backglassimage", Rec("U3DM", I32(1))), painted],
+            [
+                Flasher("Bulb"),
+                Panel("PinCab_PUP_backglass", "backglassimage", Rec("U3DM", I32(1))),
+                painted,
+            ],
             [Image("backglassimage", 20_000)],
             pupBackglass: true
         );
@@ -975,7 +1003,8 @@ public class VrBackglassTests
         // Transformers: its panel is turned a tenth of a degree, which lifts one end about 2 units.
         results.Add(
             (
-                VrBackglass.Find(Skewed("videos", "on.mp4")) is { Panel: "PinCab_Backglass", DrawLast: false },
+                VrBackglass.Find(Skewed("videos", "on.mp4"))
+                    is { Panel: "PinCab_Backglass", DrawLast: false },
                 "VR backglass: a panel turned a fraction of a degree gets it when the pack plays video (Transformers)"
             )
         );
@@ -1012,8 +1041,12 @@ public class VrBackglassTests
         results.Add(
             (
                 VrBackglass.Find(
-                    Swapped("swapped", standUp + "BGDark.visible = 1\r\nPinCab_Backglass.visible = 0\r\n")
-                ) is { Panel: "BGDark", DrawLast: true }
+                    Swapped(
+                        "swapped",
+                        standUp + "BGDark.visible = 1\r\nPinCab_Backglass.visible = 0\r\n"
+                    )
+                )
+                    is { Panel: "BGDark", DrawLast: true }
                     && VrBackglass.Find(Swapped("kept", standUp)) is { Panel: "PinCab_Backglass" },
                 "VR backglass: flashers the script swaps for the panel get it (Tales from the Crypt)"
             )

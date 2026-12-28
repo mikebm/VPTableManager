@@ -81,6 +81,39 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <StackPanel Spacing="10" Margin="0,8,0,0" IsVisible="{Binding HasOriginals}">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="title" Text="Original backups of patched tables" />
+                  <TextBlock Classes="mono" Text="{Binding OriginalsStatus}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="small danger" Content="DELETE ALL" VerticalAlignment="Center"
+                        Command="{Binding DeleteAllOriginalsCommand}" />
+              </Grid>
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Deleting a copy keeps the patched table. These sizes are already counted in Tables." />
+              <ItemsControl ItemsSource="{Binding Originals}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="services:OriginalBackup">
+                    <Border Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                      <Grid ColumnDefinitions="90,*,Auto">
+                        <TextBlock Classes="dmd" FontSize="16" VerticalAlignment="Center" Text="{Binding SizeText}" />
+                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                          <TextBlock Classes="title" FontSize="13.5" Text="{Binding Name}" />
+                          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding Description}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="small danger" Content="DELETE" Margin="8,0,0,0" VerticalAlignment="Center"
+                                Command="{Binding $parent[UserControl].((vm:MaintenanceViewModel)DataContext).DeleteOriginalCommand}" CommandParameter="{Binding}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </Border>
 

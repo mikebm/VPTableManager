@@ -112,13 +112,17 @@ public sealed partial class PlayViewModel
         List<string> buttons = ["PATCH AND PLAY", "PLAY AS IS", "DON'T ASK AGAIN", "CANCEL"];
         var pick = await Ui.ChoiceAsync(
             (screen is { Art: true } || screen is { Oversized: true }) && dmds.Count == 0
-                ? "VR patch: fill the backglass with this table's video?"
+                    ? "VR patch: fill the backglass with this table's video?"
                 : screen is { WholeFront: true } && dmds.Count == 0
-                ? "VR patch: fill the backbox with this table's backglass?"
+                    ? "VR patch: fill the backbox with this table's backglass?"
                 : "This table needs a patch for VR play",
             string.Join("\n\n", why)
                 + "\n\n"
-                + "This patch is for VR play. The original file is kept next to the table, and the table's MORE menu can put it back.\n\n"
+                + (
+                    VrDmdFix.StillPatched(path)
+                        ? "This patch is for VR play. The original was deleted in Setup, so it can't be undone.\n\n"
+                        : "This patch is for VR play. The original file is kept next to the table, and the table's MORE menu can put it back.\n\n"
+                )
                 + "Don't ask again: only for this table.",
             [.. buttons]
         );
@@ -139,7 +143,7 @@ public sealed partial class PlayViewModel
                     );
                     return go == 0;
                 }
-                item.HasDmdFix = true;
+                item.HasDmdFix = VrDmdFix.HasBackup(path);
                 return true;
             case "DON'T ASK AGAIN":
                 Settings.DmdFixDeclined.Add(path);
@@ -168,7 +172,7 @@ public sealed partial class PlayViewModel
                     .ConfigureAwait(true)
             )
             {
-                File.Delete(VrDmdFix.BackupPath(path));
+                VrDmdFix.Forget(path);
                 App.Status.Text =
                     $"{item.Title} has been updated since the VR patch; removed the old backup.";
             }
@@ -240,10 +244,11 @@ public sealed partial class PlayViewModel
                     $"{item.Title} has nothing for the VR patch to change, with the PuP pack or backglass file it has.";
                 return;
             }
-            item.HasDmdFix = true;
+            item.HasDmdFix = VrDmdFix.HasBackup(path);
             PlaySession.Log($"{Path.GetFileName(path)}: patched for VR play");
-            App.Status.Text =
-                $"Patched {item.Title} for VR play; the original is kept and MORE can put it back.";
+            App.Status.Text = item.HasDmdFix
+                ? $"Patched {item.Title} for VR play; the original is kept and MORE can put it back."
+                : $"Patched {item.Title} for VR play. The original was deleted in Setup, so it can't be undone.";
         }
         catch (Exception e)
         {
