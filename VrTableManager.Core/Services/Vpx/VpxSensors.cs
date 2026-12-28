@@ -59,8 +59,16 @@ public static class VpxSensors
             ("Input", "NudgeSensorCount", "1"),
             ("Input", "Mapping.Nudge0.Type", velocity ? "2" : "0"),
             ("Input", "Mapping.Nudge0.Strength", "1.0"),
-            ("Input", "Mapping.Nudge0." + x, Mapping(device, axisX, kind, invertX ? -scale : scale)),
-            ("Input", "Mapping.Nudge0." + y, Mapping(device, axisY, kind, invertY ? -scale : scale)),
+            (
+                "Input",
+                "Mapping.Nudge0." + x,
+                Mapping(device, axisX, kind, invertX ? -scale : scale)
+            ),
+            (
+                "Input",
+                "Mapping.Nudge0." + y,
+                Mapping(device, axisY, kind, invertY ? -scale : scale)
+            ),
         ];
     }
 
@@ -75,8 +83,8 @@ public static class VpxSensors
         ];
 
     /// <summary>
-    /// Table sounds on one output. <paramref name="hapticDevice"/> is null for no haptic output; VPX plays a second
-    /// copy of the sounds there, so it has to be another device.
+    /// Table sounds on one output. <paramref name="hapticDevice"/> is null for no haptic output. VPX plays a second
+    /// copy of the sounds there. It can be the same device, and then the copy gets the playfield's output mode.
     /// </summary>
     public static IReadOnlyList<(string Section, string Key, string Value)> Sound(
         string device,
@@ -84,19 +92,20 @@ public static class VpxSensors
         string? hapticDevice
     )
     {
-        if (string.Equals(device, hapticDevice, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ArgumentException(
-                "Haptics need a second sound device. The playfield sounds already go to that one."
-            );
-        }
-
-        return
+        var modeValue = mode.ToString(CultureInfo.InvariantCulture);
+        List<(string Section, string Key, string Value)> entries =
         [
             ("Player", "SoundDevice", device),
-            ("Player", "Sound3D", mode.ToString(CultureInfo.InvariantCulture)),
+            ("Player", "Sound3D", modeValue),
             ("Player", "SoundDeviceHaptic", hapticDevice ?? ""),
         ];
+        if (string.Equals(device, hapticDevice, StringComparison.OrdinalIgnoreCase))
+        {
+            // VPX's default is the front channels, which would play the copy in the backbox.
+            entries.Add(("Player", "Sound3DHaptic", modeValue));
+        }
+
+        return entries;
     }
 
     /// <param name="save">Saves the app's settings. Called before any file is changed, so Undo survives a failure.</param>
@@ -195,7 +204,11 @@ public static class VpxSensors
             {
                 foreach (var name in names)
                 {
-                    VpxIniLayers.SetOverrides(ini, section, [(name[(section.Length + 1)..], values[name])]);
+                    VpxIniLayers.SetOverrides(
+                        ini,
+                        section,
+                        [(name[(section.Length + 1)..], values[name])]
+                    );
                 }
 
                 IniFile.RemoveEmpty(ini, sections: true);
@@ -217,10 +230,16 @@ public static class VpxSensors
     public static (string Device, int Axis, double Scale)? Parse(string? mapping)
     {
         var parts = mapping?.Split(';');
-        return parts is { Length: 6 }
+        return
+            parts is { Length: 6 }
             && int.TryParse(parts[1], out var axis)
             && axis >= 512
-            && double.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out var scale)
+            && double.TryParse(
+                parts[4],
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var scale
+            )
             ? (parts[0], axis - 512, scale)
             : null;
     }

@@ -75,7 +75,8 @@ public class DofSetupTests
         DofConfigZip.Undo(config);
         yield return (
             File.ReadAllText(Path.Combine(config, "directoutputconfig11.ini")) == "old"
-                && File.ReadAllText(Path.Combine(config, "directoutputconfig51.ini")) == "old pinscape"
+                && File.ReadAllText(Path.Combine(config, "directoutputconfig51.ini"))
+                    == "old pinscape"
                 && !File.Exists(Path.Combine(config, "tablemappings.xml"))
                 && !DofConfigZip.CanUndo(config),
             "DOF setup: Undo puts the old config back"
@@ -155,7 +156,8 @@ public class DofSetupTests
         yield return (
             failed
                 && File.ReadAllText(Path.Combine(config, "directoutputconfig11.ini")) == "old"
-                && File.ReadAllText(Path.Combine(config, "directoutputconfig51.ini")) == "old pinscape"
+                && File.ReadAllText(Path.Combine(config, "directoutputconfig51.ini"))
+                    == "old pinscape"
                 && File.ReadAllText(held) == "second"
                 && !DofConfigZip.CanUndo(config, second),
             "DOF setup: a config that can't be installed everywhere is installed nowhere"
@@ -199,23 +201,29 @@ public class DofSetupTests
         var nudge = VpxSensors.Nudge("SDLJoy_x_1", true, 3, 4, 0.2048, false, true);
         yield return (
             nudge.Contains(("Input", "Mapping.Nudge0.Type", "2"))
-                && nudge.Contains(("Input", "Mapping.Nudge0.VelX", "SDLJoy_x_1;515;V;0.000000;0.204800;1.000000"))
-                && nudge.Contains(("Input", "Mapping.Nudge0.VelY", "SDLJoy_x_1;516;V;0.000000;-0.204800;1.000000"))
-                && VpxSensors.Plunger("SDLJoy_x_1", 2, false)
-                    .Contains(("Input", "Mapping.Plunger0.Position", "SDLJoy_x_1;514;P;0.000000;1.000000;1.000000")),
+                && nudge.Contains(
+                    ("Input", "Mapping.Nudge0.VelX", "SDLJoy_x_1;515;V;0.000000;0.204800;1.000000")
+                )
+                && nudge.Contains(
+                    ("Input", "Mapping.Nudge0.VelY", "SDLJoy_x_1;516;V;0.000000;-0.204800;1.000000")
+                )
+                && VpxSensors
+                    .Plunger("SDLJoy_x_1", 2, false)
+                    .Contains(
+                        (
+                            "Input",
+                            "Mapping.Plunger0.Position",
+                            "SDLJoy_x_1;514;P;0.000000;1.000000;1.000000"
+                        )
+                    ),
             "DOF setup: nudge and plunger are written as VPX reads them"
         );
-        var refused = false;
-        try
-        {
-            VpxSensors.Sound("Amp", 5, "Amp");
-        }
-        catch (ArgumentException)
-        {
-            refused = true;
-        }
-
-        yield return (refused, "DOF setup: haptics can't go to the playfield's device");
+        var shared = VpxSensors.Sound("Amp", 5, "Amp");
+        yield return (
+            shared.Contains(("Player", "SoundDeviceHaptic", "Amp"))
+                && shared.Contains(("Player", "Sound3DHaptic", "5")),
+            "DOF setup: haptics on the playfield's device use its output mode"
+        );
 
         var apo = Path.Combine(Path.GetTempPath(), "vrtm-apo-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(apo);
@@ -233,7 +241,8 @@ public class DofSetupTests
                 && written.Contains("Gain 12 dB")
                 && written.EndsWith("Device: all\r\n")
                 && read == new Boost(6, 0, 12)
-                && included == "Preamp: -6 dB\r\nInclude: example.txt\r\nInclude: vrtm-exciters.txt\r\n"
+                && included
+                    == "Preamp: -6 dB\r\nInclude: example.txt\r\nInclude: vrtm-exciters.txt\r\n"
                 && File.ReadAllText(apoConfig) == "Preamp: -6 dB\r\nInclude: example.txt\r\n"
                 && !File.Exists(Path.Combine(apo, ExciterBoost.FileName)),
             "DOF setup: the exciter boost goes in and comes out of Equalizer APO's config"
@@ -244,7 +253,8 @@ public class DofSetupTests
         yield return (
             !capped.Contains("Channel: RL\r\nFilter")
                 && capped.Contains("Channel: L R\r\nFilter: ON LS Fc 80 Hz Gain 8 dB")
-                && VpxSensors.Parse("SDLJoy_x_1;515;V;0.000000;-0.204800;1.000000") == ("SDLJoy_x_1", 3, -0.2048),
+                && VpxSensors.Parse("SDLJoy_x_1;515;V;0.000000;-0.204800;1.000000")
+                    == ("SDLJoy_x_1", 3, -0.2048),
             "DOF setup: two boosts together stop at the limit, and a saved sensor reads back"
         );
 
@@ -256,7 +266,8 @@ public class DofSetupTests
             """
         );
         yield return (
-            release is { Version: "v3.4.0", File: "pinone-config-tool.2.2.2.exe", Url: "b", Size: 2 },
+            release
+                is { Version: "v3.4.0", File: "pinone-config-tool.2.2.2.exe", Url: "b", Size: 2 },
             "DOF setup: the Windows settings tool is picked from a release"
         );
 

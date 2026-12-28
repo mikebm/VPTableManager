@@ -125,7 +125,7 @@
             <Button Classes="small" Content="OPEN WINDOWS SPEAKER SETUP" HorizontalAlignment="Left" Command="{Binding OpenSoundSetupCommand}" />
             <TextBlock Text="Set up VPX" FontWeight="SemiBold" />
             <TextBlock Classes="body" TextWrapping="Wrap"
-                       Text="Pick the amplifier under Test below, then save it here. Haptics are a second copy of the table sounds for another sound device. Leave them off if your amplifier drives the shaker." />
+                       Text="Pick the amplifier under Test below, then save it here. Haptics are a second copy of the table sounds. Put them on the amplifier too, which should make the exciters stronger, or on another sound device." />
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
               <TextBlock Text="Playfield output mode" VerticalAlignment="Center" />
               <ComboBox Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding SoundModes}" SelectedIndex="{Binding SoundModeIndex}" />
