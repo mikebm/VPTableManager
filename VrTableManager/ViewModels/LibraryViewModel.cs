@@ -132,10 +132,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     internal void MutateStats(Action<PlayStats> change) => _stats = PlayStats.Mutate(change);
 
     /// <summary>False until the first scan is in: My Tables says it's loading, and nothing is filtered.</summary>
-    [
-        ObservableProperty,
-        NotifyPropertyChangedFor(nameof(ShowsCards), nameof(CanUseAllTables))
-    ]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsCards), nameof(CanUseAllTables))]
     public partial bool IsLoaded { get; set; }
 
     /// <summary>
@@ -393,7 +390,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         });
         try
         {
-            return await Task.Run(() => 
+            return await Task.Run(() =>
                 ReadLibrary(shown, progress, times, recheckVideos, Settings)
             );
         }
@@ -1031,7 +1028,9 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
                 .OrderBy(i => LetterRails.SortKey(i.Title), StringComparer.OrdinalIgnoreCase),
             NotTrackedFilter => pool.Where(i => i.IsUpdateTrackingOff)
                 .OrderBy(i => LetterRails.SortKey(i.Title), StringComparer.OrdinalIgnoreCase),
-            LinkedFilter => pool.Where(i => i.Table.Manifest.TableFileId != "")
+            LinkedFilter => pool.Where(i =>
+                    i.Table.Manifest.TableFileId != "" || i.IsCustomLinked
+                )
                 .OrderBy(i => LetterRails.SortKey(i.Title), StringComparer.OrdinalIgnoreCase),
             UnlinkedFilter => pool.Where(IsUnlinked)
                 .OrderBy(i => LetterRails.SortKey(i.Title), StringComparer.OrdinalIgnoreCase),
@@ -1325,6 +1324,12 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     {
         await WaitForCatalogAsync(item.Title);
         var marker = item.Table.IncompleteInstall;
+        if (marker?.Dragged == true)
+        {
+            App.Status.Text =
+                $"{item.Title} wasn't fully copied. Remove it and drag the file or folder in again.";
+            return;
+        }
         var gameId = marker?.GameId ?? item.Table.Manifest.GameId;
         var fileId = marker?.TableFileId ?? item.Table.Manifest.TableFileId;
         var game = App.Catalog.AllGames.FirstOrDefault(g => g.Id == gameId);

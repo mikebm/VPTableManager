@@ -422,7 +422,7 @@ public static class Launcher
     public static string? PupRootFor(string tablePath)
     {
         var dir = Path.GetDirectoryName(tablePath);
-        return dir != null && Directory.Exists(Path.Combine(dir, PupPacks.FolderName)) ? dir : null;
+        return dir != null && PupPacks.HasFiles(Path.Combine(dir, PupPacks.FolderName)) ? dir : null;
     }
 
     /// <summary>

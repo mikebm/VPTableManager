@@ -780,7 +780,7 @@ public static class TableImport
     }
 
     /// <summary>Where the table's files are in the install's shared folders, and where each goes in its folder.</summary>
-    static IEnumerable<(string Src, string Dest)> SharedParts(
+    internal static IEnumerable<(string Src, string Dest)> SharedParts(
         VpxRomInfo rom,
         List<string> pinmameDirs,
         List<string> pupDirs
@@ -942,7 +942,7 @@ public static class TableImport
     /// A loose table and the files named like it: backglass, settings, sidecar script, POV … Only that exact name:
     /// "Name.*" also finds another table's "Name.VR.vpx" and its files.
     /// </summary>
-    static IEnumerable<string> NamedLike(string dir, string name) =>
+    internal static IEnumerable<string> NamedLike(string dir, string name) =>
         Directory
             .EnumerateFiles(dir, name + ".*")
             .Where(f =>
@@ -1077,7 +1077,7 @@ public static class TableImport
         }
     }
 
-    static void CopyIfMissing(string src, string dest)
+    internal static void CopyIfMissing(string src, string dest)
     {
         if (File.Exists(src) && !File.Exists(dest))
         {
@@ -1085,7 +1085,7 @@ public static class TableImport
         }
     }
 
-    static void CopyTreeIfMissing(string src, string dest)
+    internal static void CopyTreeIfMissing(string src, string dest)
     {
         if (Directory.Exists(src) && !Directory.Exists(dest))
         {

@@ -191,6 +191,7 @@ public static class CatalogLink
             !t.IsVpx
             || t.SharedFolder
             || m.TableFileId != ""
+            || m.CustomVersion
             || games.Count == 0
             // A folder of its own: one you set up by hand gets a vrtm.json marked as yours (TableManifest.UserFolder).
             || !TableInstaller.CanRename(t)

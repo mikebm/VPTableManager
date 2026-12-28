@@ -139,6 +139,245 @@ public class InstallerTests : SmokeBase
             TableInstaller.Remove(t);
         }
 
+        // 2a1. A table dragged in: a name you give it, no catalog version, and always a new folder.
+        var custom = new VpsTableFile { Id = "", TableFormat = "VPX" };
+        Task<InstalledTable> Dragged(string name) =>
+            TableInstaller.InstallAsync(
+                pack,
+                game,
+                custom,
+                settings,
+                _ => { },
+                CancellationToken.None,
+                customName: name
+            );
+        // Dragged from beside its backglass and a PuP pack named after it.
+        var beside = Path.Combine(root, "beside");
+        Directory.CreateDirectory(Path.Combine(beside, "Mod"));
+        var loose = Path.Combine(beside, "Mod.vpx");
+        // A real table file: music is picked out of the script as VPX stores it.
+        var code = System.Text.Encoding.Latin1.GetBytes(
+            "Const cGameName = \"tt_l1\"\r\nLoadVPM \"01560000\", \"WPC.VBS\", 3.26\r\nPlayMusic \"played.mp3\""
+        );
+        using (var cfb = OpenMcdf.RootStorage.Create(loose))
+        using (var data = cfb.CreateStorage("GameStg").CreateStream("GameData"))
+        {
+            data.Write(
+                [
+                    .. BitConverter.GetBytes(4),
+                    .. "CODE"u8,
+                    .. BitConverter.GetBytes(code.Length),
+                    .. code,
+                ]
+            );
+        }
+        File.WriteAllText(Path.Combine(beside, "Mod.nix"), "nix");
+        // Another table in the folder, so only what's named after this one comes.
+        File.WriteAllText(Path.Combine(beside, "Other.vpx"), "another");
+        // Shared folders: this table's files among another's.
+        string[] shared =
+        [
+            @"pinmame\roms\tt_l1.zip",
+            @"pinmame\roms\other_l1.zip",
+            @"pinmame\cfg\tt_l1.cfg",
+            @"vni\tt_l1\pin2dmd.vni",
+            @"vni\other_l1\pin2dmd.vni",
+            @"music\played.mp3",
+            @"music\unplayed.mp3",
+        ];
+        foreach (var part in shared)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(beside, part))!);
+            File.WriteAllText(Path.Combine(beside, part), "x");
+        }
+        File.WriteAllText(Path.Combine(beside, "Mod.directb2s"), "b2s");
+        File.WriteAllText(Path.Combine(beside, "Mod.ini"), "[Player]");
+        File.SetAttributes(Path.Combine(beside, "Mod.ini"), FileAttributes.ReadOnly);
+        File.WriteAllText(Path.Combine(beside, "Other.directb2s"), "no");
+        File.WriteAllText(Path.Combine(beside, "Mod", "screens.pup"), "x");
+        var dropped = await TableInstaller.InstallAsync(
+            loose,
+            game,
+            custom,
+            settings,
+            _ => { },
+            CancellationToken.None,
+            customName: "Dropped"
+        );
+        bool Has(string part) => Path.Exists(Path.Combine(dropped.Folder, part));
+        Check(
+            Has("Mod.directb2s")
+                && Has("Mod.ini")
+                && Has("Mod.nix")
+                && !Has("Other.directb2s")
+                // The script has no PuP, so the pack takes the ROM's name, which PinUP Player starts it by.
+                && Has(@"pupvideos\tt_l1\screens.pup"),
+            "a dragged table brings the files and PuP pack named after it"
+        );
+        Check(
+            Has(@"pinmame\roms\tt_l1.zip")
+                && Has(@"pinmame\cfg\tt_l1.cfg")
+                && Has(@"vni\tt_l1\pin2dmd.vni")
+                && Has(@"music\played.mp3")
+                && !Has(@"pinmame\roms\other_l1.zip")
+                && !Has(@"vni\other_l1")
+                && !Has(@"music\unplayed.mp3"),
+            "from folders shared with other tables, a dragged table brings only what's its"
+        );
+        Check(
+            Has("music")
+                && Has("artwork")
+                && Has("medias")
+                && Has(@"pinmame\roms")
+                && Has(@"pinmame\nvram")
+                && Has(@"altsound\tt_l1")
+                && Has(@"serum\tt_l1")
+                && Has(@"vni\tt_l1"),
+            "a dragged table gets the folders its extras go in"
+        );
+
+        // A dragged folder: all of it comes, and an older copy further down isn't taken for the table.
+        var whole = Path.Combine(root, "whole");
+        Directory.CreateDirectory(Path.Combine(whole, "Unused", "old"));
+        Directory.CreateDirectory(Path.Combine(whole, "pinmame", "cfg"));
+        File.WriteAllText(Path.Combine(whole, "Whole.vpx"), "the table");
+        File.WriteAllText(
+            Path.Combine(whole, "vrtm.json"),
+            "{\"VpxFile\":\"Whole.vpx\",\"GameId\":\"g1\",\"TableFileId\":\"t1\",\"VrBackglass\":true,\"Features\":[\"VR\"]}"
+        );
+        // A ROM in the shared VPinMAME folder.
+        Directory.CreateDirectory(Path.Combine(settings.VpxDir, "VPinMAME", "roms"));
+        File.WriteAllText(Path.Combine(settings.VpxDir, "VPinMAME", "roms", "tt_l1.zip"), "shared");
+        File.WriteAllText(
+            Path.Combine(whole, "Whole.vpx"),
+            "Const cGameName = \"tt_l1\"\r\nLoadVPM \"01560000\", \"WPC.VBS\", 3.26"
+        );
+        File.WriteAllText(Path.Combine(whole, "pinmame", "cfg", "default.cfg"), "cfg");
+        File.WriteAllText(Path.Combine(whole, "Unused", "old", "Whole VR ORIGINAL.vpx"), "old");
+        var folderDrop = await TableInstaller.InstallAsync(
+            Path.Combine(whole, "Whole.vpx"),
+            game,
+            custom,
+            settings,
+            _ => { },
+            CancellationToken.None,
+            customName: "Whole"
+        );
+        Check(
+            Path.GetFileName(folderDrop.TablePath) == "Whole.vpx"
+                && File.Exists(Path.Combine(folderDrop.Folder, "pinmame", "cfg", "default.cfg"))
+                && File.Exists(
+                    Path.Combine(folderDrop.Folder, "Unused", "old", "Whole VR ORIGINAL.vpx")
+                )
+                && folderDrop.Manifest.GameName == "Whole",
+            "a dragged folder comes whole, and its top .vpx is the table"
+        );
+        Check(
+            folderDrop.Manifest is { VrBackglass: true, TableFileId: "", CustomVersion: true }
+                && folderDrop.Manifest.Features.SequenceEqual(["VR"])
+                && File.Exists(Path.Combine(folderDrop.Folder, "pinmame", "roms", "tt_l1.zip")),
+            "a dragged table keeps what its vrtm.json said, and gets the shared ROM"
+        );
+        Directory.Delete(Path.Combine(settings.VpxDir, "VPinMAME"), recursive: true);
+
+        var versioned = await TableInstaller.InstallAsync(
+            pack,
+            game,
+            tf,
+            settings,
+            _ => { },
+            CancellationToken.None,
+            customName: "Versioned"
+        );
+        Check(
+            versioned.Manifest is { TableFileId: "t1", CustomVersion: false, GameName: "Versioned" },
+            "a dragged table matched to a catalog version gets its update checks"
+        );
+
+        // A read-only .vpx, alone at the top, with another table in a folder under it.
+        var mixed = Path.Combine(root, "mixed");
+        Directory.CreateDirectory(Path.Combine(mixed, "Aliens"));
+        var readOnly = Path.Combine(mixed, "Solo.vpx");
+        File.WriteAllText(readOnly, "solo");
+        File.SetAttributes(readOnly, FileAttributes.ReadOnly);
+        File.WriteAllText(Path.Combine(mixed, "Aliens", "Aliens.vpx"), "another");
+        File.WriteAllText(
+            Path.Combine(mixed, "vrtm.json"),
+            "{\"VpxFile\":\"Solo.vpx\",\"GameId\":\"g1\",\"RemixOriginal\":{\"File\":\"..\\\\x.vpx\",\"Manifest\":{}},\"Features\":null}"
+        );
+        var solo = await TableInstaller.InstallAsync(
+            readOnly,
+            game,
+            custom,
+            settings,
+            _ => { },
+            CancellationToken.None,
+            customName: "Solo"
+        );
+        Check(
+            !Directory.Exists(Path.Combine(solo.Folder, "Aliens"))
+                && !File.GetAttributes(solo.TablePath).HasFlag(FileAttributes.ReadOnly)
+                && solo.Manifest.RemixOriginal == null,
+            "a read-only .vpx imports, another table under its folder stays out, and odd vrtm.json paths are dropped"
+        );
+        File.SetAttributes(readOnly, FileAttributes.Normal);
+
+        // A catalog install of the version you imported gets a folder of its own.
+        var imported = await TableInstaller.InstallAsync(
+            pack,
+            game,
+            tf2,
+            settings,
+            _ => { },
+            CancellationToken.None,
+            customName: game.Name
+        );
+        var later = await TableInstaller.InstallAsync(
+            pack,
+            game,
+            tf2,
+            settings,
+            _ => { },
+            CancellationToken.None
+        );
+        Check(later.Folder != imported.Folder, "a later install leaves an imported table's folder");
+        Directory.Delete(imported.Folder, recursive: true);
+        Directory.Delete(later.Folder, recursive: true);
+
+        // A dragged folder offers the .vpx files at its top, else those further down.
+        var deep = Path.Combine(root, "deep");
+        Directory.CreateDirectory(Path.Combine(deep, "Unused"));
+        File.WriteAllText(Path.Combine(deep, "Unused", "Aliens.vpx"), "x");
+        var under = TableInstaller.VpxIn(deep, 11);
+        File.WriteAllText(Path.Combine(deep, "Top.vpx"), "x");
+        Check(
+            under.Select(Path.GetFileName).SequenceEqual(["Aliens.vpx"])
+                && TableInstaller.VpxIn(deep, 11).Select(Path.GetFileName).SequenceEqual(["Top.vpx"]),
+            "a dragged folder with no .vpx at its top offers the ones further down"
+        );
+
+        var mine = await Dragged("Test Table Night Mod");
+        var plain = await Dragged(game.Name);
+        var plainAgain = await Dragged(game.Name + " (2)");
+        Check(
+            mine.Folder == Path.Combine(settings.TablesDir, "Test Table Night Mod")
+                && mine.Manifest.GameName == "Test Table Night Mod"
+                && mine.Manifest.OriginalName == game.Name
+                && plain.Folder == folder
+                && plain.Manifest.OriginalName == null
+                && plainAgain.Folder != folder,
+            "a dragged table takes the name given and a new folder"
+        );
+        Check(
+            mine.Manifest is { GameId: "g1", TableFileId: "", CustomVersion: true }
+                && CatalogLink.AutoLink(mine, [game]) == CatalogLink.AutoLinkResult.Skipped,
+            "a dragged table is linked to the game, to no version, and AUTO-LINK leaves it"
+        );
+        foreach (var t in TableInstaller.Scan(settings).Where(t => t.IsVpx))
+        {
+            TableInstaller.Remove(t);
+        }
+
         // 2b. roms\ and VPinMAME\nvram\ beside a .vpx at the archive's root end up where PinMAME looks.
         var flat = Path.Combine(root, "flat");
         Directory.CreateDirectory(Path.Combine(flat, "roms"));

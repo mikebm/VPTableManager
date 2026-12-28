@@ -37,6 +37,11 @@ public static class PupPacks
             ? settings.FpPupVideosDir
         : null;
 
+    /// <summary>There's a file somewhere under the folder. Empty folders aren't a pack.</summary>
+    public static bool HasFiles(string dir) =>
+        Directory.Exists(dir)
+        && Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Any();
+
     /// <summary>Files that mark a PuP pack folder.</summary>
     static readonly string[] PackFiles = ["screens.pup", "playlists.pup", "triggers.pup"];
     const string MissingPackFilesMessage =

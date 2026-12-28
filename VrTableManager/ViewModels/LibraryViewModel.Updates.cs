@@ -51,7 +51,7 @@ public sealed partial class LibraryViewModel
             i.Table.Manifest.TableFileId != "" && !i.Table.Manifest.TrackUpdates
         );
         var untracked = UnlinkedCount = _allInstalled.Count(IsUnlinked);
-        AutoLinkableCount = _allInstalled.Count(i => IsUnlinked(i) && i.Table.IsVpx && i.CanRename);
+        AutoLinkableCount = _allInstalled.Count(i => IsUnlinked(i) && !i.Table.Manifest.CustomVersion && i.Table.IsVpx && i.CanRename);
         var others =
             untracked == 0 ? ""
             : untracked == 1
@@ -122,8 +122,7 @@ public sealed partial class LibraryViewModel
     [ObservableProperty]
     public partial string AutoLinkProgress { get; set; } = "";
 
-    static bool IsUnlinked(InstalledItem i) =>
-        i.Table.Manifest.TableFileId == "" && i.Table.EngineInfo.ManagesFiles;
+    static bool IsUnlinked(InstalledItem i) => i.IsUnlinked;
 
     /// <summary>
     /// Links every table it can to its catalog version (<see cref="CatalogLink.AutoLink"/>), then says how many
@@ -362,9 +361,7 @@ public sealed partial class LibraryViewModel
             VpuRemix.IsRemix(u.Update.File) || VpuRemix.IsRemix(u.Item.Table.Manifest);
         Task InstallAll(IEnumerable<(InstalledItem Item, TableUpdate Update)> us) =>
             Task.WhenAll(
-                us.Select(u =>
-                    App.Catalog.InstallAsync(u.Update.Game, u.Update.File, u.Item.Table)
-                )
+                us.Select(u => App.Catalog.InstallAsync(u.Update.Game, u.Update.File, u.Item.Table))
             );
         await InstallAll(updates.Where(u => !IsRemixUpdate(u)));
         await InstallAll(updates.Where(IsRemixUpdate));

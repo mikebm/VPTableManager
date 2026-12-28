@@ -118,7 +118,7 @@ public static partial class VrBackglass
     static bool ShowsBackglass(string vpx, string? packsIn = null)
     {
         var dir = packsIn ?? Path.GetDirectoryName(vpx)!;
-        return Directory.Exists(Path.Combine(dir, PupPacks.FolderName))
+        return PupPacks.HasFiles(Path.Combine(dir, PupPacks.FolderName))
             && (
                 ShowsPupBackglass(dir) == true
                 || RomDetector.Inspect(vpx)

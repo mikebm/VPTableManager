@@ -34,6 +34,15 @@ public sealed class TableManifest
     public string? Manufacturer { get; set; }
     public int? Year { get; set; }
     public string TableFileId { get; set; } = "";
+
+    /// <summary>
+    /// You said it's a custom version, so it's linked to no catalog version. AUTO-LINK leaves it alone, and with a game
+    /// it isn't listed as unlinked.
+    /// </summary>
+    public bool CustomVersion { get; set; }
+
+    /// <summary>You imported it from a .vpx, so a later catalog install doesn't go into its folder.</summary>
+    public bool Imported { get; set; }
     public string? Version { get; set; }
     public List<string> Authors { get; set; } = [];
     public List<string> Features { get; set; } = [];

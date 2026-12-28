@@ -52,6 +52,13 @@ public sealed partial class LibraryViewModel
             return;
         }
 
+        // A .vpx goes in the same way as one dragged onto the window.
+        if (file.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase))
+        {
+            await ImportVpxAsync([file]);
+            return;
+        }
+
         var fp = TableFileMatch.IsFuturePinball(file);
         if (fp && string.IsNullOrWhiteSpace(Settings.FpDir))
         {
@@ -150,7 +157,9 @@ public sealed partial class LibraryViewModel
                 ? null
                 : _allInstalled
                     .FirstOrDefault(i =>
-                        i.Table.Manifest.GameId == game.Id
+                        // A custom version you dragged in is never replaced.
+                        !i.Table.Manifest.CustomVersion
+                        && i.Table.Manifest.GameId == game.Id
                         && i.Table.Manifest.Engine
                             == (fp ? TableManifest.FuturePinball : TableManifest.Vpx)
                     )
@@ -188,10 +197,13 @@ public sealed partial class LibraryViewModel
         VpsTableFile tf,
         InstalledTable? replacing,
         IReadOnlyList<string> bases,
-        bool remix
+        bool remix,
+        string? customName = null,
+        Task? after = null
     )
     {
         var name = Path.GetFileName(file);
+        var title = customName ?? game.Name;
         // Replacing: an update, ROM fetch or add-on running for the table would be writing into the same folder.
         if (replacing != null && !App.Status.TryBeginBusy(replacing.TablePath))
         {
@@ -204,10 +216,16 @@ public sealed partial class LibraryViewModel
             replacing == null ? ""
             : remix ? "Replace with remix: "
             : "Update: ";
-        var job = new JobItem($"{verb}{game.Name} — from {name}") { FileNames = [game.Name] };
+        var job = new JobItem($"{verb}{title} — from {name}") { FileNames = [title] };
         App.Downloads.Jobs.Insert(0, job);
         try
         {
+            if (after is { IsCompleted: false })
+            {
+                job.Report("Waiting for the import before it…");
+                await after.WaitAsync(job.Cts.Token);
+            }
+
             job.Report("Installing files…");
             var installed = await TableInstaller.InstallAsync(
                 file,
@@ -217,7 +235,8 @@ public sealed partial class LibraryViewModel
                 job.Report,
                 job.Cts.Token,
                 replacing,
-                bases
+                bases,
+                customName
             );
             App.Play.QueueVrPatchCheck(installed.TablePath);
             var getRom =
@@ -261,6 +280,179 @@ public sealed partial class LibraryViewModel
         }
     }
 
+    readonly Queue<string> _picked = new();
+    bool _askingAboutPicked;
+
+    /// <summary>Names given to tables that are still waiting to be copied.</summary>
+    readonly HashSet<string> _namesWaiting = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The imports started so far: each one waits for those before it.</summary>
+    Task _imports = Task.CompletedTask;
+
+    /// <summary>More .vpx files than this in the folders under a dragged one is a library, not a table.</summary>
+    const int MostUnderOneFolder = 10;
+
+    /// <summary>Files and folders dragged onto the window.</summary>
+    internal async Task ImportDroppedAsync(IReadOnlyList<string> paths)
+    {
+        List<string> files = [];
+        List<string> problems = [];
+        foreach (var path in paths)
+        {
+            if (!Directory.Exists(path))
+            {
+                if (path.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase) && File.Exists(path))
+                {
+                    files.Add(path);
+                }
+
+                continue;
+            }
+
+            var found = await Task.Run(() => TableInstaller.VpxIn(path, MostUnderOneFolder + 1));
+            var folder = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+            if (found.Count == 0)
+            {
+                problems.Add($"{folder}: there's no .vpx file in it.");
+            }
+            else if (
+                found.Count > MostUnderOneFolder
+                && !string.Equals(
+                    Path.GetDirectoryName(found[0]),
+                    Path.TrimEndingDirectorySeparator(path),
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+            {
+                problems.Add($"{folder}: it holds too many tables. Drag in one table's folder at a time.");
+            }
+            else
+            {
+                files.AddRange(found);
+            }
+        }
+
+        if (problems.Count > 0)
+        {
+            await Ui.ChoiceAsync("Not imported", string.Join("\n\n", problems), ["OK"]);
+        }
+
+        await ImportVpxAsync(files);
+    }
+
+    /// <summary>
+    /// .vpx files dragged onto the window or picked with ADD A TABLE FILE. Each goes in as a new table: you pick which
+    /// catalog table it is, its version or Custom version, and what to call it. All the questions come first, so none
+    /// waits for a copy; the tables are then copied one at a time.
+    /// </summary>
+    internal async Task ImportVpxAsync(IEnumerable<string> files)
+    {
+        foreach (var f in files)
+        {
+            _picked.Enqueue(f);
+        }
+        if (_askingAboutPicked)
+        {
+            return; // the loop below, already running, gets to them
+        }
+
+        _askingAboutPicked = true;
+        List<(string File, VpsGame Game, VpsTableFile TableFile, string Name)> answered = [];
+        try
+        {
+            while (_picked.TryDequeue(out var file))
+            {
+                await WaitForCatalogAsync(Path.GetFileName(file));
+                await Ready; // the names already taken
+                if (
+                    await AskWhichTableAsync(file, dropped: true) is not { } which
+                    || await AskNewNameAsync(file, which.Game.Name) is not { } newName
+                )
+                {
+                    continue;
+                }
+
+                _namesWaiting.Add(newName);
+                answered.Add((file, which.Game, which.TableFile, newName));
+            }
+        }
+        finally
+        {
+            _askingAboutPicked = false;
+            foreach (var (file, game, tf, newName) in answered)
+            {
+                _imports = Task.WhenAll(_imports, ImportOneAsync(file, game, tf, newName, _imports));
+            }
+        }
+    }
+
+    async Task ImportOneAsync(
+        string file,
+        VpsGame game,
+        VpsTableFile tf,
+        string newName,
+        Task after
+    )
+    {
+        try
+        {
+            await InstallFileAsync(
+                file,
+                game,
+                tf,
+                replacing: null,
+                bases: [],
+                remix: false,
+                customName: newName,
+                after: after
+            );
+        }
+        finally
+        {
+            _namesWaiting.Remove(newName);
+        }
+    }
+    /// <summary>What to call a dropped table: a name no other table has. Null when cancelled.</summary>
+    async Task<string?> AskNewNameAsync(string file, string suggested)
+    {
+        bool Taken(string n) =>
+            _namesWaiting.Contains(n)
+            || _allInstalled.Any(i =>
+                string.Equals(i.Table.Manifest.GameName, n, StringComparison.OrdinalIgnoreCase)
+            );
+
+        var start = suggested;
+        for (var n = 2; Taken(start); n++)
+        {
+            start = $"{suggested} ({n})";
+        }
+
+        var message = $"{Path.GetFileName(file)}\n\nWhat should this table be called?";
+        while (true)
+        {
+            var typed = await Ui.AskTextAsync("Name the table", message, start, "IMPORT");
+            if (typed == null)
+            {
+                return null;
+            }
+
+            var clean = string.Join(
+                ' ',
+                typed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            );
+            if (clean != "" && !Taken(clean))
+            {
+                return clean;
+            }
+
+            message =
+                clean == ""
+                    ? "Type a name for the table."
+                    : $"You already have a table called “{clean}”. Choose another name.";
+            start = clean == "" ? start : clean;
+        }
+    }
+
     const string SearchButton = "SEARCH THE CATALOG…";
     const string NotInCatalogButton = "NOT IN THE CATALOG";
 
@@ -268,11 +460,23 @@ public sealed partial class LibraryViewModel
     /// The catalog game and table file (version) the file is: one of the guesses from its name, or one found by
     /// searching the catalog as in Get Tables; or a stand-in entry when it isn't in the catalog. Null when cancelled.
     /// </summary>
-    async Task<(VpsGame Game, VpsTableFile TableFile)?> AskWhichTableAsync(string file)
+    async Task<(VpsGame Game, VpsTableFile TableFile)?> AskWhichTableAsync(
+        string file,
+        bool dropped = false
+    )
     {
         var name = Path.GetFileName(file);
         var games = App.Catalog.AllGames;
         var guesses = TableFileMatch.Guess(file, games);
+        // A dragged table with a vrtm.json already says which game it is: offer that first.
+        if (
+            dropped
+            && TableInstaller.ManifestBeside(file) is { GameId: not "" } beside
+            && games.FirstOrDefault(g => g.Id == beside.GameId) is { } known
+        )
+        {
+            guesses = [known, .. guesses.Where(g => g != known)];
+        }
         List<string> buttons =
         [
             .. guesses.Select(g => g.DisplayTitle),
@@ -281,7 +485,8 @@ public sealed partial class LibraryViewModel
             "CANCEL",
         ];
         var message =
-            games.Count == 0
+            dropped ? DroppedQuestion(name, games.Count, guesses.Count)
+            : games.Count == 0
                 ? $"{name}\n\nThe catalog hasn't loaded, so this table can't be matched to it. Install it under its file name? It won't get ROM downloads, add-ons or update checks from the catalog."
             : guesses.Count == 0
                 ? $"{name}\n\nNo catalog table matches this file name. Search the catalog for it, so it gets its ROM, add-ons and updates. "
@@ -316,12 +521,74 @@ public sealed partial class LibraryViewModel
                 continue; // back to the guesses
             }
 
-            if (await AskWhichVersionAsync(game, file) is { } tf)
+            var version = dropped
+                ? AskVersionOrCustomAsync(game, file, customFirst: true)
+                : AskWhichVersionAsync(game, file);
+            if (await version is { } tf)
             {
                 return (game, tf);
             }
         }
     }
+
+    /// <summary>"Which table is this?" for a dragged table.</summary>
+    static string DroppedQuestion(string name, int games, int guesses) =>
+        $"{name}\n\n"
+        + (
+            games == 0
+                ? "The catalog hasn't loaded, so this table can't be matched to it. Install it anyway? It won't get ROM downloads or add-ons from the catalog."
+            : guesses == 0
+                ? "No catalog table matches this file name. Search the catalog for it, so it gets its ROM and add-ons."
+            : "Pick the table it is, so it gets its ROM and add-ons from the catalog. Not listed? Search the catalog for it."
+        );
+
+    /// <summary>
+    /// Which of the game's table files a VPX table is, or Custom version: none of them, so no update checks. Null when
+    /// cancelled.
+    /// </summary>
+    async Task<VpsTableFile?> AskVersionOrCustomAsync(
+        VpsGame game,
+        string file,
+        bool customFirst,
+        string? current = null
+    )
+    {
+        var files = TableFileMatch
+            .TableFiles(game, file)
+            .OrderByDescending(t => current != null && t.Id == current)
+            .ToList();
+        var custom = AnyVersion(game, file);
+        if (files.Count == 0)
+        {
+            return custom;
+        }
+
+        files.Insert(customFirst ? 0 : files.Count, custom);
+        return await Ui.PickAsync(
+            "Which version is it?",
+            $"{Path.GetFileName(file)}\n\nPick the version of {game.DisplayTitle} it is, so it's checked for "
+                + "updates. An update replaces the table file. Changed it, or not sure? Pick Custom version.",
+            _ =>
+                files
+                    .Select(t =>
+                        (t, t.Id == "" ? "Custom version  ·  no update checks" : VersionLabel(t))
+                    )
+                    .ToList(),
+            "THIS ONE"
+        );
+    }
+
+    /// <summary>A table file that is none of the game's versions, with one of their pictures for the card.</summary>
+    static VpsTableFile AnyVersion(VpsGame game, string file) =>
+        new()
+        {
+            Id = "",
+            TableFormat = "VPX",
+            ImgUrl = TableFileMatch
+                .TableFiles(game, file)
+                .Select(t => t.ImgUrl)
+                .FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)),
+        };
 
     /// <summary>Search the catalog for the table, as in Get Tables (games with a table of the file's kind). Null when cancelled.</summary>
     Task<VpsGame?> SearchCatalogAsync(string file, string heading, string query) =>
@@ -412,12 +679,10 @@ public sealed partial class LibraryViewModel
             start = game.Name;
             // Always asked here (when there's a choice): the version guessed from the file name may be what
             // linked it wrongly. The one it's linked to now comes first.
-            tf = await AskWhichVersionAsync(
-                game,
-                table.TablePath,
-                always: true,
-                current: game.Id == m.GameId ? m.TableFileId : null
-            );
+            var linkedTo = game.Id == m.GameId ? m.TableFileId : null;
+            tf = table.IsVpx
+                ? await AskVersionOrCustomAsync(game, table.TablePath, m.CustomVersion, linkedTo)
+                : await AskWhichVersionAsync(game, table.TablePath, always: true, linkedTo);
         } while (tf == null);
 
         // A rescan while the dialogs were open replaces the item's table (a job may have saved add-ons or ROMs
@@ -483,7 +748,11 @@ public sealed partial class LibraryViewModel
         item.Relinked(); // name, picture and everything else the card reads from the manifest
         ShowInstalled(); // its ROM, add-ons, rules and update check now go by the new game
         App.Catalog.ApplyFilter(preserveSelection: true); // Get Tables marks it installed
-        job.Finish($"✓ Linked to {game.DisplayTitle}, v{tf.Version ?? "?"}.");
+        job.Finish(
+            tf.Id == ""
+                ? $"✓ Linked to {game.DisplayTitle}."
+                : $"✓ Linked to {game.DisplayTitle}, v{tf.Version ?? "?"}."
+        );
         return true;
     }
 

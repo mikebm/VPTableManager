@@ -71,7 +71,11 @@ public sealed partial class InstalledItem : ObservableObject
     public bool CanTrackUpdates => CanRename && Table.Manifest.TableFileId != "";
     public bool IsUpdateTrackingOff =>
         Table.Manifest.TableFileId != "" && !Table.Manifest.TrackUpdates;
-    public bool IsUnlinked => Table.Manifest.TableFileId == "" && Table.EngineInfo.ManagesFiles;
+    public bool IsUnlinked =>
+        Table.Manifest.TableFileId == "" && !IsCustomLinked && Table.EngineInfo.ManagesFiles;
+
+    /// <summary>A custom version of a catalog game (see <see cref="Models.TableManifest.CustomVersion"/>).</summary>
+    public bool IsCustomLinked => Table.Manifest is { CustomVersion: true, GameId: not "" };
     public string UpdateTrackingMenuHeader =>
         Table.Manifest.TrackUpdates ? "Turn off update tracking" : "Turn on update tracking";
 

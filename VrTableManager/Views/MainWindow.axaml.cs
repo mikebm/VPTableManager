@@ -87,6 +87,42 @@ public partial class MainWindow : Window, IUiHost
         }
     }
 
+    /// <summary>The .vpx files and folders dragged.</summary>
+    static List<string> Droppable(DragEventArgs e) =>
+        (e.DataTransfer.TryGetFiles() ?? [])
+            .Select(f => f.TryGetLocalPath())
+            .OfType<string>()
+            .Where(p =>
+                p.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase) || Directory.Exists(p)
+            )
+            .ToList();
+    bool TakesDrops => !_vm.Couch.IsOpen && !DialogOpen;
+
+    void OnDragOver(object? sender, DragEventArgs e)
+    {
+        // Text dragged inside a box is left to the box.
+        if (!e.DataTransfer.Contains(DataFormat.File))
+        {
+            return;
+        }
+
+        e.DragEffects =
+            TakesDrops && Droppable(e).Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    async void OnDrop(object? sender, DragEventArgs e)
+    {
+        if (!TakesDrops || Droppable(e) is not { Count: > 0 } paths)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        Activate(); // the questions come up in front of the window the file was dragged from
+        await _vm.Library.ImportDroppedAsync(paths);
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -109,6 +145,9 @@ public partial class MainWindow : Window, IUiHost
         // Before the navigator, so a key couch mode uses isn't acted on twice.
         AddHandler(KeyDownEvent, OnCouchKey, RoutingStrategies.Tunnel);
         _navigator = new ButtonNavigator(this, _vm);
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DropEvent, OnDrop);
         _vm.Couch.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(CouchViewModel.IsOpen))
@@ -197,10 +236,9 @@ public partial class MainWindow : Window, IUiHost
     Task ShowTurnedAsync(Window dialog)
     {
         // Turned, the pop-up's width runs up the screen; 40 is its title bar.
-        var room =
-            Screens.ScreenFromWindow(this) is { } screen
-                ? screen.WorkingArea.Height / screen.Scaling - 40
-                : double.PositiveInfinity;
+        var room = Screens.ScreenFromWindow(this) is { } screen
+            ? screen.WorkingArea.Height / screen.Scaling - 40
+            : double.PositiveInfinity;
         ScreenTurn.Turn(dialog, room);
         return dialog.ShowDialog(this);
     }
