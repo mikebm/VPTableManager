@@ -540,7 +540,12 @@ public static class AltPacks
     {
         if (Directory.Exists(dest))
         {
-            return;
+            if (PupPacks.HasFiles(dest))
+            {
+                return;
+            }
+
+            Directory.Delete(dest, recursive: true); // made empty, ready for files
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);

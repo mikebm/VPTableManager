@@ -35,6 +35,7 @@ public sealed record ImportResult(List<string> Copied, List<string> Skipped, Lis
 /// <item>Loose .vpx files get their own folder, with the files named like them (.directb2s, .ini,
 /// .vbs …) and, from the install's shared folders, their ROM, NVRAM, AltSound, AltColor and PuP pack.
 /// A backglass named differently is matched by name (<see cref="OtherNamedBackglass"/>).</item>
+/// <item>A ROM or music the install lacks is looked for in the VPX this app uses (<see cref="DirsOfApp"/>).</item>
 /// <item>Tables an earlier import copied are left as they are, but get what they're still missing from the
 /// install's shared folders (a PuP pack, a backglass, a ROM): nothing already there is replaced.</item>
 /// </list>
@@ -151,52 +152,8 @@ public static class TableImport
 
         Directory.CreateDirectory(settings.TablesDir);
 
-        // Where a classic install keeps what its tables share: VPinMAME\roms etc. beside Tables\.
-        var root =
-            Path.GetDirectoryName(Path.GetFullPath(tablesDir).TrimEnd(Path.DirectorySeparatorChar))
-            ?? tablesDir;
-        var pinmameDirs = new[]
-        {
-            Path.Combine(root, "VPinMAME"),
-            Path.Combine(root, "PinMAME"),
-            Path.Combine(tablesDir, "VPinMAME"),
-        }
-            .Where(Directory.Exists)
-            .ToList();
-        var hasVpinmame = pinmameDirs.Count > 0;
-        // ROMs and NVRAM kept in a pinmame folder among the tables.
-        if (Directory.Exists(Path.Combine(tablesDir, "pinmame")))
-        {
-            pinmameDirs.Add(Path.Combine(tablesDir, "pinmame"));
-        }
-        var pupDirs = new[]
-        {
-            Path.Combine(root, "PinUPSystem", "PUPVideos"),
-            Path.Combine(Path.GetDirectoryName(root) ?? root, "PinUPSystem", "PUPVideos"),
-            Path.Combine(tablesDir, PupPacks.FolderName),
-        }
-            .Concat(RegisteredPupVideos())
-            .Concat(PupVideosWithin(root))
-            .Where(Directory.Exists)
-            .Select(Path.GetFullPath)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        // root\Music only when root looks like a VPX install (a Tables folder or a VPinMAME beside it); picking
-        // C:\Users\me\Tables must not make the Windows Music library a "shared" folder.
-        var rootIsInstall =
-            hasVpinmame
-            || Path.GetFileName(tablesDir.TrimEnd(Path.DirectorySeparatorChar))
-                .Equals("tables", StringComparison.OrdinalIgnoreCase);
-        var musicDirs = new[]
-        {
-            Path.Combine(tablesDir, "Music"),
-            rootIsInstall ? Path.Combine(root, "Music") : "",
-        }
-            .Where(d => d.Length > 0 && Directory.Exists(d))
-            .Select(Path.GetFullPath)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
+        var dirs = DirsAround(tablesDir, wholeInstall: true).With(DirsOfApp(settings));
+        var pinmameDirs = dirs.Pinmame;
         var result = new ImportResult([], [], []);
         var folders = new List<string>();
         foreach (
@@ -301,10 +258,10 @@ public static class TableImport
                         )
                     )
                 );
-            var parts = Script(vpx) is { } rom ? SharedParts(rom, pinmameDirs, pupDirs) : [];
-            return parts
-                .Concat(parents)
-                .Where(p => Path.Exists(p.Src))
+            var parts = Script(vpx) is { } rom ? SharedParts(rom, vpx, dirs) : [];
+            return parents
+                .Concat(parts)
+                .Where(p => HasContent(p.Src))
                 .DistinctBy(p => p.Dest, StringComparer.OrdinalIgnoreCase)
                 .Where(p => !HasPart(folder, p.Dest))
                 .ToList();
@@ -404,10 +361,7 @@ public static class TableImport
                     continue;
                 }
                 needed += Size(src);
-                if (!File.Exists(Path.Combine(src, "vrtm.json")))
-                {
-                    needed += SharedSize(Directory.EnumerateFiles(src, "*.vpx").First(), src);
-                }
+                needed += SharedSize(Directory.EnumerateFiles(src, "*.vpx").First(), src); // what it lacks
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -451,9 +405,9 @@ public static class TableImport
             try
             {
                 return Script(vpx) is { } rom
-                    ? SharedParts(rom, pinmameDirs, pupDirs)
+                    ? SharedParts(rom, vpx, dirs)
                         .Where(p => folder == null || !HasPart(folder, p.Dest))
-                        .Where(p => Path.Exists(p.Src))
+                        .Where(p => HasContent(p.Src))
                         .DistinctBy(p => p.Dest)
                         .Sum(p => Size(p.Src))
                     : 0;
@@ -468,33 +422,7 @@ public static class TableImport
         // table's backglass. Nothing there is replaced. True when anything was added.
         bool Fill(string folder, string vpx, TableManifest m, bool isLoose, string name)
         {
-            var added = false;
-            foreach (var (src, part) in Missing(folder, vpx, m))
-            {
-                ct.ThrowIfCancellationRequested();
-                var dest = Path.Combine(folder, part);
-                if (Directory.Exists(src))
-                {
-                    // Under another name until whole: a pack cut off half-way would count as there next time.
-                    var temp = dest + PartialSuffix;
-                    RemovePartial(temp);
-                    try
-                    {
-                        CopyTree(src, temp);
-                        Directory.Move(temp, dest);
-                    }
-                    finally
-                    {
-                        RemovePartial(temp);
-                    }
-                }
-                else
-                {
-                    CopyFile(src, dest);
-                }
-                added = true;
-            }
-
+            var added = Gather(Missing(folder, vpx, m), folder, ct).Count > 0;
             if (isLoose && MissingBackglass(folder, vpx) is { } from)
             {
                 CopyFile(
@@ -537,12 +465,12 @@ public static class TableImport
                 FinishTable(
                     temp,
                     vpx,
+                    Path.Combine(src, Path.GetFileName(vpx)),
                     name,
-                    pinmameDirs,
-                    pupDirs,
-                    musicDirs,
+                    dirs,
                     settings,
-                    result.Notes
+                    result.Notes,
+                    ct
                 );
                 Directory.Move(temp, dest);
                 result.Copied.Add(name);
@@ -605,12 +533,12 @@ public static class TableImport
                 FinishTable(
                     temp,
                     Path.Combine(temp, Path.GetFileName(vpxSrc)),
+                    vpxSrc,
                     name,
-                    pinmameDirs,
-                    pupDirs,
-                    musicDirs,
+                    dirs,
                     settings,
-                    result.Notes
+                    result.Notes,
+                    ct
                 );
                 Directory.Move(temp, dest);
                 result.Copied.Add(name);
@@ -671,14 +599,45 @@ public static class TableImport
     static void FinishTable(
         string folder,
         string vpx,
+        string source,
         string name,
-        List<string> pinmameDirs,
-        List<string> pupDirs,
-        List<string> musicDirs,
+        SharedDirs dirs,
         AppSettings settings,
-        List<string> notes
+        List<string> notes,
+        CancellationToken ct
     )
     {
+        var rom = RomDetector.Inspect(vpx);
+        var romName = rom.NoRomNeeded ? null : rom.RomName;
+        var pupName = rom.UsesPup ? rom.PupName ?? rom.GameName : null;
+        TableInstaller.ClearReadOnly(folder);
+        Gather(SharedParts(rom, source, dirs), folder, ct);
+        if (
+            pupName != null
+            && !PupPacks.HasFiles(Path.Combine(folder, PupPacks.FolderName, pupName))
+        )
+        {
+            notes.Add($"{name}: its PuP pack \"{pupName}\" wasn't found in the install.");
+        }
+
+        try
+        {
+            var (n, usesAudio) = CopyMusic(vpx, dirs, folder);
+            if (n == 0 && usesAudio && !Directory.Exists(Path.Combine(folder, "music")))
+            {
+                notes.Add(
+                    $"{name}: plays music files, but none matched in the install's Music folder."
+                );
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            notes.Add($"{name}: couldn't copy its music: {e.Message}");
+        }
+        catch (Exception) { } // a table file this can't read: it still imports
+
+        AltPacks.FixLayout(folder);
+
         var manifestPath = Path.Combine(folder, "vrtm.json");
         // Copied from another VR Table Manager: its manifest already says what the table is. This folder is one
         // the import made, though, even if the source was a folder of yours there: Remove may delete it whole.
@@ -702,52 +661,9 @@ public static class TableImport
             {
                 // Not readable: the scan treats it as no manifest anyway.
             }
+            CreateTableFolders(folder, FoundRom(folder, romName), pupName);
             return;
         }
-
-        var rom = RomDetector.Inspect(vpx);
-        var romName = rom.NoRomNeeded ? null : rom.RomName;
-        foreach (var (src, part) in SharedParts(rom, pinmameDirs, pupDirs))
-        {
-            var dest = Path.Combine(folder, part);
-            if (Directory.Exists(src))
-            {
-                CopyTreeIfMissing(src, dest);
-            }
-            else
-            {
-                CopyIfMissing(src, dest);
-            }
-        }
-        var pupName = rom.UsesPup ? rom.PupName ?? rom.GameName : null;
-        if (
-            pupName != null
-            && !Directory.Exists(Path.Combine(folder, PupPacks.FolderName, pupName))
-        )
-        {
-            notes.Add($"{name}: its PuP pack \"{pupName}\" wasn't found in the install.");
-        }
-
-        if (musicDirs.Count > 0)
-        {
-            try
-            {
-                var (n, usesAudio) = SharedMusic.Copy(RomAudio.Script(vpx), musicDirs, folder);
-                if (n == 0 && usesAudio && !Directory.Exists(Path.Combine(folder, "music")))
-                {
-                    notes.Add(
-                        $"{name}: plays music files, but none matched in the install's Music folder."
-                    );
-                }
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                notes.Add($"{name}: couldn't copy its music: {e.Message}");
-            }
-            catch (Exception) { } // a table file this can't read: it still imports
-        }
-
-        AltPacks.FixLayout(folder);
 
         var manifest = new TableManifest
         {
@@ -757,7 +673,7 @@ public static class TableImport
             PupName = pupName,
             InstalledAt = DateTime.Now,
         };
-        // Aliases and parent sets, as for a downloaded table; then the parents from the shared roms folder.
+        // Aliases and parent sets, as for a downloaded table; then what's kept under those names.
         try
         {
             RomRequirements.Update(new InstalledTable(manifest, vpx, folder), settings);
@@ -765,83 +681,358 @@ public static class TableImport
         catch
         { /* PinMAME missing or unhappy: the ROM check runs again later */
         }
-        foreach (var parent in manifest.RomParents)
-        {
-            foreach (var pm in pinmameDirs)
-            {
-                CopyIfMissing(
-                    Path.Combine(pm, "roms", parent + ".zip"),
-                    Path.Combine(folder, "pinmame", "roms", parent + ".zip")
-                );
-            }
-        }
+        GatherRomFiles(manifest, source, dirs, folder, ct);
+        CreateTableFolders(folder, FoundRom(folder, romName, [.. manifest.RomNames]), pupName);
 
         File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, JsonDefaults.Indented));
     }
 
-    /// <summary>Where the table's files are in the install's shared folders, and where each goes in its folder.</summary>
-    internal static IEnumerable<(string Src, string Dest)> SharedParts(
-        VpxRomInfo rom,
-        List<string> pinmameDirs,
-        List<string> pupDirs
+    /// <summary>
+    /// <paramref name="rom"/> when it, or one of <paramref name="others"/>, is in the folder. A table given an empty
+    /// pinmame folder would stop reading the shared one.
+    /// </summary>
+    static string? FoundRom(string folder, string? rom, params string[] others) =>
+        others
+            .Append(rom)
+            .Any(r =>
+                r != null && File.Exists(Path.Combine(folder, "pinmame", "roms", r + ".zip"))
+            )
+            ? rom
+            : null;
+
+    // ---- What a table needs from the folders around it: used here and for a .vpx dragged in or picked ----
+
+    /// <summary>Folders that hold what tables share.</summary>
+    internal sealed record SharedDirs(List<string> Pinmame, List<string> Pup, List<string> Music)
+    {
+        /// <summary>These folders, then <paramref name="other"/>'s.</summary>
+        public SharedDirs With(SharedDirs other) =>
+            new(Join(Pinmame, other.Pinmame), Join(Pup, other.Pup), Join(Music, other.Music));
+
+        readonly Dictionary<string, ILookup<string, string>> _files = new(
+            StringComparer.OrdinalIgnoreCase
+        );
+
+        /// <summary>
+        /// The files in a folder's table subfolders, by name without extension. Listed once, however many tables ask.
+        /// </summary>
+        public ILookup<string, string> FilesByName(string tableDir)
+        {
+            if (!_files.TryGetValue(tableDir, out var files))
+            {
+                files = TableInstaller
+                    .TableSubfolders.Where(s => s != PupPacks.FolderName)
+                    .Select(s => Path.Combine(tableDir, s))
+                    .Where(Directory.Exists)
+                    .SelectMany(TableInstaller.FilesUnder)
+                    .ToLookup(
+                        file => Path.GetFileNameWithoutExtension(file),
+                        StringComparer.OrdinalIgnoreCase
+                    );
+                _files[tableDir] = files;
+            }
+
+            return files;
+        }
+
+        static List<string> Join(List<string> a, List<string> b) =>
+            [.. a.Concat(b).Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    static List<string> Existing(IEnumerable<string> dirs) =>
+        [
+            .. dirs.Where(d => d.Length > 0 && Directory.Exists(d))
+                .Select(Path.GetFullPath)
+                .Distinct(StringComparer.OrdinalIgnoreCase),
+        ];
+
+    /// <summary>
+    /// Where a classic install keeps what its tables share: VPinMAME\roms etc. beside Tables\. With
+    /// <paramref name="wholeInstall"/> (COPY TABLES), the install is searched for a PUPVideos folder. Without it (one
+    /// .vpx), the pinmame folder beside the table comes first.
+    /// </summary>
+    internal static SharedDirs DirsAround(string tablesDir, bool wholeInstall = false)
+    {
+        var root =
+            Path.GetDirectoryName(Path.GetFullPath(tablesDir).TrimEnd(Path.DirectorySeparatorChar))
+            ?? tablesDir;
+        var pinmame = Existing([
+            Path.Combine(root, "VPinMAME"),
+            Path.Combine(root, "PinMAME"),
+            Path.Combine(tablesDir, "VPinMAME"),
+        ]);
+        var hasVpinmame = pinmame.Count > 0;
+        // root\Music only when root looks like a VPX install (a Tables folder or a VPinMAME beside it); picking
+        // C:\Users\me\Tables must not make the Windows Music library a "shared" folder.
+        var rootIsInstall =
+            hasVpinmame
+            || Path.GetFileName(tablesDir.TrimEnd(Path.DirectorySeparatorChar))
+                .Equals("tables", StringComparison.OrdinalIgnoreCase);
+        // ROMs and NVRAM kept in a pinmame folder among the tables.
+        var own = Existing([Path.Combine(tablesDir, "pinmame")]);
+        pinmame.InsertRange(wholeInstall ? pinmame.Count : 0, own);        var pup = Existing(
+            new[]
+            {
+                Path.Combine(root, "PinUPSystem", "PUPVideos"),
+                Path.Combine(Path.GetDirectoryName(root) ?? root, "PinUPSystem", "PUPVideos"),
+                Path.Combine(tablesDir, PupPacks.FolderName),
+            }
+                .Concat(RegisteredPupVideos())
+                .Concat(wholeInstall || hasVpinmame ? PupVideosWithin(root) : [])
+        );
+        var music = Existing([
+            Path.Combine(tablesDir, "Music"),
+            rootIsInstall ? Path.Combine(root, "Music") : "",
+        ]);
+        return new(pinmame, pup, music);
+    }
+
+    /// <summary>The shared folders of the VPX this app uses, looked in after the ones around the table.</summary>
+    internal static SharedDirs DirsOfApp(AppSettings settings)
+    {
+        var vpx = settings.VpxDir;
+        return new(
+            Existing(
+                HighScores
+                    .SharedNvramDirs()
+                    .Select(d => Path.Combine(d, ".."))
+                    .Prepend(vpx.Length > 0 ? Path.Combine(vpx, "VPinMAME") : "")
+            ),
+            [],
+            Existing([vpx.Length > 0 ? Path.Combine(vpx, "Music") : ""])
+        );
+    }
+
+    /// <summary>What's kept under these ROM names, and where each goes in the table's folder.</summary>
+    static IEnumerable<(string Src, string Dest)> RomParts(
+        IEnumerable<string> roms,
+        string vpx,
+        SharedDirs dirs
     )
     {
-        if ((rom.NoRomNeeded ? null : rom.RomName) is { } romName)
+        var tableDir = Path.GetDirectoryName(Path.GetFullPath(vpx))!;
+        foreach (var rom in roms.Where(TableInstaller.IsFolderName))
         {
-            foreach (var pm in pinmameDirs)
+            foreach (var pm in dirs.Pinmame)
             {
                 yield return (
-                    Path.Combine(pm, "roms", romName + ".zip"),
-                    Path.Combine("pinmame", "roms", romName + ".zip")
+                    Path.Combine(pm, "roms", rom + ".zip"),
+                    Path.Combine("pinmame", "roms", rom + ".zip")
                 );
                 yield return (
-                    Path.Combine(pm, "nvram", romName + ".nv"),
-                    Path.Combine("pinmame", "nvram", romName + ".nv")
+                    Path.Combine(pm, "nvram", rom + ".nv"),
+                    Path.Combine("pinmame", "nvram", rom + ".nv")
                 );
                 yield return (
-                    Path.Combine(pm, "altsound", romName),
-                    Path.Combine(AltPacks.SoundFolder, romName)
+                    Path.Combine(pm, "cfg", rom + ".cfg"),
+                    Path.Combine("pinmame", "cfg", rom + ".cfg")
+                );
+                yield return (
+                    Path.Combine(pm, "altsound", rom),
+                    Path.Combine(AltPacks.SoundFolder, rom)
                 );
                 // altcolor\<rom> is sorted into serum\ or vni\ by FixLayout.
                 yield return (
-                    Path.Combine(pm, "altcolor", romName),
-                    Path.Combine("altcolor", romName)
+                    Path.Combine(pm, "altcolor", rom),
+                    Path.Combine("altcolor", rom)
                 );
             }
-        }
-        // The pack the script opens; with no PuP in the script, one named after the ROM (or what it's an alias
-        // of), which PinUP Player starts from the DMD. Many ROM tables' packs are only that.
-        IEnumerable<string?> pupNames =
-            rom.UsesPup ? [rom.PupName ?? rom.GameName]
-            : rom.NoRomNeeded || rom.RomName == null ? []
-            : [rom.RomName, .. rom.AliasTargets];
-        foreach (
-            var pupName in pupNames
-                .Where(n =>
-                    !string.IsNullOrWhiteSpace(n)
-                    && n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-                    && n is not ("." or "..")
-                )
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-        )
-        {
-            foreach (var pup in pupDirs)
+
+            foreach (
+                var kind in new[]
+                {
+                    AltPacks.SoundFolder,
+                    AltPacks.SerumFolder,
+                    AltPacks.VniFolder,
+                    "altcolor",
+                }
+            )
             {
-                yield return (
-                    Path.Combine(pup, pupName!),
-                    Path.Combine(PupPacks.FolderName, pupName!)
-                );
+                yield return (Path.Combine(tableDir, kind, rom), Path.Combine(kind, rom));
             }
         }
     }
 
+    /// <summary>The table's files elsewhere than in its .vpx, and where each goes in its folder.</summary>
+    internal static IEnumerable<(string Src, string Dest)> SharedParts(
+        VpxRomInfo rom,
+        string vpx,
+        SharedDirs dirs
+    )
+    {
+        var tableDir = Path.GetDirectoryName(Path.GetFullPath(vpx))!;
+        var table = Path.GetFileNameWithoutExtension(vpx);
+        List<string> roms =
+            rom.NoRomNeeded || rom.RomName == null
+                ? []
+                : [rom.RomName, .. rom.AliasTargets];
+        foreach (var part in RomParts(roms, vpx, dirs))
+        {
+            yield return part;
+        }
+
+        // The pack the script opens; with no PuP in the script, one named after the ROM (or what it's an alias
+        // of), which PinUP Player starts from the DMD. Many ROM tables' packs are only that. A folder named after
+        // the table may hold either.
+        var pupName = rom.UsesPup ? rom.PupName ?? rom.GameName : null;
+        if (pupName != null && !TableInstaller.IsFolderName(pupName))
+        {
+            pupName = null;
+        }
+        var videos = Path.Combine(tableDir, PupPacks.FolderName);
+        // Beside the table first: a pack there beats one in a shared folder. Beside it, a pack named after the ROM
+        // counts even when the script names another.
+        var beside = ((string?[])[pupName, .. roms, table])
+            .OfType<string>()
+            .SelectMany(c => new[] { (Parent: tableDir, Name: c), (Parent: videos, Name: c) });
+        var shared = (pupName != null ? [pupName] : roms)
+            .Append(table)
+            .SelectMany(c => dirs.Pup.Select(d => (Parent: d, Name: c)));
+        foreach (var (parent, candidate) in beside.Concat(shared))
+        {
+            if (!TableInstaller.IsFolderName(candidate))
+            {
+                continue;
+            }
+
+            var found = Path.Combine(parent, candidate);
+            if (!Directory.Exists(found))
+            {
+                continue;
+            }
+
+            var tableNamed = candidate.Equals(table, StringComparison.OrdinalIgnoreCase);
+            var pack = PupPacks.PackRoots(found).FirstOrDefault();
+            // A folder beside the table with its name could be anything: it needs the pack's files.
+            if (pack == null && tableNamed && parent == tableDir)
+            {
+                continue;
+            }
+
+            yield return (
+                pack ?? found,
+                Path.Combine(
+                    PupPacks.FolderName,
+                    pupName ?? (tableNamed ? roms.FirstOrDefault() ?? candidate : candidate)
+                )
+            );
+        }
+        // Files named after the table in folders it shares with others.
+        foreach (var file in dirs.FilesByName(tableDir)[table])
+        {
+            yield return (file, Path.GetRelativePath(tableDir, file));
+        }
+    }
+    static bool HasContent(string path) => File.Exists(path) || PupPacks.HasFiles(path);
+
     /// <summary>
-    /// The table folder has that part already: an AltColor folder counts once <see cref="AltPacks.FixLayout"/> has
-    /// moved it to serum\ or vni\.
+    /// Copies in the parts that are there and that the table's folder lacks. Nothing in it is replaced. Returns
+    /// where the ones added went.
+    /// </summary>
+    internal static List<string> Gather(
+        IEnumerable<(string Src, string Dest)> parts,
+        string folder,
+        CancellationToken ct
+    )
+    {
+        List<string> added = [];
+        foreach (var (src, part) in parts)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!HasContent(src) || HasPart(folder, part))
+            {
+                continue;
+            }
+
+            var dest = Path.Combine(folder, part);
+            if (Directory.Exists(src))
+            {
+                // Under another name until whole: a pack cut off half-way would count as there next time.
+                var temp = dest + PartialSuffix;
+                RemovePartial(temp);
+                try
+                {
+                    CopyTree(src, temp);
+                    if (Directory.Exists(dest))
+                    {
+                        Directory.Delete(dest, recursive: true); // empty folders only
+                    }
+                    Directory.Move(temp, dest);
+                }
+                finally
+                {
+                    RemovePartial(temp);
+                }
+            }
+            else
+            {
+                CopyFile(src, dest);
+            }
+            // Only what was added: a file you made read-only stays that way.
+            if (Directory.Exists(dest))
+            {
+                TableInstaller.ClearReadOnly(dest);
+            }
+            else
+            {
+                TableInstaller.Writable(dest);
+            }
+            added.Add(part);
+        }
+
+        return added;
+    }
+
+    /// <summary>Copies in what's kept under the ROM names PinMAME gave the table, which can differ from the script's.</summary>
+    internal static void GatherRomFiles(
+        TableManifest manifest,
+        string vpx,
+        SharedDirs dirs,
+        string folder,
+        CancellationToken ct
+    )
+    {
+        Gather(RomParts(manifest.RomNames.Concat(manifest.RomParents), vpx, dirs), folder, ct);
+        AltPacks.FixLayout(folder);
+    }
+
+    /// <summary>Copies in the music the table's script plays.</summary>
+    internal static (int Copied, bool UsesAudio) CopyMusic(string vpx, SharedDirs dirs, string folder) =>
+        dirs.Music.Count == 0
+            ? (0, false)
+            : SharedMusic.Copy(RomAudio.Script(vpx), dirs.Music, folder);
+
+    /// <summary>The folders a table's extras go in, empty and ready for files you add yourself.</summary>
+    internal static void CreateTableFolders(string folder, string? rom, string? pupName)
+    {
+        List<string> parts = [PupPacks.FolderName, "music", UserArtwork.FolderName, "medias"];
+        if (pupName != null && TableInstaller.IsFolderName(pupName))
+        {
+            parts.Add(Path.Combine(PupPacks.FolderName, pupName));
+        }
+
+        if (rom != null && TableInstaller.IsFolderName(rom))
+        {
+            parts.Add(Path.Combine("pinmame", "roms"));
+            parts.Add(Path.Combine("pinmame", "nvram"));
+            parts.Add(Path.Combine(AltPacks.SoundFolder, rom));
+            parts.Add(Path.Combine(AltPacks.SerumFolder, rom));
+            parts.Add(Path.Combine(AltPacks.VniFolder, rom));
+        }
+
+        foreach (var part in parts)
+        {
+            Directory.CreateDirectory(Path.Combine(folder, part));
+        }
+    }
+
+    /// <summary>
+    /// The table folder has that part already. An empty folder doesn't count. An AltColor folder counts once
+    /// <see cref="AltPacks.FixLayout"/> has moved it to serum\ or vni\.
     /// </summary>
     static bool HasPart(string folder, string part)
     {
-        if (Path.Exists(Path.Combine(folder, part)))
+        if (HasContent(Path.Combine(folder, part)))
         {
             return true;
         }
@@ -851,10 +1042,28 @@ public static class TableImport
             return false;
         }
         var rom = part[altcolor.Length..];
-        return Directory.Exists(Path.Combine(folder, AltPacks.SerumFolder, rom))
-            || Directory.Exists(Path.Combine(folder, AltPacks.VniFolder, rom));
+        return PupPacks.HasFiles(Path.Combine(folder, AltPacks.SerumFolder, rom))
+            || PupPacks.HasFiles(Path.Combine(folder, AltPacks.VniFolder, rom));
     }
 
+    /// <summary>A loose table's backglass under another name, when it has none under its own.</summary>
+    internal static string? BackglassByName(string vpx)
+    {
+        if (File.Exists(Path.ChangeExtension(vpx, Backglasses.Ext)))
+        {
+            return null;
+        }
+
+        var dir = Path.GetDirectoryName(Path.GetFullPath(vpx))!;
+        var unclaimed = UnclaimedBackglasses(dir, Directory.EnumerateFiles(dir, "*.vpx"));
+        if (unclaimed.Count == 0)
+        {
+            return null;
+        }
+
+        var rom = RomDetector.Inspect(vpx);
+        return OtherNamedBackglass(vpx, unclaimed, rom.NoRomNeeded ? null : rom.RomName);
+    }
     /// <summary>The backglasses in <paramref name="dir"/> not named like any of its loose tables.</summary>
     static List<string> UnclaimedBackglasses(string dir, IEnumerable<string> loose)
     {
@@ -1082,14 +1291,6 @@ public static class TableImport
         if (File.Exists(src) && !File.Exists(dest))
         {
             CopyFile(src, dest);
-        }
-    }
-
-    internal static void CopyTreeIfMissing(string src, string dest)
-    {
-        if (Directory.Exists(src) && !Directory.Exists(dest))
-        {
-            CopyTree(src, dest);
         }
     }
 
