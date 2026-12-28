@@ -235,6 +235,7 @@ public static class WheelArt
     /// <summary>
     /// Saves the best wheel picture from a downloaded media pack or wheel art download as
     /// <c>medias\(Wheel) &lt;folder name&gt;.&lt;ext&gt;</c>. Returns the saved path, or null when there's none.
+    /// A download that is one picture, not an archive, is taken as the wheel.
     /// </summary>
     public static string? Save(
         string downloaded,
@@ -246,7 +247,7 @@ public static class WheelArt
         MediaPackFiles.Open(
             downloaded,
             entries => Pick(entries, game, wheelPack),
-            wheelPack ? ImageExts : [],
+            ImageExts,
             (src, entry) =>
             {
                 var medias = Directory

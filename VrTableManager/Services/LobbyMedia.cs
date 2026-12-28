@@ -129,6 +129,28 @@ public static class LobbyMedia
             _ => 2,
         };
 
+    /// <summary>What to do with a download that is one picture: its kind (null: don't use it), and whether you chose.</summary>
+    public sealed record PictureChoice(UserArtwork.Kind? Kind, bool Asked);
+
+    /// <summary>
+    /// What a media pack that is one picture shows, going by its file name: the wheel or the backglass, or null when
+    /// the name doesn't say (or says both). The game's name is left out first ("Wheel of Fortune").
+    /// </summary>
+    public static UserArtwork.Kind? PictureKind(string file, string gameName)
+    {
+        var name = MediaPackFiles.Normalize(Path.GetFileNameWithoutExtension(file));
+        if (MediaPackFiles.Normalize(gameName) is { Length: > 0 } game)
+        {
+            name = name.Replace(game, " ");
+        }
+
+        var wheel = name.Contains("wheel");
+        var backglass = name.Contains("backglass");
+        return wheel == backglass ? null
+            : wheel ? UserArtwork.Kind.Wheel
+            : UserArtwork.Kind.Backglass;
+    }
+
     /// <summary>
     /// Takes each piece in <paramref name="take"/> out of one downloaded file, saving it in the table folder (replacing
     /// one already there) and clearing it in <paramref name="take"/>. Pieces saved are added to <paramref name="got"/>

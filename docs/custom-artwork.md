@@ -84,7 +84,7 @@ The video is stored as frames in `<table folder>\medias\lobby-video\`.
 
 The selected cabinet in the VR lobby shows the game's logo over its title, the picture front ends such as PinUP Popper and PinballX show on their selection wheel. VPX tables in a separate folder only. From the table's **⋯** menu:
 
-- **Get wheel art for the VR lobby** downloads the catalog's wheel art for the game, or its media pack when there's none, and keeps just the wheel picture. If the download has wheels for lots of games, it picks the one for this game.
+- **Get wheel art for the VR lobby** downloads the catalog's wheel art for the game, or its media pack when there's none, and keeps just the wheel picture. If the download has wheels for lots of games, it picks the one for this game. For a download that is a single picture, not a zip, the file name decides: with "wheel" or "backglass" in it, it's used as that, unless the table already has one. Otherwise you're asked which it is, and your choice replaces what the table has. Say **DON'T USE IT** and the app goes on waiting for the download.
 - Getting a playfield video, attract audio or loading video from a media pack also keeps the pack's wheel, when the table has none yet.
 - **Remove wheel art** deletes the downloaded one.
 

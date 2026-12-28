@@ -65,6 +65,9 @@ public sealed class AssistedDownloader
         ".pal",
     ];
 
+    /// <summary>Pictures are taken only by a job that asks for them (<see cref="JobItem.AcceptPicture"/>).</summary>
+    static bool IsPicture(string ext) => WheelArt.ImageExts.Contains(ext);
+
     /// <summary>Words too common in file names to tell games apart.</summary>
     static readonly string[] Common =
     [
@@ -194,7 +197,7 @@ public sealed class AssistedDownloader
                 // You pointed at a file yourself, or pressed DONE.
                 if (job.TakeHandoff() is { } handoff)
                 {
-                    if (handoff.File is { } picked)
+                    if (handoff.File is { } picked && await AcceptAsync(job, picked))
                     {
                         // A file you already had before this download started is yours to keep: only one saved
                         // for this job is cleaned up afterwards.
@@ -238,6 +241,11 @@ public sealed class AssistedDownloader
                             $"Got {Path.GetFileName(file)}, but that name doesn't match {string.Join(" / ", job.FileNames.Take(1))}, so it wasn't used. "
                                 + "If it is the right file, use I SAVED IT and pick it."
                         );
+                        continue;
+                    }
+                    if (!await AcceptAsync(job, file))
+                    {
+                        Release(file); // another waiting job may want it
                         continue;
                     }
                     got.Add(await Task.Run(() => CopyIn(file, destDir, job)));
@@ -319,6 +327,35 @@ public sealed class AssistedDownloader
             {
                 _waiting.RemoveAll(w => w.job == job);
             }
+        }
+    }
+
+    /// <summary>A picture is used only when the job says so (<see cref="JobItem.AcceptPicture"/>).</summary>
+    static async Task<bool> AcceptAsync(JobItem job, string file)
+    {
+        if (
+            job.AcceptPicture is not { } accept
+            || !IsPicture(Path.GetExtension(file).ToLowerInvariant())
+        )
+        {
+            return true;
+        }
+
+        var use = await accept(file);
+        job.Cts.Token.ThrowIfCancellationRequested();
+        if (!use)
+        {
+            job.Report($"Didn't use {Path.GetFileName(file)}. Still waiting for the download…");
+        }
+
+        return use;
+    }
+
+    void Release(string file)
+    {
+        lock (_lock)
+        {
+            _taken.Remove(TakenKey(file));
         }
     }
 
@@ -413,6 +450,7 @@ public sealed class AssistedDownloader
                 .Where(w =>
                     w.started <= written
                     && (w.job.FileTypes.Count == 0 || w.job.FileTypes.Contains(ext))
+                    && (w.job.AcceptPicture != null || !IsPicture(ext))
                 )
                 .Select(w => w.job)
                 .ToList();
@@ -545,7 +583,8 @@ public sealed class AssistedDownloader
 
         foreach (var f in Directory.EnumerateFiles(DownloadsDir).ToList())
         {
-            if (!Wanted.Contains(Path.GetExtension(f).ToLowerInvariant()))
+            var ext = Path.GetExtension(f).ToLowerInvariant();
+            if (!Wanted.Contains(ext) && !IsPicture(ext))
             {
                 continue; // also skips .crdownload / .part / .tmp
             }

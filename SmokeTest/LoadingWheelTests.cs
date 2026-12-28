@@ -333,6 +333,22 @@ public class LoadingWheelTests
                 && File.ReadAllText(saved).EndsWith("Wheel/Fish Tales (Williams 1992).png"),
             $"a pack's wheel is kept as medias\\(Wheel) <table folder>.png ({Path.GetFileName(saved ?? "none")})"
         );
+        var single = Path.Combine(root, "1234-5678.png");
+        File.WriteAllText(single, "png");
+        yield return (
+            WheelArt.Save(single, folder, ft, wheelPack: false) is { } one
+                && File.ReadAllText(one) == "png",
+            "a media pack that is one picture is kept as the wheel"
+        );
+        yield return (
+            LobbyMedia.PictureKind("FT_Wheel.png", "Fish Tales") == UserArtwork.Kind.Wheel
+                && LobbyMedia.PictureKind("Fish Tales Back-Glass.jpg", "Fish Tales")
+                    == UserArtwork.Kind.Backglass
+                && LobbyMedia.PictureKind("Fish Tales.png", "Fish Tales") == null
+                && LobbyMedia.PictureKind("Wheel of Fortune.png", "Wheel of Fortune") == null,
+            "a lone picture's name says wheel or backglass, or neither"
+        );
+        saved = WheelArt.Save(zip, folder, ft, wheelPack: false);
         var savedKey = WheelArt.Key(table);
         yield return (
             savedKey != null

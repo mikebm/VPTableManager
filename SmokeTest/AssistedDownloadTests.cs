@@ -442,6 +442,77 @@ public class AssistedDownloadTests
             )
         );
 
+        // A media pack that is one picture: taken by the job that asks for pictures, not by another waiting one.
+        var pictureDir = Path.Combine(root, "assisted", "Downloads-picture");
+        Directory.CreateDirectory(pictureDir);
+        var pictures = new AssistedDownloader(_ => { }, pictureDir)
+        {
+            PollInterval = TimeSpan.FromMilliseconds(200),
+        };
+        var otherJob = new JobItem("table");
+        var wheelJob = new JobItem("wheel") { AcceptPicture = _ => Task.FromResult(true) };
+        var tableWait = pictures.DownloadAsync(
+            "https://vpuniverse.com/files/file/3/",
+            Path.Combine(root, "assisted", "picture-table"),
+            otherJob
+        );
+        var wheelWait = pictures.DownloadAsync(
+            "https://vpuniverse.com/files/file/4/",
+            Path.Combine(root, "assisted", "picture-wheel"),
+            wheelJob
+        );
+        await Task.Delay(100);
+        File.WriteAllText(Path.Combine(pictureDir, "1234.png"), "png");
+        var picture = await wheelWait.WaitAsync(TimeSpan.FromSeconds(10));
+        results.Add(
+            (
+                Path.GetFileName(picture) == "1234.png" && !tableWait.IsCompleted,
+                "assisted: a picture goes only to a job that takes pictures"
+            )
+        );
+        otherJob.Cts.Cancel();
+        try
+        {
+            await tableWait;
+        }
+        catch (OperationCanceledException) { }
+
+        // Saying no to a picture keeps the job waiting for the real download, and the picture isn't deleted later.
+        var declineDir = Path.Combine(root, "assisted", "Downloads-decline");
+        Directory.CreateDirectory(declineDir);
+        var declining = new AssistedDownloader(_ => { }, declineDir)
+        {
+            PollInterval = TimeSpan.FromMilliseconds(200),
+        };
+        var asked = new TaskCompletionSource();
+        var declineJob = new JobItem("pack")
+        {
+            AcceptPicture = _ =>
+            {
+                asked.TrySetResult();
+                return Task.FromResult(false);
+            },
+        };
+        var declineWait = declining.DownloadAsync(
+            "https://vpuniverse.com/files/file/5/",
+            Path.Combine(root, "assisted", "decline"),
+            declineJob
+        );
+        await Task.Delay(100);
+        File.WriteAllText(Path.Combine(declineDir, "holiday.png"), "png");
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        File.WriteAllText(Path.Combine(declineDir, "pack.zip"), "zip");
+        var afterDecline = await declineWait.WaitAsync(TimeSpan.FromSeconds(10));
+        results.Add(
+            (
+                Path.GetFileName(afterDecline) == "pack.zip"
+                    && declineJob
+                        .TakeSourceFiles()
+                        .SequenceEqual([Path.Combine(declineDir, "pack.zip")]),
+                "assisted: a picture you don't use keeps the job waiting, and isn't marked for deleting"
+            )
+        );
+
         // A file handed to one ambiguous add-on job must not be picked up by another job after the first stops waiting.
         var handoffDir = Path.Combine(root, "assisted", "Downloads-handoff");
         Directory.CreateDirectory(handoffDir);

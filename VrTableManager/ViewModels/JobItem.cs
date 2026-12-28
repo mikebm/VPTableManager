@@ -98,6 +98,17 @@ public sealed partial class JobItem : ObservableObject
         }
     }
 
+    /// <summary>A file that was taken but not used: it isn't deleted when the job succeeds.</summary>
+    public void KeepSourceFile(string name)
+    {
+        lock (_sourceFiles)
+        {
+            _sourceFiles.RemoveAll(f =>
+                Path.GetFileName(f).Equals(name, StringComparison.OrdinalIgnoreCase)
+            );
+        }
+    }
+
     /// <summary>The files from <see cref="AddSourceFile"/>, handed over once.</summary>
     public List<string> TakeSourceFiles()
     {
@@ -146,6 +157,12 @@ public sealed partial class JobItem : ObservableObject
 
     /// <summary>Only take a file whose name carries one of <see cref="FileNames"/> (ROMs: any other set is another table's).</summary>
     public bool NamesMustMatch { get; init; }
+
+    /// <summary>
+    /// Set when a picture can be what this job is waiting for (a media pack or wheel art that is one image). Says
+    /// whether to use the one that arrived; if not, the job goes on waiting.
+    /// </summary>
+    public Func<string, Task<bool>>? AcceptPicture { get; set; }
 
     public sealed record Handoff(string? File, bool Done);
 

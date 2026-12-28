@@ -66,6 +66,8 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
         var got = new List<string>();
         var problems = new List<LobbyMedia.Problem>();
         var hadPack = false;
+        var usedPicture = false; // a backglass, or a picture you chose: success even if nothing wanted came
+        var notes = "";
         try
         {
             while (LobbyMedia.Next(left, take.And(wanted)) is { } next)
@@ -73,24 +75,88 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
                 left.Remove(next);
                 var (src, kind) = next;
                 job.Report($"Getting the {src.Label}…");
+                LobbyMedia.PictureChoice? choice = null;
+                job.AcceptPicture =
+                    kind == LobbyMedia.Kind.Sound
+                        ? null
+                        : async path =>
+                        {
+                            choice = await DecidePictureAsync(table, path, kind);
+                            return choice.Kind != null;
+                        };
                 try
                 {
                     var file = await DownloadAttractSourceAsync(job, src);
                     hadPack |= kind == LobbyMedia.Kind.Pack;
-                    await Task.Run(() =>
-                        LobbyMedia.TakeFrom(
-                            file,
-                            kind,
-                            src.Label,
-                            table,
-                            take,
-                            got,
-                            problems,
-                            () => PlayfieldPicture(table),
-                            job.Report,
-                            job.Cts.Token
+                    Task TakeFromFile() =>
+                        Task.Run(() =>
+                            LobbyMedia.TakeFrom(
+                                file,
+                                kind,
+                                src.Label,
+                                table,
+                                take,
+                                got,
+                                problems,
+                                () => PlayfieldPicture(table),
+                                job.Report,
+                                job.Cts.Token
+                            )
+                        );
+
+                    if (
+                        kind == LobbyMedia.Kind.Sound
+                        || !WheelArt.ImageExts.Contains(Path.GetExtension(file).ToLowerInvariant())
+                    )
+                    {
+                        await TakeFromFile();
+                        continue;
+                    }
+
+                    // A download that is one picture. A direct link hasn't been asked about yet.
+                    choice ??= await DecidePictureAsync(table, file, kind);
+                    var had = got.Count;
+                    if (choice.Kind == UserArtwork.Kind.Backglass)
+                    {
+                        if (
+                            choice.Asked
+                            || UserArtwork.Find(table, UserArtwork.Kind.Backglass) == null
                         )
-                    );
+                        {
+                            SetPicture(table, UserArtwork.Kind.Backglass, file);
+                            got.Add("backglass");
+                            usedPicture = true;
+                        }
+                    }
+                    else if (choice.Kind == UserArtwork.Kind.Wheel)
+                    {
+                        // Your wheel art wins over a saved one, so choosing this one replaces yours.
+                        if (choice.Asked && UserArtwork.Find(table, UserArtwork.Kind.Wheel) != null)
+                        {
+                            SetPicture(table, UserArtwork.Kind.Wheel, file);
+                            take.Wheel = false;
+                            got.Add(LobbyMedia.WheelName);
+                        }
+                        else
+                        {
+                            take.Wheel |= choice.Asked;
+                            await TakeFromFile();
+                        }
+                        usedPicture |= choice.Asked && got.Count > had;
+                    }
+
+                    if (got.Count == had)
+                    {
+                        job.KeepSourceFile(Path.GetFileName(file));
+                        if (choice.Kind is { } unused)
+                        {
+                            notes +=
+                                $" Didn't use {Path.GetFileName(file)}: the table already has "
+                                + (
+                                    unused == UserArtwork.Kind.Wheel ? "wheel art." : "a backglass."
+                                );
+                        }
+                    }
                 }
                 catch (OperationCanceledException)
                 {
@@ -120,8 +186,9 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
                                 + (hint != null ? " " + hint : "")
                         : got.Count > 0 ? " The VR lobby uses it from now on."
                         : ""
-                    ),
-                error: stillWanted.SameAs(wanted)
+                    )
+                    + notes,
+                error: stillWanted.SameAs(wanted) && !usedPicture
             );
             return new(stillWanted, problems, true, hadPack);
         }
@@ -138,6 +205,46 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
             DownloadsViewModel.CleanJobDownloads(job);
             ShowLobbyMedia(table); // also after a cancel: what was saved before it stays
         }
+    }
+
+    /// <summary>
+    /// What to do with a download that is one picture: its name says whether it's the wheel or the backglass, else
+    /// you're asked.
+    /// </summary>
+    async Task<LobbyMedia.PictureChoice> DecidePictureAsync(
+        InstalledTable table,
+        string file,
+        LobbyMedia.Kind from
+    )
+    {
+        if (LobbyMedia.PictureKind(file, table.Manifest.MatchName) is { } named)
+        {
+            return new(named, false);
+        }
+
+        var pick = await Ui.ChoiceAsync(
+            "What is this picture?",
+            $"{Path.GetFileName(file)} arrived for the "
+                + (from == LobbyMedia.Kind.Pack ? "media pack" : "wheel art")
+                + $" of {table.Manifest.GameName}. Use it as the wheel art (the game's logo) or the backglass in the "
+                + "VR lobby? It replaces the one the table has.",
+            ["WHEEL ART", "BACKGLASS", "DON'T USE IT"]
+        );
+        return new(
+            pick switch
+            {
+                0 => UserArtwork.Kind.Wheel,
+                1 => UserArtwork.Kind.Backglass,
+                _ => null,
+            },
+            true
+        );
+    }
+
+    void SetPicture(InstalledTable table, UserArtwork.Kind kind, string file)
+    {
+        UserArtwork.Set(table, kind, file);
+        RefreshArtwork(table.TablePath);
     }
 
     /// <summary>Updates the table's cards for the lobby media on disk.</summary>
