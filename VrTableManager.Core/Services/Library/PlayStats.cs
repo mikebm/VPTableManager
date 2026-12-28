@@ -178,7 +178,8 @@ public sealed class PlayStats
                     FileOptions.DeleteOnClose
                 );
             }
-            catch (IOException)
+            // Access denied too: Windows says so while another process's lock file is being deleted.
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 Thread.Sleep(40);
             }
