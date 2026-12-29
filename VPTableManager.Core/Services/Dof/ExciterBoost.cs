@@ -109,7 +109,12 @@ public static partial class ExciterBoost
         var old = Path.Combine(folder, LegacyNames.Old(FileName));
         var file = Path.Combine(folder, FileName);
         var config = Path.Combine(folder, "config.txt");
-        if (!File.Exists(old) || File.Exists(file) || !File.Exists(config))
+        if (
+            !File.Exists(old)
+            || File.Exists(file)
+            || !File.Exists(config)
+            || !LegacyNames.MayRename(old)
+        )
         {
             return;
         }

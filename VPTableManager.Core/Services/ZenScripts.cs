@@ -139,7 +139,7 @@ public static class ZenScripts
     /// <summary>UEVR doesn't run a .bak file, so the script is kept without it being loaded.</summary>
     static void SetAside(string script)
     {
-        if (File.Exists(script))
+        if (File.Exists(script) && LegacyNames.MayRename(script))
         {
             // Never over a .bak already there: that one is the player's edited copy.
             var backup = File.Exists(script + ".bak") ? script + ".old.bak" : script + ".bak";

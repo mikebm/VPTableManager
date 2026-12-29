@@ -36,6 +36,11 @@ public static class LegacyNames
             return newPath;
         }
 
+        if (!MayRename(oldPath))
+        {
+            return oldPath;
+        }
+
         try
         {
             if (Directory.Exists(oldPath))
@@ -54,6 +59,19 @@ public static class LegacyNames
 
         return newPath;
     }
+
+    /// <summary>
+    /// False for a path outside VPTM_RENAME_ONLY_UNDER, which the tests and the release script set to the temp
+    /// folder: they run on PCs where VR Table Manager is still in use, and must leave its files alone.
+    /// </summary>
+    public static bool MayRename(string path) =>
+        Environment.GetEnvironmentVariable("VPTM_RENAME_ONLY_UNDER") is not { Length: > 0 } root
+        || Path.GetFullPath(path)
+            .StartsWith(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(root))
+                    + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase
+            );
 
     /// <summary><see cref="Adopt"/> for <paramref name="name"/> in <paramref name="folder"/>.</summary>
     public static string In(string folder, string name) =>

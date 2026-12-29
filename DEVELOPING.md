@@ -48,6 +48,8 @@ godot --headless --path PinballLobby -- --selftest
 
 The tests leave GitHub alone by default: they use the catalog the app saved (downloading it only when there's none), and the checks against GitHub's API are reported as skipped unless `VPTM_LIVE=1` is set, which is set by `scripts/release.ps1`. GitHub allows 60 unauthenticated API calls an hour per address, and the app itself needs some of those. Checks against real VPX tables are skipped by default; set `VPTM_TEST_TABLES_DIR` to a table folder to run them explicitly. The tests change global state, so they run one at a time.
 
+Running the app or the lobby from source renames a VR Table Manager setup on your PC, the same as installing a release does. The tests and the release script don't: they set `VPTM_RENAME_ONLY_UNDER` to the temp folder, and nothing outside it is renamed.
+
 ## Projects
 
 | Project | What it is |

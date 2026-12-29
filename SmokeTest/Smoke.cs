@@ -33,21 +33,22 @@ public static class Smoke
     [ModuleInitializer]
     internal static void Init()
     {
-        // Live checks ask GitHub itself, not the answers the app kept (and never write into the app's cache).
-        GitHubApi.CacheDir = Path.Combine(
-            Path.GetTempPath(),
-            "vptm-smoke-github-" + Environment.ProcessId
-        );
-        GitHubApi.FreshFor = TimeSpan.Zero;
-
-        // A data folder of the run's own (as do the programs tests start), so a run never renames or writes to the
-        // player's. Tests that need another one set it themselves.
+        // First, before anything reads the app's folders: nothing of the player's is renamed, and the run (and the
+        // programs tests start) has a data folder of its own. Tests that need another one set it themselves.
+        Environment.SetEnvironmentVariable("VPTM_RENAME_ONLY_UNDER", Path.GetTempPath());
         if (Environment.GetEnvironmentVariable("VPTM_DATA_DIR") is null or "")
         {
             var data = NewRoot();
             CopyPlayerFiles(data);
             Environment.SetEnvironmentVariable("VPTM_DATA_DIR", data);
         }
+
+        // Live checks ask GitHub itself, not the answers the app kept (and never write into the app's cache).
+        GitHubApi.CacheDir = Path.Combine(
+            Path.GetTempPath(),
+            "vptm-smoke-github-" + Environment.ProcessId
+        );
+        GitHubApi.FreshFor = TimeSpan.Zero;
     }
 
     /// <summary>

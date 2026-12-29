@@ -126,11 +126,18 @@ function RunOnShippedDotnet($exe, [string[]] $arguments, [int] $expectedExit, $w
     $trace = Join-Path ([IO.Path]::GetTempPath()) "vptm-release-host-trace.txt"
     Remove-Item $trace -ErrorAction SilentlyContinue
     $env:COREHOST_TRACE = '1'; $env:COREHOST_TRACEFILE = $trace
+    # A throwaway data folder, and nothing outside temp renamed: these are the new app, run on a PC that may still
+    # use VR Table Manager.
+    $data = Join-Path ([IO.Path]::GetTempPath()) "vptm-release-data"
+    $env:VPTM_DATA_DIR = $data; $env:VPTM_RENAME_ONLY_UNDER = [IO.Path]::GetTempPath()
     try {
         # Start-Process -Wait, not &: PowerShell doesn't wait for a windowed exe like VPTableManager.exe.
         $code = (Start-Process -FilePath $exe -ArgumentList $arguments -NoNewWindow -Wait -PassThru).ExitCode
     }
-    finally { Remove-Item Env:COREHOST_TRACE, Env:COREHOST_TRACEFILE -ErrorAction SilentlyContinue }
+    finally {
+        Remove-Item Env:COREHOST_TRACE, Env:COREHOST_TRACEFILE, Env:VPTM_DATA_DIR, Env:VPTM_RENAME_ONLY_UNDER -ErrorAction SilentlyContinue
+        Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+    }
     if ($code -ne $expectedExit) { throw "$what`: $exe $($arguments -join ' ') exited $code, not $expectedExit" }
     $log = if (Test-Path $trace) { [IO.File]::ReadAllText($trace) } else { '' }
     Remove-Item $trace -ErrorAction SilentlyContinue

@@ -52,6 +52,26 @@ public class LegacyRenameTests : SmokeBase
     }
 
     [Fact]
+    public void TestRunsRenameNothingOutsideTemp()
+    {
+        var outside = Path.Combine(AppContext.BaseDirectory, "rename-guard");
+        Directory.CreateDirectory(outside);
+        var old = Path.Combine(outside, "vrtm.json");
+        File.WriteAllText(old, "{}");
+        try
+        {
+            Check(
+                TableInstaller.ManifestIn(outside) == old && File.Exists(old),
+                "outside the temp folder: the old file is used as it is"
+            );
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
     public void OldSettingsFilesAndBackupsAreTakenOver()
     {
         var root = Smoke.NewRoot();
