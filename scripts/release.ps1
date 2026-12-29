@@ -122,7 +122,8 @@ $sharedDir = Join-Path $stage "shared\Microsoft.NETCore.App\$runtimeVersion"
 
 # Runs a release exe with .NET's host tracing on and checks it ran on the release's own .NET, not one installed on
 # this PC (which it would quietly fall back to).
-function RunOnShippedDotnet($exe, [string[]] $arguments, [int] $expectedExit, $what) {
+# $programs: how many .NET programs the run starts (the forwarder starts another), each of which has to.
+function RunOnShippedDotnet($exe, [string[]] $arguments, [int] $expectedExit, $what, [int] $programs = 1) {
     $trace = Join-Path ([IO.Path]::GetTempPath()) "vptm-release-host-trace.txt"
     Remove-Item $trace -ErrorAction SilentlyContinue
     $env:COREHOST_TRACE = '1'; $env:COREHOST_TRACEFILE = $trace
@@ -141,7 +142,8 @@ function RunOnShippedDotnet($exe, [string[]] $arguments, [int] $expectedExit, $w
     if ($code -ne $expectedExit) { throw "$what`: $exe $($arguments -join ' ') exited $code, not $expectedExit" }
     $log = if (Test-Path $trace) { [IO.File]::ReadAllText($trace) } else { '' }
     Remove-Item $trace -ErrorAction SilentlyContinue
-    if ($log.IndexOf("Chose FX version [$sharedDir]", [StringComparison]::OrdinalIgnoreCase) -lt 0) {
+    $chosen = [regex]::Matches($log, [regex]::Escape("Chose FX version [$sharedDir]"), 'IgnoreCase').Count
+    if ($chosen -lt $programs) {
         throw "$what didn't run on the release's .NET ($sharedDir). Run it with COREHOST_TRACE=1 to see where it looked."
     }
     Write-Host "$what runs on the release's .NET $runtimeVersion"
@@ -168,7 +170,7 @@ RunOnShippedDotnet (Join-Path $stage 'VPTableManager.exe') @('--record-rom-audio
 Run dotnet @('publish', (Join-Path $root 'LegacyLauncher\LegacyLauncher.csproj'), '-c', 'Release', '-r', 'win-x64',
     '--self-contained', 'false', '-p:AppHostDotNetSearch=AppRelative', '-p:AppHostRelativeDotNet=.',
     "-p:Version=$Version", "-p:SourceRevisionId=$commit", '-o', $stage, '-nologo')
-RunOnShippedDotnet (Join-Path $stage 'VrTableManager.exe') @('--record-rom-audio') 11 'VrTableManager.exe'
+RunOnShippedDotnet (Join-Path $stage 'VrTableManager.exe') @('--record-rom-audio') 11 'VrTableManager.exe' 2
 foreach ($f in 'pfx_fix.dll', 'pfx_panels.dll') {
     if (-not (Test-Path (Join-Path $stage "uevr-plugin\$f"))) { throw "The publish didn't include uevr-plugin\$f" }
 }

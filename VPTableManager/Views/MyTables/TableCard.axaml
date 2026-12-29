@@ -432,7 +432,7 @@
                   </MenuItem>
                   <Separator IsVisible="{Binding IsVpx}" />
                   <MenuItem Header="{Binding GenericCabinetMenuHeader}" IsVisible="{Binding IsVpx}"
-                            ToolTip.Tip="For a table whose own VR cabinet looks wrong in the lobby: it stands on the plain cabinet instead, wearing its playfield and backglass. Setup → Pinball Lobby can do this for every table"
+                            ToolTip.Tip="For a table whose own VR cabinet looks wrong in the lobby: it is shown on the generic cabinet with its playfield and backglass instead. Setup → Pinball Lobby can do this for every table"
                             Command="{Binding Owner.Media.ToggleGenericCabinetCommand}" CommandParameter="{Binding}" />
                   <MenuItem Header="Clear saved 3D toys" IsVisible="{Binding IsVpx}"
                             ToolTip.Tip="For the Pinball Lobby's 3D toys (Setup → Pinball Lobby): deletes what it saved of this table's toys, so it reads them again from the table the next time you pick it"

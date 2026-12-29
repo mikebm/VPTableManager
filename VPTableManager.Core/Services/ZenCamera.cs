@@ -43,18 +43,18 @@ public sealed record ZenCamera
     // What the script logs after a button press; with a table's id when the press was made on a table.
     // Its "loaded" line is worded differently, so a session in which nothing was pressed changes nothing.
     static readonly Regex LogLine = new(
-        @"VPTM camera: (cuts|locked|off), height (-?\d{1,6}), turn (-?\d{1,6}), forward (-?\d{1,6})(?:, side (-?\d{1,6}))?(?:, table (\d{1,9}))?\s*$",
+        @"V[PR]TM camera: (cuts|locked|off), height (-?\d{1,6}), turn (-?\d{1,6}), forward (-?\d{1,6})(?:, side (-?\d{1,6}))?(?:, table (\d{1,9}))?\s*$",
         RegexOptions.Multiline
     );
 
     // vptm_table.lua's lines: the loaded table, and the list of every table.
     static readonly Regex TableNameLine = new(
-        @"VPTM tables?: (\d{1,9}) ([^|\r\n]{1,80}?)[ \t]*(?:\||\r?$)",
+        @"V[PR]TM tables?: (\d{1,9}) ([^|\r\n]{1,80}?)[ \t]*(?:\||\r?$)",
         RegexOptions.Multiline
     );
 
     static readonly Regex SpotLine = new(
-        @"VPTM camera: spot ([\w-]{1,80}) (-?\d{1,7}) (-?\d{1,7}) (-?\d{1,7}) (-?\d{1,6})\s*$",
+        @"V[PR]TM camera: spot ([\w-]{1,80}) (-?\d{1,7}) (-?\d{1,7}) (-?\d{1,7}) (-?\d{1,6})\s*$",
         RegexOptions.Multiline
     );
 

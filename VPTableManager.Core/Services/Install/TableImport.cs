@@ -1203,6 +1203,17 @@ public static class TableImport
     /// <summary>A half-copied table would be listed, and skipped as already there on the next try.</summary>
     static void RemovePartial(string folder)
     {
+        // Also the one a copy before the rename left.
+        if (folder.EndsWith(PartialSuffix, StringComparison.Ordinal))
+        {
+            Delete(folder[..^PartialSuffix.Length] + LegacyNames.Old(PartialSuffix));
+        }
+
+        Delete(folder);
+    }
+
+    static void Delete(string folder)
+    {
         try
         {
             if (Directory.Exists(folder))

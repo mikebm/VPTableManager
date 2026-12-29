@@ -40,7 +40,8 @@ public static class ZenGraphics
 
         var script = Path.Combine(profileDir, "user_script.txt");
         // A script someone wrote by hand stays as it is.
-        if (File.Exists(script) && File.ReadLines(script).FirstOrDefault() != Header)
+        var first = File.Exists(script) ? File.ReadLines(script).FirstOrDefault() : null;
+        if (File.Exists(script) && first != Header && first != LegacyNames.Old(Header))
         {
             return;
         }

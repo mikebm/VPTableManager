@@ -561,8 +561,13 @@ public static class AltPacks
 public static class PacOnlyFiles
 {
     /// <summary>Where the list is kept (tests point it elsewhere).</summary>
-    public static string StorePath { get; set; } =
-        Path.Combine(AppSettings.DataDir, "pac-only-colorizations.json");
+    public static string StorePath
+    {
+        get => storePath ?? Path.Combine(AppSettings.DataDir, "pac-only-colorizations.json");
+        set => storePath = value;
+    }
+
+    static string? storePath;
 
     const string Flag = "VPTableManager.PacOnly";
 

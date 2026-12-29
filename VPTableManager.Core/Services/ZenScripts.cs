@@ -136,21 +136,32 @@ public static class ZenScripts
             existing => existing == ScriptText(name)
         );
 
-    /// <summary>UEVR doesn't run a .bak file, so the script is kept without it being loaded.</summary>
-    static void SetAside(string script)
+    /// <summary>
+    /// Takes out a script from before the rename. One that differs from today's only by the names is deleted; any
+    /// other is kept as .bak, which UEVR doesn't run.
+    /// </summary>
+    static void SetAside(string script, Func<string, bool> unedited)
     {
-        if (File.Exists(script) && LegacyNames.MayRename(script))
+        if (!File.Exists(script) || !LegacyNames.MayRename(script))
         {
-            // Never over a .bak already there: that one is the player's edited copy.
-            var backup = File.Exists(script + ".bak") ? script + ".old.bak" : script + ".bak";
-            File.Move(script, backup, overwrite: true);
+            return;
         }
+
+        if (unedited(LegacyNames.New(File.ReadAllText(script))))
+        {
+            File.Delete(script);
+            return;
+        }
+
+        // Never over a .bak already there: that one is the player's edited copy.
+        var backup = File.Exists(script + ".bak") ? script + ".old.bak" : script + ".bak";
+        File.Move(script, backup, overwrite: true);
     }
 
     static void Install(string profileDir, string name, string? text, Func<string, bool> unedited)
     {
         var path = Path.Combine(profileDir, "scripts", name);
-        SetAside(Path.Combine(profileDir, "scripts", LegacyNames.Old(name)));
+        SetAside(Path.Combine(profileDir, "scripts", LegacyNames.Old(name)), unedited);
         if (File.Exists(path))
         {
             var existing = File.ReadAllText(path);

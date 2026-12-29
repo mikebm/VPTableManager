@@ -18,7 +18,7 @@ This plays the table the same way the **Play** button does, waits for it to clos
 
 It works for every kind of table the app supports (VPX, Future Pinball, Pinball FX and M), as long as that game is set up in the app first.
 
-The program used to be `VrTableManager.exe`. That file is still there and passes its arguments on, so shortcuts and front ends set up with it keep working.
+The program used to be `VrTableManager.exe`. That file is still there and passes its arguments on, so shortcuts and front ends set up with it should keep working.
 
 ## Options
 

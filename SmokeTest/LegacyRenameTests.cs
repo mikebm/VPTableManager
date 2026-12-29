@@ -111,6 +111,53 @@ public class LegacyRenameTests : SmokeBase
     }
 
     [Fact]
+    public void SavedPathsFollowARenamedFolder()
+    {
+        var root = Smoke.NewRoot();
+        var old = Path.Combine(root, "VrTableManager");
+        var now = Path.Combine(root, "VPTableManager");
+        var saved = Path.Combine(old, "PINemHi");
+        Directory.CreateDirectory(old);
+        Check(
+            LegacyNames.Moved(saved, old, now) == saved,
+            "saved path: kept while the old folder is there"
+        );
+        Directory.Move(old, now);
+        Check(
+            LegacyNames.Moved(saved, old, now) == Path.Combine(now, "PINemHi")
+                && LegacyNames.Moved(root, old, now) == root,
+            "saved path: follows the renamed folder, others left alone"
+        );
+    }
+
+    [Fact]
+    public void WhatWasWrittenBeforeTheRenameIsStillRecognised()
+    {
+        var profile = Smoke.NewRoot();
+        var graphics = Path.Combine(profile, "user_script.txt");
+        File.WriteAllLines(
+            graphics,
+            ["# Written by VR Table Manager before each VR launch (Setup, Pinball FX & M).", "x"]
+        );
+        ZenGraphics.ApplyTo(profile, 0, "", "");
+        Check(!File.Exists(graphics), "old graphics script: still the app's to change");
+
+        var script = Path.Combine(profile, "scripts", "vrtm_table.lua");
+        Directory.CreateDirectory(Path.GetDirectoryName(script)!);
+        File.WriteAllText(script, LegacyNames.Old(ZenScripts.ScriptText(ZenScripts.TableScript)));
+        ZenScripts.ApplyFixed(profile, ZenScripts.TableScript, true);
+        Check(
+            !File.Exists(script) && !File.Exists(script + ".bak"),
+            "old UEVR script that wasn't edited: deleted"
+        );
+
+        Check(
+            CabinetChecks.FromLog("VRTM check: 3 Name | OK\n").ContainsKey(3),
+            "old log line: still read"
+        );
+    }
+
+    [Fact]
     public void OldScriptBlocksAreReplaced()
     {
         const string script = "Option Explicit\r\nDim a\r\n";

@@ -46,7 +46,7 @@
                            Content="The table's own VR cabinet, when its file has one"
                            ToolTip.Tip="VR tables come with a cabinet, with the game's side art and backbox. Tables without one stand on the generic cabinet." />
               <RadioButton GroupName="LobbyCabinetStyle" IsChecked="{Binding LobbyGenericCabinets}"
-                           Content="Always the generic cabinet, wearing the table's playfield and backglass"
+                           Content="Always the generic cabinet, with the table's playfield and backglass"
                            ToolTip.Tip="Every table looks alike apart from its art, and the lobby doesn't read the tables' own cabinets. For a few tables only, use MORE → My artwork on My Tables." />
             </StackPanel>
             <WrapPanel>

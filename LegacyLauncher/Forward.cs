@@ -12,16 +12,18 @@ public static class Forward
     public static List<string> Arguments(IReadOnlyList<string> args, string appDir)
     {
         var result = args.ToList();
+        var lobby = Path.Combine(appDir, "PinballLobby", "bin", "PinballLobby.exe");
         for (var i = 1; i < result.Count; i++)
         {
             if (
                 result[i - 1] == "--return"
                 && Path.GetFileName(result[i])
                     .Equals("VrLobby.exe", StringComparison.OrdinalIgnoreCase)
-                && !File.Exists(result[i])
+                // Unzipped over by hand, the old lobby's files stay until the manager's window has been opened.
+                && (File.Exists(lobby) || !File.Exists(result[i]))
             )
             {
-                result[i] = Path.Combine(appDir, "PinballLobby", "bin", "PinballLobby.exe");
+                result[i] = lobby;
             }
         }
 

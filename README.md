@@ -111,9 +111,9 @@ You need Windows 10 or 11 (64-bit) and a web browser. There's nothing else to in
 
 ## Updating from VR Table Manager
 
-Update from **Setup → Updates** as usual. Your tables, settings, high scores, favourites and play history are kept. The app renames its folders and files the first time it needs them.
+Update from **Setup → Updates** as usual. Your tables, settings, high scores, favourites and play history should be kept. The app renames its folders and files the first time it needs them.
 
-- Shortcuts that start `VrTableManager.exe` keep working.
+- Shortcuts that start `VrTableManager.exe` should keep working.
 - You can't go back to VR Table Manager afterwards: it doesn't know the new names.
 - If you allowed the app through Windows controlled folder access, you may need to allow `VPTableManager.exe` too.
 - SteamVR should treat the Pinball Lobby as a new app, so settings you made for it there may need setting again.

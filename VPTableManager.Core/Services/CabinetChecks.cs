@@ -46,6 +46,6 @@ public static partial class CabinetChecks
         File.WriteAllLines(path, lines.Values);
     }
 
-    [GeneratedRegex(@"VPTM check: (\d+) (\S+) \| ([^\r\n]+)")]
+    [GeneratedRegex(@"V[PR]TM check: (\d+) (\S+) \| ([^\r\n]+)")]
     private static partial Regex CheckLine();
 }

@@ -117,7 +117,7 @@ public sealed class AppSettings
     /// <summary>Close SteamVR when Pinball FX / M exits, if this app started it for the launch.</summary>
     public bool CloseSteamVrOnZenExit { get; set; } = true;
 
-    /// <summary>On LAUNCH PINBALL LOBBY, say how lobby videos bring the cabinets to life (while some tables have none).</summary>
+    /// <summary>On LAUNCH PINBALL LOBBY, say what lobby videos do (while some tables have none).</summary>
     public bool ShowLobbyVideoTip { get; set; } = true;
 
     /// <summary>Show the "before you start" checklist before Pinball FX / M VR launches.</summary>
@@ -264,6 +264,38 @@ public sealed class AppSettings
 
     /// <summary>The folder the player installed PINemHi in.</summary>
     public string PinemhiDir { get; set; } = "";
+
+    /// <summary>A saved path into one of the app's data folders from before the rename, as it is now.</summary>
+    public static string FromOldDataFolder(string path)
+    {
+        foreach (
+            var where in new[]
+            {
+                Environment.SpecialFolder.LocalApplicationData,
+                Environment.SpecialFolder.ApplicationData,
+            }
+        )
+        {
+            var old = Path.Combine(
+                Environment.GetFolderPath(where),
+                LegacyNames.Old("VPTableManager")
+            );
+            if (
+                path.StartsWith(
+                    old + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+            {
+                // Asked for first: that renames the folder, if it hasn't been yet.
+                var now =
+                    where == Environment.SpecialFolder.ApplicationData ? DataDir : LocalDataDir;
+                return LegacyNames.Moved(path, old, now);
+            }
+        }
+
+        return path;
+    }
 
     /// <summary>Use PINemHi for every table, except those switched off themselves.</summary>
     public bool PinemhiAllTables { get; set; }
@@ -462,7 +494,7 @@ public sealed class AppSettings
     public int LobbyCabinetCount { get; set; } = Lobby.LobbyLayout.DefaultCount;
 
     /// <summary>
-    /// Every table stands in the Pinball Lobby on the generic cabinet, wearing its own playfield and backglass, instead of
+    /// Every table stands in the Pinball Lobby on the generic cabinet, with its playfield and backglass, instead of
     /// the VR cabinet built into its file (some look poor out of their table). Off: a table's own cabinet when it has one.
     /// </summary>
     public bool LobbyGenericCabinets { get; set; }
@@ -554,7 +586,13 @@ public sealed class AppSettings
 
     /// <summary>Where this instance was loaded from (tests and the lobby can point at another settings.json).</summary>
     [JsonIgnore]
-    public string? SourcePath { get; private set; }
+    public string? SourcePath
+    {
+        get => loadedFrom is null ? null : FromOldDataFolder(loadedFrom);
+        private set => loadedFrom = value;
+    }
+
+    string? loadedFrom;
 
     public static string DataDir
     {
@@ -562,7 +600,9 @@ public sealed class AppSettings
         {
             // VPTM_DATA_DIR (for testing): a whole other set of settings, stats and caches, e.g. a big fake library.
             // The app and the lobby it starts agree on it, whatever their working folder.
-            var dir = OtherDataDir is { } other ? Path.GetFullPath(other) : roaming.Value;
+            var dir = OtherDataDir is { } other
+                ? Path.GetFullPath(other)
+                : Current(roaming.Value, Environment.SpecialFolder.ApplicationData);
             Directory.CreateDirectory(dir);
             return dir;
         }
@@ -573,12 +613,14 @@ public sealed class AppSettings
     /// profile). Not moved by VPTM_DATA_DIR.
     /// </summary>
     public static string LocalDataDir =>
-        OtherDataDir is null ? local.Value : Folder(Environment.SpecialFolder.LocalApplicationData);
+        OtherDataDir is null
+            ? Current(local.Value, Environment.SpecialFolder.LocalApplicationData)
+            : Folder(Environment.SpecialFolder.LocalApplicationData);
 
     static string? OtherDataDir =>
         Environment.GetEnvironmentVariable("VPTM_DATA_DIR") is { Length: > 0 } dir ? dir : null;
 
-    // Worked out once: a folder that couldn't be renamed (in use) is used as it is until the app next starts.
+    // Worked out once: a folder that couldn't be renamed (in use) is used as it is, until it has been renamed.
     static readonly Lazy<string> roaming = new(() =>
         AdoptFolder(Environment.SpecialFolder.ApplicationData)
     );
@@ -588,6 +630,11 @@ public sealed class AppSettings
 
     static string Folder(Environment.SpecialFolder where) =>
         Path.Combine(Environment.GetFolderPath(where), "VPTableManager");
+
+    // Another of the app's programs may rename the folder after this one settled on the old name. Using the old
+    // name then would make the folder again, and split the settings and stats between the two.
+    static string Current(string settledOn, Environment.SpecialFolder where) =>
+        settledOn != Folder(where) && Directory.Exists(Folder(where)) ? Folder(where) : settledOn;
 
     static string AdoptFolder(Environment.SpecialFolder where) =>
         LegacyNames.In(Environment.GetFolderPath(where), "VPTableManager");
@@ -614,6 +661,8 @@ public sealed class AppSettings
 
     public static AppSettings LoadFrom(string path)
     {
+        // A shortcut or script may still name the settings file in the old data folder.
+        path = FromOldDataFolder(path);
         var s = new AppSettings();
         string? text = null;
         try
@@ -645,6 +694,8 @@ public sealed class AppSettings
             }
         }
         s.SourcePath = path;
+        // PINemHi installed by the app is in its data folder, and the setting holds the full path.
+        s.PinemhiDir = FromOldDataFolder(s.PinemhiDir);
         return s;
     }
 

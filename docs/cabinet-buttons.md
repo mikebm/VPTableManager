@@ -110,8 +110,8 @@ The mouse pointer still moves as Windows sees the screen. This setting doesn't c
 3. **What it means:**
    - **No `Joystick` lines when you press buttons:** the lobby isn't getting them. In keyboard mode, see the focus note above. Otherwise check the board works in VPX, and in Windows' **Set up USB game controllers**.
    - **Joystick presses show but nothing happens:** the button isn't mapped to a flipper, Start or similar in VPX, or it's mapped on another board. Compare the board's GUID with the ones after `joysticks:`. Map the button in VPX, then reopen the lobby.
-   - **A button does the wrong thing:** compare the logged button number with the one VPX shows for it, and [open an issue](https://github.com/mikebm/VRTableManager/issues) with both numbers and the board's name from the log.
-   - **Your cabinet board shows as a game controller:** it gets the game controller layout above instead of your VPX buttons. [Open an issue](https://github.com/mikebm/VRTableManager/issues) with the board's name and GUID from the log.
+   - **A button does the wrong thing:** compare the logged button number with the one VPX shows for it, and [open an issue](https://github.com/mikebm/VPTableManager/issues) with both numbers and the board's name from the log.
+   - **Your cabinet board shows as a game controller:** it gets the game controller layout above instead of your VPX buttons. [Open an issue](https://github.com/mikebm/VPTableManager/issues) with the board's name and GUID from the log.
 
 Joystick buttons only count on the board VPX has them mapped for, so a game pad or a second board left plugged in doesn't move the lobby. If none of the connected joysticks is one VPX names, the mapped button numbers work from any joystick that isn't a game controller.
 

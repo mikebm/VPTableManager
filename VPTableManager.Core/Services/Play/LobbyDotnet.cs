@@ -4,7 +4,7 @@ namespace VPTableManager.Services;
 
 /// <summary>
 /// The .NET the Pinball Lobby runs on when it runs as a project in the Godot editor. A release's exported lobby finds the
-/// .NET the release lays out itself (see LobbyRunner.ExportedDirs), and releases no longer ship
+/// .NET the release lays out itself (see LobbyRunner.ExportedDir), and releases no longer ship
 /// <see cref="DepsFile"/>, so <see cref="Prepare()"/> returns null there.
 /// The lobby is a Godot .NET project, and Godot starts .NET from a .NET install
 /// folder (DOTNET_ROOT, or the one Windows has). The manager is self-contained, so a player who never installed

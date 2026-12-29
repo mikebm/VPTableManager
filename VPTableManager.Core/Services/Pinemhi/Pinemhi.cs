@@ -437,7 +437,7 @@ public static partial class Pinemhi
             return;
         }
 
-        var ini = IniPath(state.Dir);
+        var ini = IniPath(AppSettings.FromOldDataFolder(state.Dir));
         if (File.Exists(ini))
         {
             foreach (var section in state.Values.GroupBy(c => c.Section))

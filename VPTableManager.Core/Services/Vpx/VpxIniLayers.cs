@@ -160,21 +160,30 @@ public static class VpxIniLayers
 
     /// <summary>
     /// Gives an override file from before the rename the new name for <see cref="DefaultsSection"/>. Byte for byte
-    /// the rest of the file stays: the two names are the same length and plain ASCII.
+    /// the rest of the file stays: the two names are the same length and plain ASCII, and Latin-1 reads and writes
+    /// every byte as it is. Called again wherever the section is used, in case a write failed.
     /// </summary>
     internal static void RenameOldSection(string overridePath)
     {
         try
         {
-            var text = File.ReadAllText(overridePath, System.Text.Encoding.Latin1);
+            if (!File.Exists(overridePath))
+            {
+                return;
+            }
+
+            // Not ReadAllText, which takes a byte order mark off and reads the rest as what it says.
+            var latin1 = System.Text.Encoding.Latin1;
+            var text = latin1.GetString(File.ReadAllBytes(overridePath));
             var old = "[" + LegacyNames.Old(DefaultsSection) + "]";
             if (text.Contains(old, StringComparison.OrdinalIgnoreCase))
             {
-                File.WriteAllText(
-                    overridePath,
-                    text.Replace(old, $"[{DefaultsSection}]", StringComparison.OrdinalIgnoreCase),
-                    System.Text.Encoding.Latin1
+                var renamed = text.Replace(
+                    old,
+                    $"[{DefaultsSection}]",
+                    StringComparison.OrdinalIgnoreCase
                 );
+                File.WriteAllBytes(overridePath, latin1.GetBytes(renamed));
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -191,6 +200,7 @@ public static class VpxIniLayers
         IEnumerable<(string Key, string Value)> values
     )
     {
+        RenameOldSection(overridePath);
         var list = values.ToList();
         IniFile.SetMany(overridePath, section, list);
         var noted = IniFile
@@ -226,6 +236,7 @@ public static class VpxIniLayers
     /// <summary>The settings this override file puts back to VPX's default (<see cref="DefaultsSection"/>) and hasn't given a value since.</summary>
     internal static HashSet<(string Section, string Key)> SetToDefault(string overridePath)
     {
+        RenameOldSection(overridePath);
         var file = IniFile.Read(overridePath);
         return DefaultKeys(file)
             .Where(k => string.IsNullOrEmpty(file.GetValueOrDefault(k)))

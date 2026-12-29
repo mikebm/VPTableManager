@@ -20,7 +20,7 @@ public static class LobbyLauncher
         {
             candidates.Add(s.ManagerExe);
         }
-        // Exported lobby: a release ships it in PinballLobby\bin next to the manager (PinballLobby before 0.12).
+        // Exported lobby: a release ships it in PinballLobby\bin next to the manager.
         var exeDir = Path.GetDirectoryName(OS.GetExecutablePath()) ?? "";
         candidates.Add(Path.Combine(exeDir, "..", "..", "VPTableManager.exe"));
         candidates.Add(Path.Combine(exeDir, "..", "VPTableManager.exe"));
@@ -42,16 +42,16 @@ public static class LobbyLauncher
         t.Engine switch
         {
             TableManifest.Vpx when VpxSetup.FindExe(s) == null =>
-                "Visual Pinball X isn't installed. Install it from VR Table Manager's Setup tab.",
+                "Visual Pinball X isn't installed. Install it from VP Table Manager's Setup tab.",
             TableManifest.FuturePinball when !File.Exists(FpSetup.LoaderPath(s, vr: !Cabinet)) =>
-                $"{(Cabinet ? "BAM" : "BAM-OpenVR")}'s FPLoader.exe wasn't found. Install it from VR Table Manager's Setup tab.",
+                $"{(Cabinet ? "BAM" : "BAM-OpenVR")}'s FPLoader.exe wasn't found. Install it from VP Table Manager's Setup tab.",
             TableManifest.PinballFx
             or TableManifest.PinballM
                 when ZenGames.For(t.Engine) is { } g && PfxSetup.Detect(g) == null =>
                 $"{g.Title} isn't installed (Steam or Epic).",
             TableManifest.PinballFx
             or TableManifest.PinballM when !Cabinet && !File.Exists(PfxSetup.InjectorPath(s)) =>
-                "UEVR wasn't found. Install it from VR Table Manager's Setup tab.",
+                "UEVR wasn't found. Install it from VP Table Manager's Setup tab.",
             _ => null,
         };
 

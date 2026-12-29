@@ -109,19 +109,20 @@ public static partial class ExciterBoost
         var old = Path.Combine(folder, LegacyNames.Old(FileName));
         var file = Path.Combine(folder, FileName);
         var config = Path.Combine(folder, "config.txt");
-        if (
-            !File.Exists(old)
-            || File.Exists(file)
-            || !File.Exists(config)
-            || !LegacyNames.MayRename(old)
-        )
+        if (!File.Exists(old) || !File.Exists(config) || !LegacyNames.MayRename(old))
         {
             return;
         }
 
+        // The new file, then the line that loads it, then the old file: stopping at any point leaves config.txt
+        // loading a file that's there, and the next call carries on.
         try
         {
-            File.Copy(old, file);
+            if (!File.Exists(file))
+            {
+                File.Copy(old, file);
+            }
+
             var (text, encoding) = Load(config);
             var line = "Include: " + LegacyNames.Old(FileName);
             File.WriteAllBytes(
@@ -132,15 +133,7 @@ public static partial class ExciterBoost
             );
             File.Delete(old);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // Tried again next time; a half-made copy would stop that.
-            try
-            {
-                File.Delete(file);
-            }
-            catch (Exception again) when (again is IOException or UnauthorizedAccessException) { }
-        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // tried again next time
     }
 
     public static Boost Read(string folder)

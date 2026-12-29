@@ -12,7 +12,7 @@ public sealed partial class LobbyMediaViewModel
     readonly SemaphoreSlim _recording = new(1, 1);
 
     /// <summary>
-    /// On LAUNCH PINBALL LOBBY, while some tables have no lobby video: says that videos bring the cabinets to life,
+    /// On LAUNCH PINBALL LOBBY, while some tables have no lobby video: says that videos make the cabinets' playfields move,
     /// and how to get them. Only lobby users see it, every launch until they tick it off. Returns false to stop
     /// the launch (they chose to record first, or closed the window).
     /// </summary>
@@ -38,7 +38,7 @@ public sealed partial class LobbyMediaViewModel
             "RECORD LOBBY VIDEOS FIRST",
         ];
         var pick = await Ui.ChoiceAsync(
-            "Bring the Pinball Lobby to life",
+            "Add videos to the Pinball Lobby",
             $"{without} of your tables {(without == 1 ? "has" : "have")} no lobby video yet. With one, a table's cabinet "
                 + "shows its playfield moving, with ramps and toys standing up, instead of a still picture.\n\n"
                 + "• RECORD LOBBY VIDEOS FIRST (below) records every table that has none, one after another "

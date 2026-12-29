@@ -41,14 +41,17 @@ public sealed class PendingDownload
 /// </summary>
 public sealed class PendingDownloads
 {
-    readonly string _path;
+    readonly string? _given;
+
+    // Worked out each time: the data folder may be renamed while the app runs.
+    string FilePath => _given ?? Path.Combine(AppSettings.DataDir, "download-queue.json");
     readonly object _lock = new();
     List<PendingDownload> _items;
 
     public PendingDownloads(string? path = null)
     {
-        _path = path ?? Path.Combine(AppSettings.DataDir, "download-queue.json");
-        _items = Load(_path);
+        _given = path;
+        _items = Load(FilePath);
     }
 
     public IReadOnlyList<PendingDownload> Items
@@ -118,8 +121,11 @@ public sealed class PendingDownloads
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            SafeFile.WriteAllText(_path, JsonSerializer.Serialize(_items, JsonDefaults.Indented));
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            SafeFile.WriteAllText(
+                FilePath,
+                JsonSerializer.Serialize(_items, JsonDefaults.Indented)
+            );
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         { /* losing the saved queue isn't worth interrupting a download over */

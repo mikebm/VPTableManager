@@ -166,6 +166,30 @@ public partial class Main : Node3D
     public bool IsPlaying => _playing;
     public bool IsLoading => _loading != null;
 
+    // Before the fields below are made: some of them read the app's folders, and the self-test must leave the
+    // player's alone (as SmokeTest does).
+    static Main()
+    {
+        if (!OS.GetCmdlineUserArgs().Contains("--selftest"))
+        {
+            return;
+        }
+
+        foreach (
+            var (name, value) in new[]
+            {
+                ("VPTM_RENAME_ONLY_UNDER", Path.GetTempPath()),
+                ("VPTM_DATA_DIR", Path.Combine(Path.GetTempPath(), "vptm-selftest-data")),
+            }
+        )
+        {
+            if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable(name)))
+            {
+                System.Environment.SetEnvironmentVariable(name, value);
+            }
+        }
+    }
+
     public override void _Ready()
     {
         _dmdFont = LoadFont("res://fonts/Doto-Black.ttf");
@@ -1132,7 +1156,7 @@ public partial class Main : Node3D
         }
         else if (_template != null)
         {
-            // A generic cabinet for a table whose file has a VR cabinet: the default one wearing that cabinet's art.
+            // A generic cabinet for a table whose file has a VR cabinet: the default one with that cabinet's art.
             var art = VpxFile(cab.Table) is { } file ? _cabs.Get(file) : null;
             cab.ShowReal(_template, borrowed: true, artFrom: art);
         }
@@ -2504,7 +2528,7 @@ public partial class Main : Node3D
         {
             StopLoading();
             ShowError(
-                $"{t.Title} closed while it was loading. Try playing it from VR Table Manager to see what went wrong."
+                $"{t.Title} closed while it was loading. Try playing it from VP Table Manager to see what went wrong."
             );
             return;
         }

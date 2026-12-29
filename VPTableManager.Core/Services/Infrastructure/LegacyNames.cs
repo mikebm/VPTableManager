@@ -81,5 +81,33 @@ public static class LegacyNames
     public static string Beside(string file, string suffix) =>
         Adopt(file + suffix, file + Old(suffix));
 
+    /// <summary><see cref="Old"/> the other way round: a text written before the rename, as it's written now.</summary>
+    public static string New(string text) =>
+        Words.Aggregate(
+            text,
+            (result, word) => result.Replace(word.Old, word.New, StringComparison.Ordinal)
+        );
+
+    /// <summary>
+    /// A path that was saved while <paramref name="oldFolder"/> had that name, as it is now that it's
+    /// <paramref name="newFolder"/>. Any other path is returned as it is, and so is one while the old folder is there.
+    /// </summary>
+    public static string Moved(string path, string oldFolder, string newFolder)
+    {
+        if (
+            !path.StartsWith(
+                oldFolder + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase
+            )
+            || Directory.Exists(oldFolder)
+            || !Directory.Exists(newFolder)
+        )
+        {
+            return path;
+        }
+
+        return newFolder + path[oldFolder.Length..];
+    }
+
     static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 }
