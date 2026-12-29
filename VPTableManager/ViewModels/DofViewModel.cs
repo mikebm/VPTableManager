@@ -153,16 +153,65 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
 
     public IReadOnlyList<string> SoundModes => VpxSensors.SoundModes;
 
-    [ObservableProperty]
-    public partial int SoundModeIndex { get; set; } = VpxSensors.SsfMode;
+    public IReadOnlyList<string> BackglassModes => VpxSensors.BackglassModes;
+
+    const string DefaultDevice = "Windows default",
+        HapticOff = "Off";
+
+    /// <summary>"Windows default", then every output.</summary>
+    public ObservableCollection<string> DeviceChoices { get; } = [DefaultDevice];
 
     /// <summary>"Off", then every output.</summary>
     public ObservableCollection<string> HapticChoices { get; } = [HapticOff];
 
-    const string HapticOff = "Off";
+    [ObservableProperty]
+    public partial string PlayfieldDevice { get; set; } = DefaultDevice;
+
+    [ObservableProperty]
+    public partial int SoundModeIndex { get; set; } = VpxSensors.SsfMode;
+
+    [ObservableProperty]
+    public partial string BackglassDevice { get; set; } = DefaultDevice;
+
+    [ObservableProperty]
+    public partial int BackglassModeIndex { get; set; }
 
     [ObservableProperty]
     public partial string Haptic { get; set; } = HapticOff;
+
+    [ObservableProperty]
+    public partial int HapticModeIndex { get; set; }
+
+    /// <summary>Set once VPX or the player has picked the haptic mode. Until then it follows the devices.</summary>
+    bool _hapticModeSet,
+        _followingHaptic;
+
+    partial void OnHapticModeIndexChanged(int value)
+    {
+        if (!_followingHaptic)
+        {
+            _hapticModeSet = true;
+        }
+    }
+
+    partial void OnHapticChanged(string value) => FollowHapticMode();
+
+    partial void OnPlayfieldDeviceChanged(string value) => FollowHapticMode();
+
+    partial void OnSoundModeIndexChanged(int value) => FollowHapticMode();
+
+    /// <summary>VPX's default is the front channels. Haptics on the playfield's device start with its mode.</summary>
+    void FollowHapticMode()
+    {
+        if (_hapticModeSet)
+        {
+            return;
+        }
+
+        _followingHaptic = true;
+        HapticModeIndex = Haptic == PlayfieldDevice ? SoundModeIndex : 0;
+        _followingHaptic = false;
+    }
 
     [ObservableProperty]
     public partial bool SoundForVr { get; set; }
@@ -176,12 +225,6 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
     [RelayCommand]
     void SaveSound()
     {
-        if (Speaker is not { } device)
-        {
-            SoundStatus = "Pick the amplifier's output first.";
-            return;
-        }
-
         try
         {
             var modes = new List<PlayMode>();
@@ -196,12 +239,17 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
             }
 
             var entries = VpxSensors.Sound(
-                device.Name,
+                PlayfieldDevice == DefaultDevice ? null : PlayfieldDevice,
                 SoundModeIndex,
-                Haptic == HapticOff ? null : Haptic
+                BackglassDevice == DefaultDevice ? null : BackglassDevice,
+                BackglassModeIndex,
+                Haptic == HapticOff ? null : Haptic,
+                HapticModeIndex
             );
             VpxSensors.Apply(Settings, modes, entries, Settings.Save);
             SoundStatus = "✓ Saved. VPX uses it from the next table you start.";
+            // The exciters are on the haptic output, or on the playfield's when haptics are off.
+            BoostFollows(Haptic == HapticOff ? PlayfieldDevice : Haptic);
         }
         catch (Exception e)
         {
@@ -214,11 +262,16 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
     {
         try
         {
-            SoundStatus = VpxSensors.CanUndo(Settings, VpxSensors.SoundSection)
-                ? "✓ Put back the sound settings from before."
-                : "Nothing to undo.";
+            SoundStatus =
+                VpxSensors.CanUndo(Settings, VpxSensors.SoundSection)
+                || Settings.DofSpeakerBeforeSound != null
+                || Settings.DofBoostDeviceBeforeSound != null
+                    ? "✓ Put back the sound settings from before."
+                    : "Nothing to undo.";
             VpxSensors.Undo(Settings, VpxSensors.SoundSection);
             Settings.Save();
+            UndoBoostFollows();
+            ReloadSound();
         }
         catch (Exception e)
         {
@@ -257,6 +310,17 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
 
     bool _soundRead;
 
+    /// <summary>Shows what VPX has again, after it was changed back.</summary>
+    void ReloadSound()
+    {
+        _soundRead = false;
+        _hapticModeSet = false;
+        (PlayfieldDevice, BackglassDevice, Haptic) = (DefaultDevice, DefaultDevice, HapticOff);
+        (SoundModeIndex, BackglassModeIndex) = (VpxSensors.SsfMode, 0);
+        FollowHapticMode();
+        ReadSound();
+    }
+
     /// <summary>Starts the sound form from what VPX has, so SAVE doesn't replace it with the form's defaults.</summary>
     void ReadSound()
     {
@@ -268,23 +332,35 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         try
         {
             var ini = VpxIniLayers.Effective(Settings, PlayMode.Cabinet);
+            var vr = VpxIniLayers.Effective(Settings, PlayMode.Vr);
+
+            // A cabinet played only in VR has its sound set there.
+            string[] deviceKeys = ["SoundDevice", "SoundDeviceBG", "SoundDeviceHaptic"];
             if (
-                int.TryParse(ini.GetValueOrDefault(("Player", "Sound3D")), out var mode)
-                && mode >= 0
-                && mode < SoundModes.Count
+                deviceKeys.All(k => string.IsNullOrEmpty(ini.GetValueOrDefault(("Player", k))))
+                && deviceKeys.Any(k => !string.IsNullOrEmpty(vr.GetValueOrDefault(("Player", k))))
             )
             {
-                SoundModeIndex = mode;
+                ini = vr;
+                SoundForVr = true;
+                SoundForCabinet = false;
             }
 
-            if (ini.GetValueOrDefault(("Player", "SoundDeviceHaptic")) is { Length: > 0 } haptic)
-            {
-                if (!HapticChoices.Contains(haptic))
-                {
-                    HapticChoices.Add(haptic); // unplugged now: kept as it is
-                }
+            string? Value(string key) => ini.GetValueOrDefault(("Player", key));
+            int Mode(string key, int count, int otherwise) =>
+                int.TryParse(Value(key), out var mode) && mode >= 0 && mode < count
+                    ? mode
+                    : otherwise;
 
-                Haptic = haptic;
+            SoundModeIndex = Mode("Sound3D", SoundModes.Count, SoundModeIndex);
+            BackglassModeIndex = Mode("Sound3DBackglass", BackglassModes.Count, BackglassModeIndex);
+            PlayfieldDevice = Choice(DeviceChoices, Value("SoundDevice")) ?? PlayfieldDevice;
+            BackglassDevice = Choice(DeviceChoices, Value("SoundDeviceBG")) ?? BackglassDevice;
+            Haptic = Choice(HapticChoices, Value("SoundDeviceHaptic")) ?? Haptic;
+            if (Mode("Sound3DHaptic", SoundModes.Count, -1) is >= 0 and var hapticMode)
+            {
+                HapticModeIndex = hapticMode;
+                _hapticModeSet = true;
             }
 
             _soundRead = true;
@@ -292,6 +368,50 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         catch (Exception e)
         {
             SoundStatus = "Couldn't read VPX's sound settings: " + e.Message;
+        }
+    }
+
+    /// <summary>The device VPX has set, listed even when it's unplugged now. Null when none is set.</summary>
+    static string? Choice(ObservableCollection<string> choices, string? device)
+    {
+        if (string.IsNullOrEmpty(device))
+        {
+            return null;
+        }
+
+        if (!choices.Contains(device))
+        {
+            choices.Add(device);
+        }
+
+        return device;
+    }
+
+    static void Relist(
+        ObservableCollection<string> choices,
+        string none,
+        IReadOnlyList<SpeakerDevice> devices
+    )
+    {
+        choices.Clear();
+        choices.Add(none);
+        foreach (var device in devices)
+        {
+            choices.Add(device.Name);
+        }
+    }
+
+    /// <summary>Lists the sound outputs Windows has now.</summary>
+    internal void RefreshSpeakers()
+    {
+        try
+        {
+            _listing++;
+            ShowSpeakers(SpeakerTest.Devices());
+        }
+        catch (Exception e)
+        {
+            SoundStatus = "Couldn't list the sound outputs: " + e.Message;
         }
     }
 
@@ -308,20 +428,13 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
             return;
         }
 
-        var haptic = Haptic;
-        HapticChoices.Clear();
-        HapticChoices.Add(HapticOff);
-        foreach (var device in devices)
-        {
-            HapticChoices.Add(device.Name);
-        }
-
-        if (haptic != null && !HapticChoices.Contains(haptic))
-        {
-            HapticChoices.Add(haptic);
-        }
-
-        Haptic = haptic ?? HapticOff;
+        // Read first: clearing a list also clears what its boxes have picked.
+        var (playfield, backglass, haptic) = (PlayfieldDevice, BackglassDevice, Haptic);
+        Relist(DeviceChoices, DefaultDevice, devices);
+        Relist(HapticChoices, HapticOff, devices);
+        PlayfieldDevice = Choice(DeviceChoices, playfield) ?? DefaultDevice;
+        BackglassDevice = Choice(DeviceChoices, backglass) ?? DefaultDevice;
+        Haptic = Choice(HapticChoices, haptic) ?? HapticOff;
         Speaker = null;
         SpeakerDevices.Clear();
         foreach (var device in devices)
@@ -376,6 +489,9 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
     Task _testRun = Task.CompletedTask;
     int _refresh;
 
+    /// <summary>Counts the dropdowns' listings, so an older look at the PC doesn't put an older list back.</summary>
+    int _listing;
+
     public bool NoRumbleWithBoard
     {
         get => Settings.NoRumbleWithBoard;
@@ -405,6 +521,8 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
             Settings.DofPluginBefore = s.DofPluginBefore;
             Settings.VpxSensorsBefore = s.VpxSensorsBefore;
             Settings.DofSpeakerDevice = s.DofSpeakerDevice;
+            Settings.DofSpeakerBeforeSound = s.DofSpeakerBeforeSound;
+            Settings.DofBoostDeviceBeforeSound = s.DofBoostDeviceBeforeSound;
             _soundRead = false;
             Settings.DofSafetyConfirmed = false;
             OnPropertyChanged(nameof(BoardIndex));
@@ -477,12 +595,13 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
     internal async Task Refresh()
     {
         var refresh = ++_refresh;
+        var listing = _listing;
         try
         {
             var found = await Task.Run(Look);
             if (refresh == _refresh)
             {
-                Show(found);
+                Show(found, listing == _listing);
             }
         }
         catch (Exception e)
@@ -491,7 +610,7 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         }
     }
 
-    void Show(Found found)
+    void Show(Found found, bool speakersCurrent)
     {
         ShowBoard(found.Suggested);
         VpxStatus =
@@ -510,7 +629,11 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
                             : ""
                     );
         ConfigStatus = found.Config;
-        ShowSpeakers(found.Speakers);
+        if (speakersCurrent)
+        {
+            ShowSpeakers(found.Speakers);
+        }
+
         ReadSound();
         RefreshBoost();
         CanUndoConfig = found.CanUndoConfig;

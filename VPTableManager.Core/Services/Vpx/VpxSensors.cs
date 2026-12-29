@@ -20,6 +20,10 @@ public static class VpxSensors
         "Front right channel only",
     ];
 
+    /// <summary>VPX's "Backglass Output Mode" choices, in the order it numbers them.</summary>
+    public static IReadOnlyList<string> BackglassModes { get; } =
+    ["2 front channels", "Front left channel only"];
+
     /// <summary>The mode Cleveland's four exciters are set up for.</summary>
     public const int SsfMode = 5;
 
@@ -83,29 +87,28 @@ public static class VpxSensors
         ];
 
     /// <summary>
-    /// Table sounds on one output. <paramref name="hapticDevice"/> is null for no haptic output. VPX plays a second
-    /// copy of the sounds there. It can be the same device, and then the copy gets the playfield's output mode.
+    /// VPX's three sound outputs and their output modes. A null device is Windows' default for the playfield and
+    /// backglass, and off for haptics, which are a second copy of the playfield sounds.
     /// </summary>
     public static IReadOnlyList<(string Section, string Key, string Value)> Sound(
-        string device,
-        int mode,
-        string? hapticDevice
+        string? playfield,
+        int playfieldMode,
+        string? backglass,
+        int backglassMode,
+        string? haptic,
+        int hapticMode
     )
     {
-        var modeValue = mode.ToString(CultureInfo.InvariantCulture);
-        List<(string Section, string Key, string Value)> entries =
+        static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+        return
         [
-            ("Player", "SoundDevice", device),
-            ("Player", "Sound3D", modeValue),
-            ("Player", "SoundDeviceHaptic", hapticDevice ?? ""),
+            ("Player", "SoundDevice", playfield ?? ""),
+            ("Player", "Sound3D", Number(playfieldMode)),
+            ("Player", "SoundDeviceBG", backglass ?? ""),
+            ("Player", "Sound3DBackglass", Number(backglassMode)),
+            ("Player", "SoundDeviceHaptic", haptic ?? ""),
+            ("Player", "Sound3DHaptic", Number(hapticMode)),
         ];
-        if (string.Equals(device, hapticDevice, StringComparison.OrdinalIgnoreCase))
-        {
-            // VPX's default is the front channels, which would play the copy in the backbox.
-            entries.Add(("Player", "Sound3DHaptic", modeValue));
-        }
-
-        return entries;
     }
 
     /// <param name="save">Saves the app's settings. Called before any file is changed, so Undo survives a failure.</param>

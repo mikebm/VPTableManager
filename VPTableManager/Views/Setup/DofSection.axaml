@@ -125,12 +125,20 @@
             <Button Classes="small" Content="OPEN WINDOWS SPEAKER SETUP" HorizontalAlignment="Left" Command="{Binding OpenSoundSetupCommand}" />
             <TextBlock Text="Set up VPX" FontWeight="SemiBold" />
             <TextBlock Classes="body" TextWrapping="Wrap"
-                       Text="Pick the amplifier under Test below, then save it here. Haptics are a second copy of the table sounds. Put them on the amplifier too, which should make the exciters stronger, or on another sound device." />
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
-              <TextBlock Text="Playfield output mode" VerticalAlignment="Center" />
-              <ComboBox Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding SoundModes}" SelectedIndex="{Binding SoundModeIndex}" />
-              <TextBlock Grid.Row="1" Text="Haptic sound device" VerticalAlignment="Center" />
-              <ComboBox Grid.Row="1" Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding HapticChoices}" SelectedItem="{Binding Haptic}" />
+                       Text="The playfield device plays the table's mechanical sounds. The backglass device plays music and ROM sounds. Haptics are a second copy of the playfield sounds, for exciters." />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+              <TextBlock Text="Playfield sound device" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding DeviceChoices}" DropDownOpened="OnDeviceListOpened" SelectedItem="{Binding PlayfieldDevice}" />
+              <TextBlock Grid.Row="1" Text="Playfield output mode" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="1" Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding SoundModes}" SelectedIndex="{Binding SoundModeIndex}" />
+              <TextBlock Grid.Row="2" Text="Backglass sound device" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="2" Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding DeviceChoices}" DropDownOpened="OnDeviceListOpened" SelectedItem="{Binding BackglassDevice}" />
+              <TextBlock Grid.Row="3" Text="Backglass output mode" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="3" Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding BackglassModes}" SelectedIndex="{Binding BackglassModeIndex}" />
+              <TextBlock Grid.Row="4" Text="Haptic sound device" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="4" Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding HapticChoices}" DropDownOpened="OnDeviceListOpened" SelectedItem="{Binding Haptic}" />
+              <TextBlock Grid.Row="5" Text="Haptic output mode" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="5" Grid.Column="1" Width="420" HorizontalAlignment="Left" ItemsSource="{Binding SoundModes}" SelectedIndex="{Binding HapticModeIndex}" />
             </Grid>
             <StackPanel Orientation="Horizontal" Spacing="16">
               <CheckBox Content="Cabinet play" IsChecked="{Binding SoundForCabinet}" />
@@ -142,7 +150,7 @@
             </StackPanel>
             <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding SoundStatus}" />
             <TextBlock Text="Test" FontWeight="SemiBold" />
-            <ComboBox Width="420" PlaceholderText="Pick the amplifier's output" ItemsSource="{Binding SpeakerDevices}" SelectedItem="{Binding Speaker}">
+            <ComboBox Width="420" PlaceholderText="Pick the amplifier's output" ItemsSource="{Binding SpeakerDevices}" DropDownOpened="OnDeviceListOpened" SelectedItem="{Binding Speaker}">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="svc:SpeakerDevice">
                   <TextBlock Text="{Binding Name}" />
@@ -184,6 +192,10 @@
             <TextBlock Classes="muted" TextWrapping="Wrap"
                        Text="Windows stops at 100%. The free Equalizer APO can go further, on the output picked under Test. Install it, tick your amplifier when it asks which devices, and restart the PC. The boost applies to everything played there. Start low, since a big boost can distort loud sounds. Moving a slider saves it, and can play a short sound so you can compare. The bass shaker slider raises the low sounds of the ticked channels, so whatever else is on them gets more bass too. Together with another slider, no channel goes over +12 dB." />
             <Button Classes="small" Content="GET EQUALIZER APO" HorizontalAlignment="Left" Command="{Binding GetEqualizerCommand}" IsVisible="{Binding !HasEqualizer}" />
+            <StackPanel Spacing="8" IsVisible="{Binding EqualizerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Classes="body" TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding EqualizerWarning}" />
+              <Button Classes="small" Content="OPEN DEVICE SELECTOR" HorizontalAlignment="Left" Command="{Binding OpenDeviceSelectorCommand}" />
+            </StackPanel>
             <StackPanel Spacing="8" IsVisible="{Binding HasEqualizer}">
               <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12">
               <TextBlock Grid.Row="0" Text="Exciters" VerticalAlignment="Center" />

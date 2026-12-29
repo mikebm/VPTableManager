@@ -463,6 +463,11 @@ public sealed class AppSettings
     /// <summary>The sound output the exciters and bass shaker are on, for Setup's tests; null until picked.</summary>
     public string? DofSpeakerDevice { get; set; }
 
+    /// <summary>The Test pick and the boost's output before saving the sound moved them, for Undo.</summary>
+    public string? DofSpeakerBeforeSound { get; set; }
+
+    public string? DofBoostDeviceBeforeSound { get; set; }
+
     /// <summary>What each settings file had before Setup changed nudge, plunger or sound (<see cref="VpxSensors"/>).</summary>
     public Dictionary<string, Dictionary<string, string>>? VpxSensorsBefore { get; set; }
 

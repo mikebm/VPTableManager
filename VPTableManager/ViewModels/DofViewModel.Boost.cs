@@ -153,6 +153,7 @@ public sealed partial class DofViewModel
         {
             var folder = ExciterBoost.ConfigFolder();
             HasEqualizer = folder != null;
+            NoteEqualizerDevice(); // APO may have been put on the output since the last look
             if (folder == null || _boostRead)
             {
                 return;
@@ -171,6 +172,7 @@ public sealed partial class DofViewModel
     /// <summary>Says so when the saved boost is on another output than the one picked.</summary>
     void NoteBoostDevice()
     {
+        NoteEqualizerDevice();
         try
         {
             if (
@@ -189,6 +191,118 @@ public sealed partial class DofViewModel
         {
             BoostStatus = "Couldn't read Equalizer APO's settings: " + e.Message;
         }
+    }
+
+    /// <summary>Set when APO isn't on the output picked under Test, so the boost does nothing there.</summary>
+    [ObservableProperty]
+    public partial string EqualizerWarning { get; set; } = "";
+
+    void NoteEqualizerDevice()
+    {
+        try
+        {
+            EqualizerWarning =
+                Speaker is { } device
+                && ExciterBoost.ConfigFolder() != null
+                && !ExciterBoost.IsInstalledOn(device.Id)
+                    ? $"Equalizer APO isn't installed on {device.Name}, so the boost does nothing there. Open Device Selector, tick that output, restart the PC, then press CHECK AGAIN."
+                    : "";
+        }
+        catch (Exception e)
+        {
+            EqualizerWarning = "Couldn't check where Equalizer APO is installed: " + e.Message;
+        }
+    }
+
+    [RelayCommand]
+    void OpenDeviceSelector()
+    {
+        if (ExciterBoost.DeviceSelector() is { } exe)
+        {
+            Ui.OpenExternal(exe);
+        }
+        else
+        {
+            BoostStatus =
+                "Couldn't find Equalizer APO's Device Selector. Run it from the Start menu.";
+        }
+    }
+
+    /// <summary>
+    /// Picks the output just saved for the exciters under Test, and moves a saved boost there. The boost is on one
+    /// output, so it stays where it is when it also boosts the backbox speakers or the bass shaker.
+    /// </summary>
+    void BoostFollows(string deviceName)
+    {
+        var folder = HasEqualizer ? ExciterBoost.ConfigFolder() : null;
+        var saved = folder == null ? null : ExciterBoost.SavedDevice(folder);
+        if (SpeakerDevices.FirstOrDefault(d => d.Name == deviceName) is not { } device)
+        {
+            if (saved != null)
+            {
+                BoostStatus =
+                    $"The boost is still on {saved}. Pick a named sound device and save to move it.";
+            }
+
+            return;
+        }
+
+        if (Speaker is { } before && before.Id != device.Id)
+        {
+            SaveSetting(s => s.DofSpeakerBeforeSound ??= before.Id);
+        }
+
+        Speaker = device;
+        if (saved == null || saved == ExciterBoost.DevicePattern(device.Name))
+        {
+            return;
+        }
+
+        if (FrontGain > 0 || ShakerGain > 0)
+        {
+            BoostStatus =
+                $"The boost stays on {saved}, because it also boosts the backbox speakers or the bass shaker. Moving a slider puts all of it on {device.Name}.";
+            return;
+        }
+
+        SaveSetting(s => s.DofBoostDeviceBeforeSound ??= saved);
+        SaveBoost();
+    }
+
+    /// <summary>Puts the Test pick and the boost back where they were before <see cref="BoostFollows"/>.</summary>
+    void UndoBoostFollows()
+    {
+        if (
+            SpeakerDevices.FirstOrDefault(d => d.Id == Settings.DofSpeakerBeforeSound) is
+            { } speaker
+        )
+        {
+            Speaker = speaker;
+        }
+
+        if (
+            Settings.DofBoostDeviceBeforeSound is { } device
+            && !ChangeBoost(
+                folder =>
+                {
+                    if (ExciterBoost.Read(folder) is var boost && boost != Boost.None)
+                    {
+                        ExciterBoost.Apply(folder, device, boost, Settings.DofShakerChannels);
+                    }
+                },
+                _ => ""
+            )
+        )
+        {
+            return; // kept, to try again
+        }
+
+        NoteBoostDevice();
+        SaveSetting(s =>
+        {
+            s.DofSpeakerBeforeSound = null;
+            s.DofBoostDeviceBeforeSound = null;
+        });
     }
 
     void SetSliders(Boost boost)
@@ -222,6 +336,7 @@ public sealed partial class DofViewModel
                 boost == Boost.None ? "✓ No boost."
                 : ExciterBoost.OtherPreamps(folder) is { Count: > 0 } others
                     ? $"✓ Saved. Equalizer APO's config.txt also has {string.Join(", ", others)}, which changes every output it's on."
+                : EqualizerWarning != "" ? "✓ Saved."
                 : "✓ Saved. It should take effect at once."
         );
     }

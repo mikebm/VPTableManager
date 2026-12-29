@@ -218,11 +218,13 @@ public class DofSetupTests
                     ),
             "DOF setup: nudge and plunger are written as VPX reads them"
         );
-        var shared = VpxSensors.Sound("Amp", 5, "Amp");
+        var sound = VpxSensors.Sound("Amp", 5, null, 1, "Amp", 0);
         yield return (
-            shared.Contains(("Player", "SoundDeviceHaptic", "Amp"))
-                && shared.Contains(("Player", "Sound3DHaptic", "5")),
-            "DOF setup: haptics on the playfield's device use its output mode"
+            sound.Contains(("Player", "SoundDevice", "Amp"))
+                && sound.Contains(("Player", "SoundDeviceBG", ""))
+                && sound.Contains(("Player", "Sound3DBackglass", "1"))
+                && sound.Contains(("Player", "Sound3DHaptic", "0")),
+            "DOF setup: each sound output gets its device and output mode"
         );
 
         var apo = Path.Combine(Path.GetTempPath(), "vptm-apo-" + Guid.NewGuid().ToString("N"));

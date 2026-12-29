@@ -45,6 +45,37 @@ public static partial class ExciterBoost
     }
 
     /// <summary>
+    /// Whether APO is installed on this output. It notes each output its Device Selector is ticked for, by the GUID
+    /// that ends Windows' device id.
+    /// </summary>
+    public static bool IsInstalledOn(string deviceId)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        var guid = deviceId[(deviceId.LastIndexOf('.') + 1)..];
+        using var key = Registry.LocalMachine.OpenSubKey(
+            @"SOFTWARE\EqualizerAPO\Child APOs\" + guid
+        );
+        return key != null;
+    }
+
+    /// <summary>APO's tool for picking the outputs it's installed on, or null. Older versions call it Configurator.</summary>
+    public static string? DeviceSelector()
+    {
+        if (ConfigFolder() is not { } config || Path.GetDirectoryName(config) is not { } folder)
+        {
+            return null;
+        }
+
+        return new[] { "DeviceSelector.exe", "Configurator.exe" }
+            .Select(name => Path.Combine(folder, name))
+            .FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>
     /// APO looks for every word of the pattern in the device's connection and device names, which Windows shows as
     /// "Connection (Device)".
     /// </summary>
