@@ -32,7 +32,7 @@ public class FolderRuleTests
                 ) == null,
             "Folder rules: a 10.9 VPX, or an unknown version, is accepted"
         );
-        File.WriteAllText(Path.Combine(vpx, "vrtm-version.txt"), "v10.8.1-5436-af26b2d93");
+        File.WriteAllText(Path.Combine(vpx, "vptm-version.txt"), "v10.8.1-5436-af26b2d93");
         yield return (
             VpxSetup.OldVersion(vpx, _ => "10.8.0.1.abc") == null,
             "Folder rules: a VPX the app installed can be updated, whatever its version"

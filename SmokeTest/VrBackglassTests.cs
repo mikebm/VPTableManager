@@ -846,8 +846,8 @@ public class VrBackglassTests
         results.Add(
             (
                 VrBackglass.Find(sameName) == null
-                    && block.Contains("vrtmName = \"vr_backglass\" Or (Len(vrtmName) = 15")
-                    && !block.Contains("Left(vrtmItem.Name"),
+                    && block.Contains("vptmName = \"vr_backglass\" Or (Len(vptmName) = 15")
+                    && !block.Contains("Left(vptmItem.Name"),
                 "VR backglass: only VPX's own vr_backglass / vr_backglass### is moved; a table with an item of that name is left alone"
             )
         );
@@ -857,10 +857,10 @@ public class VrBackglassTests
         var again = VrBackglass.WithScript(withBlock, p);
         results.Add(
             (
-                withBlock.Contains("vrtmItem.X = 500\r\n")
-                    && withBlock.Contains("vrtmItem.Y = -185\r\n")
-                    && withBlock.Contains("vrtmItem.Height = 1300\r\n")
-                    && withBlock.Contains("vrtmItem.RotX = -90\r\n")
+                withBlock.Contains("vptmItem.X = 500\r\n")
+                    && withBlock.Contains("vptmItem.Y = -185\r\n")
+                    && withBlock.Contains("vptmItem.Height = 1300\r\n")
+                    && withBlock.Contains("vptmItem.RotX = -90\r\n")
                     && again == withBlock
                     && VrBackglass.WithScript(withBlock, null) == "Option Explicit\r\n",
                 "VR backglass: the script block moves vr_backglass*, isn't added twice, and comes out again"
@@ -873,12 +873,12 @@ public class VrBackglassTests
         var bare = VrBackglass.WithScript(tableCode, p);
         results.Add(
             (
-                called.StartsWith("Option Explicit\r\nVrtmPlaceVrBackglass ")
-                    && called.IndexOf("Sub VrtmPlaceVrBackglass", StringComparison.Ordinal)
+                called.StartsWith("Option Explicit\r\nVptmPlaceVrBackglass ")
+                    && called.IndexOf("Sub VptmPlaceVrBackglass", StringComparison.Ordinal)
                         > called.IndexOf("x = 1 / 0", StringComparison.Ordinal)
                     && called.Contains("CreateTextFile(\"C:\\t\\r.txt\", True)")
                     && !called.Contains("IIf(")
-                    && bare.StartsWith("VrtmPlaceVrBackglass ")
+                    && bare.StartsWith("VptmPlaceVrBackglass ")
                     && VrBackglass.WithScript(called, null) == "Option Explicit\r\n" + tableCode
                     && VrBackglass.WithScript(bare, null) == tableCode,
                 "VR backglass: the call goes at the top (after Option Explicit), reports to a file, and comes out cleanly"
@@ -1138,7 +1138,7 @@ public class VrBackglassTests
                     && Math.Abs(stood.X - 444) < 0.01
                     && Math.Abs(stood.Y - (-60)) < 0.01
                     && Math.Abs(stood.Height - 1223) < 0.01
-                    && VrBackglass.WithScript("", stood).Contains("vrtmItem.DepthBias = -10000\r\n")
+                    && VrBackglass.WithScript("", stood).Contains("vptmItem.DepthBias = -10000\r\n")
                     && !VrBackglass.WithScript("", p).Contains("DepthBias")
                     && VrBackglass.Find(unmoved) == null,
                 "VR backglass: a backglass made of flashers gets it where the script puts them, drawn last"
@@ -1151,7 +1151,7 @@ public class VrBackglassTests
         VrRoomSwitch.Prepare(blank, vr: false, enabled: true, backglass: p);
         results.Add(
             (
-                vrScript.Contains("VrtmPlaceVrBackglass")
+                vrScript.Contains("VptmPlaceVrBackglass")
                     && placeholder?.StartsWith("the script never ran the block") == true
                     && VrBackglass.TakeReport(blank) == null
                     && !File.Exists(VrRoomSwitch.ScriptPath(blank))

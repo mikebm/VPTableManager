@@ -27,7 +27,7 @@ public static class Http
     {
         var c = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
         c.DefaultRequestHeaders.UserAgent.ParseAdd(
-            $"VrTableManager/{Version} (+https://github.com)"
+            $"VPTableManager/{Version} (+https://github.com)"
         );
         return c;
     }

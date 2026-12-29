@@ -3,8 +3,8 @@
 -- First choice is the game's own intro room cabinet, with the table's artwork: its mesh and materials are loaded
 -- through the game's asset loader and put on new objects round the table. If that fails, a frame is built to the
 -- same measurements. Only new objects are made, in the running game; they go when the table does. Each step is
--- logged on lines starting "VRTM cabinet:". It also logs what the game draws the DMD and backglass with
--- ("VRTM display:"), to put them on the backbox later.
+-- logged on lines starting "VPTM cabinet:". It also logs what the game draws the DMD and backglass with
+-- ("VPTM display:"), to put them on the backbox later.
 
 local WAIT = 0.05 -- seconds on a table before the first look for its parts
 local AGAIN, GIVE_UP = 0.1, 10.0 -- between looks while they aren't there yet, and when to stop
@@ -53,13 +53,13 @@ local function log(text)
     uevr.params.functions.log_info((tostring(text)):gsub("%%", "%%%%"))
 end
 
--- Set by vrtm_inventory.lua when "Diagnostics" is ticked on Setup; it turns on the extra "dump" logging.
+-- Set by vptm_inventory.lua when "Diagnostics" is ticked on Setup; it turns on the extra "dump" logging.
 local function diagnostics()
-    return VRTM_diagnostics == true
+    return VPTM_diagnostics == true
 end
 
 local function say(text)
-    log("VRTM cabinet: " .. tostring(text))
+    log("VPTM cabinet: " .. tostring(text))
 end
 
 local function try(get)
@@ -691,7 +691,7 @@ local function ask_manager(table_id)
 end
 
 -- What the game keeps about a table's cabinet (the data the menu room fits a playfield into its cabinet with):
--- every property of an object and its value where that can be read, logged as "VRTM cabinet data:".
+-- every property of an object and its value where that can be read, logged as "VPTM cabinet data:".
 local function value_text(value)
     if type(value) ~= "userdata" and not (type(value) == "table" and value.x) then
         return tostring(value)
@@ -714,10 +714,10 @@ end
 
 local function dump_properties(object, label)
     if not object then
-        log("VRTM cabinet data: " .. label .. " is missing")
+        log("VPTM cabinet data: " .. label .. " is missing")
         return
     end
-    log("VRTM cabinet data: " .. label .. " = " .. full_name(object))
+    log("VPTM cabinet data: " .. label .. " = " .. full_name(object))
     local class, lines = try(function() return object:get_class() end), 0
     while class and lines < 120 do
         local of = try(function() return class:get_fname():to_string() end) or "?"
@@ -730,7 +730,7 @@ local function dump_properties(object, label)
             local field = property:get_fname():to_string()
             local kind = try(function() return property:get_class():get_fname():to_string() end) or "?"
             local value = try(function() return object[field] end)
-            log(string.format("VRTM cabinet data:   %s.%s : %s %s", of, field, kind,
+            log(string.format("VPTM cabinet data:   %s.%s : %s %s", of, field, kind,
                 value ~= nil and value_text(value) or ""))
             property = try(function() return property:get_next() end)
         end
@@ -745,7 +745,7 @@ local function dump_parts(actor)
         if try(function() return full_name(component:get_outer()) end) == owner then
             local mesh = try(function() return component.StaticMesh end)
             local origin, extent = mesh_bounds(mesh)
-            log(string.format("VRTM cabinet data: part %s at %s scale %s mesh %s half %s",
+            log(string.format("VPTM cabinet data: part %s at %s scale %s mesh %s half %s",
                 try(function() return component:get_fname():to_string() end) or "?",
                 value_text(try(function() return component.RelativeLocation end)),
                 value_text(try(function() return component.RelativeScale3D end)),
@@ -844,7 +844,7 @@ local function move_surface()
         surface:SetActorScale3D(scale)
     end)
     if not ok then
-        log("VRTM dmd: couldn't move it: " .. tostring(problem))
+        log("VPTM dmd: couldn't move it: " .. tostring(problem))
     end
 end
 
@@ -883,12 +883,12 @@ uevr.sdk.callbacks.on_xinput_get_state(function(retval, user_index, state)
         if pad.bRightTrigger then pad.bRightTrigger = 0 end
     end
     local function report()
-        log(string.format("VRTM dmd: %s, right %.1f, up %.1f, size %.2f", adjusting and "adjusting" or "kept",
+        log(string.format("VPTM dmd: %s, right %.1f, up %.1f, size %.2f", adjusting and "adjusting" or "kept",
             moved_right, moved_up, size))
     end
 
     -- The camera script has the buttons while you place yourself.
-    if rawget(_G, "VRTM_placing") then
+    if rawget(_G, "VPTM_placing") then
         if adjusting then
             adjusting = false
             report()
@@ -977,7 +977,7 @@ local function find_by_shape(map, parts)
 end
 
 -- The long parts of a table, with where they are: its own rails are among them, and tables name them
--- differently ("VRTM long part:").
+-- differently ("VPTM long part:").
 local function list_long_parts(map)
     local count = 0
     for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
@@ -986,7 +986,7 @@ local function list_long_parts(map)
             and try(function() return world_box(component) end)
         if box and box.ey > 30 then
             count = count + 1
-            log(string.format("VRTM long part: %s at %.0f, %.0f, %.0f half %.0f, %.0f, %.0f",
+            log(string.format("VPTM long part: %s at %.0f, %.0f, %.0f half %.0f, %.0f, %.0f",
                 name:match("%.PersistentLevel%.(.*)$") or name, box.x, box.y, box.z, box.ex, box.ey, box.ez))
         end
     end
@@ -1141,7 +1141,7 @@ local function hide_rails(map, body)
     end
 end
 
--- The side panels, to find ones in the same place, which flicker ("VRTM side panel:").
+-- The side panels, to find ones in the same place, which flicker ("VPTM side panel:").
 local function list_side_panels(map)
     for _, component in ipairs(objects_of("Class /Script/Engine.StaticMeshComponent")) do
         local name = full_name(component)
@@ -1150,7 +1150,7 @@ local function list_side_panels(map)
         local box = lower and not scenery(lower) and (lower:find("side", 1, true) or lower:find("sticker", 1, true))
             and try(function() return world_box(component) end)
         if box and box.ey > 40 then
-            log(string.format("VRTM side panel: %s from x %.2f to %.2f, top %.2f, shown %s, hidden %s, %s", part,
+            log(string.format("VPTM side panel: %s from x %.2f to %.2f, top %.2f, shown %s, hidden %s, %s", part,
                 box.x - box.ex, box.x + box.ex, box.z + box.ez, tostring(try(function() return component.bVisible end)),
                 tostring(try(function() return component:GetOwner().bHidden end)),
                 full_name(try(function() return component:GetMaterial(0) end))))
@@ -1239,8 +1239,8 @@ local function trim_front(map, limit, floor_z)
 end
 
 -- Looks at the finished cabinet for the ways a table has come out wrong, and logs one line for the table:
---   VRTM check: <id> <short name> | OK
---   VRTM check: <id> <short name> | <problem>; <problem>
+--   VPTM check: <id> <short name> | OK
+--   VPTM check: <id> <short name> | <problem>; <problem>
 local function check_cabinet(map)
     local problems = {}
     local function problem(...)
@@ -1318,8 +1318,8 @@ local function check_cabinet(map)
             problem("not fully checked: the cabinet's inner part " .. (inner and "is too big to measure by" or "wasn't found"))
         end
     end
-    log(string.format("VRTM check: %s %s | %s", tostring(rawget(_G, "VRTM_table_id")),
-        tostring(rawget(_G, "VRTM_table_name") or "?"), #problems == 0 and "OK" or table.concat(problems, "; ")))
+    log(string.format("VPTM check: %s %s | %s", tostring(rawget(_G, "VPTM_table_id")),
+        tostring(rawget(_G, "VPTM_table_name") or "?"), #problems == 0 and "OK" or table.concat(problems, "; ")))
 end
 
 local function build(map)
@@ -1335,7 +1335,7 @@ local function build(map)
         end
         playfield = { x = shell.x, y = shell.y, z = shell.z - shell.ez }
     end
-    VRTM_stand = { playfield.x, playfield.y + 129.0, playfield.z + 58.0 }
+    VPTM_stand = { playfield.x, playfield.y + 129.0, playfield.z + 58.0 }
     if diagnostics() then
         try(function() list_long_parts(map) end)
         try(function() list_side_panels(map) end)
@@ -1388,7 +1388,7 @@ local function build(map)
         frame(parts, playfield, head)
     end
 
-    local ok, manager = pcall(ask_manager, VRTM_table_id)
+    local ok, manager = pcall(ask_manager, VPTM_table_id)
     if not ok then
         say("asking the manager failed: " .. tostring(manager))
     end
@@ -1406,7 +1406,7 @@ local function build(map)
 end
 
 -- What the game draws the score display with, to put it in the backbox's window: the parts of its dot matrix
--- widget, and any picture or material each of them holds ("VRTM display:").
+-- widget, and any picture or material each of them holds ("VPTM display:").
 local function describe(object)
     local text = full_name(object)
     local resource = try(function() return object.Brush.ResourceObject end)
@@ -1431,12 +1431,12 @@ local function displays()
             local brush = try(function() return widget.ImageWidget.Brush end)
             local resource = brush and try(function() return brush.ResourceObject end)
             local size = brush and try(function() return brush.ImageSize end)
-            log("VRTM display: render target " .. name .. " draws " .. (resource and full_name(resource) or "nothing") ..
+            log("VPTM display: render target " .. name .. " draws " .. (resource and full_name(resource) or "nothing") ..
                 " size " .. (size and value_text(size) or "?"))
         end
         if seen < 6 and (target or name:find("^WBP_DotMatrix_C /Engine/Transient")) then
             seen = seen + 1
-            log("VRTM display: " .. name)
+            log("VPTM display: " .. name)
             local class, lines = try(function() return widget:get_class() end), 0
             while class and lines < 60 do
                 local of = try(function() return class:get_fname():to_string() end) or "?"
@@ -1455,14 +1455,14 @@ local function displays()
                     elseif value ~= nil then
                         shown = tostring(value)
                     end
-                    log("VRTM display:   " .. of .. "." .. field .. " : " .. kind .. " " .. shown)
+                    log("VPTM display:   " .. of .. "." .. field .. " : " .. kind .. " " .. shown)
                     property = try(function() return property:get_next() end)
                 end
                 class = try(function() return class:get_super_struct() end)
             end
         end
     end
-    log("VRTM display: " .. seen .. " score displays looked at")
+    log("VPTM display: " .. seen .. " score displays looked at")
 end
 
 -- The score display, in the backbox's window. With cabinet mode on, the game draws it into an image of its
@@ -1484,7 +1484,7 @@ function score_image()
                 local tall = try(function() return image:Blueprint_GetSizeY() end) or try(function() return image.SizeY end)
                     or axis("y", "Y") or 1
                 if diagnostics() then
-                    log(string.format("VRTM dmd: image %s %sx%s", full_name(image):gsub("%%", ""), wide, tall))
+                    log(string.format("VPTM dmd: image %s %sx%s", full_name(image):gsub("%%", ""), wide, tall))
                 end
                 local shape = wide / math.max(tall, 1)
                 if wide < 64 then
@@ -1501,12 +1501,12 @@ function score_image()
 end
 
 -- Diagnostics: every render target and every object whose class looks like a score display, with sizes and
--- properties, to find where the game keeps a sharper picture ("VRTM dmd survey:").
+-- properties, to find where the game keeps a sharper picture ("VPTM dmd survey:").
 local function dmd_survey()
     for _, target in ipairs(objects_of("Class /Script/Engine.CanvasRenderTarget2D")) do
         local name = full_name(target)
         if name:find("Transient", 1, true) then
-            log(string.format("VRTM dmd survey: render target %s %sx%s format %s", name,
+            log(string.format("VPTM dmd survey: render target %s %sx%s format %s", name,
                 tostring(try(function() return target.SizeX end)), tostring(try(function() return target.SizeY end)),
                 tostring(try(function() return target.RenderTargetFormat end))))
         end
@@ -1514,7 +1514,7 @@ local function dmd_survey()
     for _, texture in ipairs(objects_of("Class /Script/Engine.Texture2D")) do
         local name = full_name(texture)
         if name:find("Transient", 1, true) or name:lower():find("dot", 1, true) or name:lower():find("dmd", 1, true) then
-            log(string.format("VRTM dmd survey: texture %s %sx%s filter %s mips %s", name,
+            log(string.format("VPTM dmd survey: texture %s %sx%s filter %s mips %s", name,
                 tostring(try(function() return texture:Blueprint_GetSizeX() end)),
                 tostring(try(function() return texture:Blueprint_GetSizeY() end)),
                 tostring(try(function() return texture.Filter end)),
@@ -1543,12 +1543,12 @@ local function score_display(at)
     local image, shape = score_image()
     full_image = image and full_name(image):find("CanvasRenderTarget", 1, true) and shape or nil
     if full_image and diagnostics() then
-        log(string.format("VRTM dmd: the render target is %s x %s pixels", tostring(try(function() return image.SizeX end)),
+        log(string.format("VPTM dmd: the render target is %s x %s pixels", tostring(try(function() return image.SizeX end)),
             tostring(try(function() return image.SizeY end))))
     end
     local surface_mesh = load("StaticMesh", "/Engine/BasicShapes/Plane")
     if not (image and surface_mesh) then
-        log("VRTM dmd: nothing to show it with")
+        log("VPTM dmd: nothing to show it with")
         return
     end
     local plain = load("Material", "/Engine/EngineMaterials/Widget3DPassThrough_Translucent")
@@ -1570,14 +1570,14 @@ local function score_display(at)
     local actor = statics:BeginDeferredActorSpawnFromClass(world, find("Class /Script/Engine.StaticMeshActor"),
         transform, 1, nil)
     if not actor then
-        log("VRTM dmd: couldn't make the surface")
+        log("VPTM dmd: couldn't make the surface")
         return
     end
     local component = actor.StaticMeshComponent
     component:SetMobility(2)
-    log("VRTM dmd: shaping")
+    log("VPTM dmd: shaping")
     component:SetStaticMesh(surface_mesh)
-    log("VRTM dmd: painting")
+    log("VPTM dmd: painting")
     local material = component:CreateDynamicMaterialInstance(0, plain, "None")
     material:SetTextureParameterValue("SlateUI", image)
     local white = StructObject.new(find("ScriptStruct /Script/CoreUObject.LinearColor"))
@@ -1587,12 +1587,12 @@ local function score_display(at)
     try(function() component:SetCollisionEnabled(0) end)
     statics:FinishSpawningActor(actor, transform)
     surface = actor
-    log("VRTM dmd: placed")
+    log("VPTM dmd: placed")
 end
 
 uevr.sdk.callbacks.on_pre_engine_tick(function()
-    -- Both are set by vrtm_table.lua.
-    local map = rawget(_G, "VRTM_table_id") and rawget(_G, "VRTM_level")
+    -- Both are set by vptm_table.lua.
+    local map = rawget(_G, "VPTM_table_id") and rawget(_G, "VPTM_level")
     -- The table script can lose the table for a moment (a menu opening, a read that fails): that isn't leaving it.
     if map then
         lost_at = nil
@@ -1606,7 +1606,7 @@ uevr.sdk.callbacks.on_pre_engine_tick(function()
         level, since, done, asking = map, os.clock(), false, nil
         next_look = since + WAIT
         shown_parts, window, dmd_since = nil, nil, nil
-        VRTM_stand, adjusting, surface = nil, false, nil
+        VPTM_stand, adjusting, surface = nil, false, nil
         placed_cabinet, rail_top, check_at, checked, no_cabinet = nil, nil, nil, false, false
         return
     end
@@ -1633,7 +1633,7 @@ uevr.sdk.callbacks.on_pre_engine_tick(function()
             window, dmd_since = nil, nil
             local ok, problem = pcall(score_display, head)
             if not ok then
-                log("VRTM dmd: failed: " .. tostring(problem))
+                log("VPTM dmd: failed: " .. tostring(problem))
             end
         end
     end
@@ -1667,7 +1667,7 @@ uevr.sdk.callbacks.on_pre_engine_tick(function()
     if diagnostics() then
         ok, problem = pcall(displays)
         if not ok then
-            log("VRTM display: failed: " .. tostring(problem))
+            log("VPTM display: failed: " .. tostring(problem))
         end
     end
 end)

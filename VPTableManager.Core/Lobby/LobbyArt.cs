@@ -176,7 +176,7 @@ public static class LobbyArt
         }
         // Loose .vpx files in the tables root share the folder with other tables: skip those too.
         if (
-            !File.Exists(Path.Combine(folder, "vrtm.json"))
+            !File.Exists(Services.TableInstaller.ManifestIn(folder))
             && Directory.EnumerateFiles(folder, "*.vpx").Skip(1).Any()
         )
         {

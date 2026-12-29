@@ -129,7 +129,7 @@ public sealed class VideoFrames : LobbyVideo.IFrameSink
                 path,
                 copy = Path.Combine(
                     Path.GetTempPath(),
-                    "vrtm-" + Guid.NewGuid().ToString("N")[..8] + ".mp4"
+                    "vptm-" + Guid.NewGuid().ToString("N")[..8] + ".mp4"
                 )
             );
         }

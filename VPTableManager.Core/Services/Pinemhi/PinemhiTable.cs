@@ -16,7 +16,7 @@ namespace VPTableManager.Services;
 /// </summary>
 public static class PinemhiTable
 {
-    public const string PanelName = "VrtmPinemhiPanel";
+    public const string PanelName = "VptmPinemhiPanel";
     public const string BackupSuffix = ".pinemhi.bak";
     const string NoteSuffix = ".pinemhi.json";
     const string DmdSource = "ctrl://PinMAME/display?id=0";
@@ -407,7 +407,18 @@ public static class PinemhiTable
         return "";
     }
 
-    static bool IsOurs(byte[] d) => IsFlasher(d) && Name(d) == PanelName;
+    static bool IsOurs(byte[] d) =>
+        IsFlasher(d) && (Name(d) == PanelName || Name(d) == LegacyNames.Old(PanelName));
+
+    /// <summary>The name of the panel's flasher in this table: one added before the rename keeps the old one.</summary>
+    public static string PanelNameIn(string vpx)
+    {
+        using var root = RootStorage.OpenRead(vpx);
+        return Items(root.OpenStorage("GameStg"))
+            .Where(x => IsOurs(x.Data))
+            .Select(x => Name(x.Data))
+            .FirstOrDefault(PanelName);
+    }
 
     /// <summary>The flasher with PinMAME's display as its source, or null when it isn't a DMD that needs it.</summary>
     static byte[]? WithSource(byte[] d)

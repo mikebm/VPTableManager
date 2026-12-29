@@ -129,7 +129,7 @@ public sealed partial class LibraryViewModel
     [ObservableProperty]
     public partial int UnlinkedCount { get; set; }
 
-    /// <summary>The unlinked tables AUTO-LINK can try (VPX with a vrtm.json of their own): shows its button.</summary>
+    /// <summary>The unlinked tables AUTO-LINK can try (VPX with a vptm.json of their own): shows its button.</summary>
     [ObservableProperty]
     public partial int AutoLinkableCount { get; set; }
 
@@ -173,7 +173,7 @@ public sealed partial class LibraryViewModel
             await CheckDoneAsync(); // tables just copied in are listed by it
             await _gameLinking;
             // Tables with a job running (update, add-on, ROM, Fix table match) are left alone: the job saves
-            // vrtm.json from what it read at its start, and would undo the link, or this would undo its work.
+            // vptm.json from what it read at its start, and would undo the link, or this would undo its work.
             var tables = _allInstalled
                 .Select(i => i.Table)
                 .Where(t => !App.Status.IsBusy(t.TablePath))
@@ -238,7 +238,7 @@ public sealed partial class LibraryViewModel
             // replaced the tables with copies read before they were saved, which would still show as unlinked.
             if (changed.Count > 0)
             {
-                RefreshTable([.. changed]); // re-reads vrtm.json and pictures
+                RefreshTable([.. changed]); // re-reads vptm.json and pictures
             }
             ApplyTableUpdates();
             AutoLinkProgress = "";

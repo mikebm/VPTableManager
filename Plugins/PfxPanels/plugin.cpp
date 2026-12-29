@@ -51,10 +51,10 @@ void FollowDmd(const std::string& lines) {
         auto end = lines.find('\n', from);
         end = end == std::string::npos ? lines.size() : end;
         const auto line = lines.substr(from, end - from);
-        if (line.find("VRTM dmd: placed") != std::string::npos ||
-            line.find("own DMD is used") != std::string::npos || line.find("VRTM cabinet: placed") != std::string::npos) {
+        if (line.find("VPTM dmd: placed") != std::string::npos ||
+            line.find("own DMD is used") != std::string::npos || line.find("VPTM cabinet: placed") != std::string::npos) {
             g_dmdInBackbox = true;
-        } else if (line.find("VRTM table: none") != std::string::npos) {
+        } else if (line.find("VPTM table: none") != std::string::npos) {
             g_dmdInBackbox = false;
         }
         from = end + 1;
@@ -79,7 +79,7 @@ std::string Narrow(const std::wstring& text) {
 }
 
 void Log(const std::string& text) {
-    g_param->functions->log_info("VRTM panels: %s", text.c_str());
+    g_param->functions->log_info("VPTM panels: %s", text.c_str());
 }
 
 Image Block(int width, int height, uint32_t colour) {

@@ -9,7 +9,7 @@ namespace PinballLobby;
 /// <summary>
 /// Tables' VR cabinets as read by <see cref="RealCabinetLoader"/>, kept on disk so the lobby (which restarts
 /// after every game) doesn't re-read and re-compress them: merged surfaces, materials, DXT-compressed
-/// mipmapped pictures and the placement, one file per table under %APPDATA%\VrTableManager\vr-lobby\cabinets.
+/// mipmapped pictures and the placement, one file per table under %APPDATA%\VPTableManager\pinball-lobby\cabinets.
 /// A file holds the table's size and date; an updated table (or a newer <see cref="Version"/>) is read again
 /// and overwrites it. Tables without a cabinet are remembered too. Reading and writing never throw.
 /// The same layout, without the table stamp, is the lobby's bundled default cabinet (<see cref="TryLoadDump"/>).

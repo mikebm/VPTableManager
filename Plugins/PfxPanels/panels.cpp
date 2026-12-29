@@ -233,7 +233,7 @@ namespace panels {
 
 Scene SceneFromLog(const std::string& text, Scene before) {
     // In the order written. A pause menu on a table is handled like the menus: the controllers point at it.
-    const std::string table = "VRTM table: ", pause = "VRTM pause: ";
+    const std::string table = "VPTM table: ", pause = "VPTM pause: ";
     for (std::size_t line = 0; line < text.size();) {
         auto end = text.find('\n', line);
         if (end == std::string::npos) {

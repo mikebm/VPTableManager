@@ -50,7 +50,7 @@
           <StackPanel Spacing="10">
             <TextBlock Classes="h2" Text="TerryRed's setup" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="Set up TerryRed's recommendations in one step. VRTM looks for the extracted Essentials package in Downloads first; if it isn't there, choose its folder. It installs desktop BAM settings in BAM, VR settings in BAM-OpenVR, PinEvent V2 defaults in Future Pinball\Scripts, and applies the matching Future Pinball settings before each launch. Screen resolution and controls remain specific to your setup." />
+                       Text="Set up TerryRed's recommendations in one step. VPTM looks for the extracted Essentials package in Downloads first; if it isn't there, choose its folder. It installs desktop BAM settings in BAM, VR settings in BAM-OpenVR, PinEvent V2 defaults in Future Pinball\Scripts, and applies the matching Future Pinball settings before each launch. Screen resolution and controls remain specific to your setup." />
             <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding FpSettingsStatus}" />
             <TextBlock Classes="body" Foreground="{StaticResource Text}" TextWrapping="Wrap"
                        Text="{Binding FpBamProfilesStatus}" />

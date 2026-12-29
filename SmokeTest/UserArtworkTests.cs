@@ -13,7 +13,7 @@ public class UserArtworkTests
         var results = new List<(bool, string)>();
         var folder = Path.Combine(root, "artwork table");
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "vrtm.json"), "{}");
+        File.WriteAllText(Path.Combine(folder, "vptm.json"), "{}");
         var vpx = Path.Combine(folder, "t.vpx");
         File.WriteAllBytes(vpx, [1]);
         var t = new InstalledTable(
@@ -46,7 +46,7 @@ public class UserArtworkTests
             )
         );
 
-        // A folder you made yourself (no vrtm.json): pictures are kept in the app's data folder, but one put beside
+        // A folder you made yourself (no vptm.json): pictures are kept in the app's data folder, but one put beside
         // the table by hand is used too.
         var handFolder = Path.Combine(root, "hand made table");
         var beside = Path.Combine(handFolder, "artwork", "backglass.png");

@@ -58,8 +58,8 @@ public class TableRescanTests
             "Rescan: nothing once the table is removed"
         );
 
-        var was = Environment.GetEnvironmentVariable("VRTM_DATA_DIR");
-        Environment.SetEnvironmentVariable("VRTM_DATA_DIR", Path.Combine(root, "data"));
+        var was = Environment.GetEnvironmentVariable("VPTM_DATA_DIR");
+        Environment.SetEnvironmentVariable("VPTM_DATA_DIR", Path.Combine(root, "data"));
         long readBack;
         try
         {
@@ -68,7 +68,7 @@ public class TableRescanTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("VRTM_DATA_DIR", was);
+            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", was);
         }
         yield return (
             readBack == 1234,

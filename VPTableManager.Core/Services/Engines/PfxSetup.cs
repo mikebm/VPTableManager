@@ -251,7 +251,7 @@ public static partial class PfxSetup
         var target = ProfileDirFor(g);
         var tmp = Path.Combine(
             Path.GetTempPath(),
-            "vrtm-uevr-" + Guid.NewGuid().ToString("N")[..8]
+            "vptm-uevr-" + Guid.NewGuid().ToString("N")[..8]
         );
         try
         {

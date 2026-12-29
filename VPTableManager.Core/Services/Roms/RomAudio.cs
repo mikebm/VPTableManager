@@ -9,7 +9,7 @@ namespace VPTableManager.Services;
 /// A table's own sound for the VR lobby, recorded from its ROM: ROM tables have no music files, their
 /// sound comes from the emulated machine. This runs the ROM in PinMAME (VPX's own pinmame64.dll),
 /// drops coins, presses Start and keeps the game-start music as a WAV in
-/// %APPDATA%\VrTableManager\vr-lobby\attract-audio. It runs in real time (about 25 s plus the clip's length) and
+/// %APPDATA%\VPTableManager\pinball-lobby\attract-audio. It runs in real time (about 25 s plus the clip's length) and
 /// works on a scratch copy of the ROM with empty nvram, so the table's own scores, credits and settings are never
 /// touched. Coin and Start go in as the keys VPinMAME uses ("5" and "1"), so it works for any machine type.
 /// PinMAME is one instance per process, so recordings run in parallel only as separate processes
@@ -448,7 +448,7 @@ public static partial class RomAudio
 
         var scratch = Path.Combine(
             Path.GetTempPath(),
-            "vrtm-romaudio-" + Guid.NewGuid().ToString("N")[..8]
+            "vptm-romaudio-" + Guid.NewGuid().ToString("N")[..8]
         );
         try
         {

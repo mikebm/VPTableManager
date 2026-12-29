@@ -2,13 +2,13 @@
 -- Installed by the app before each VR launch when "list what's loaded" is ticked on Setup.
 --
 -- Nothing happens until you hold Back on a gamepad and press:
---   Start               write an inventory to UEVR's log ("VRTM inventory: ..." lines)
+--   Start               write an inventory to UEVR's log ("VPTM inventory: ..." lines)
 --   right stick click   show the next hidden part (the one before is hidden again)
 --   left stick click    show every hidden part, or hide them all again
 -- Showing a part only changes whether it is drawn, and is undone the same way.
 
 -- Tells the other scripts to write their extra diagnostic lines to the log.
-VRTM_diagnostics = true
+VPTM_diagnostics = true
 
 local PER_TICK = 3000 -- objects looked at each frame, so the game doesn't stall
 local LINES_PER_TICK = 100
@@ -38,9 +38,9 @@ local queue, written = {}, 0
 local function emit(text)
     if written < MOST_LINES then
         written = written + 1
-        queue[#queue + 1] = "VRTM inventory: " .. text
+        queue[#queue + 1] = "VPTM inventory: " .. text
         if written == MOST_LINES then
-            queue[#queue + 1] = "VRTM inventory: line limit reached, the rest is left out"
+            queue[#queue + 1] = "VPTM inventory: line limit reached, the rest is left out"
         end
     end
 end
@@ -100,8 +100,8 @@ local function start_scan(write)
     hidden, hidden_world, shown, next_hidden = {}, scan.world, {}, 0
     queue, written = {}, 0
     if write then
-        emit("start, level=" .. scan.world .. " table=" .. tostring(rawget(_G, "VRTM_table_id")) .. " "
-            .. tostring(rawget(_G, "VRTM_table_name")) .. " objects=" .. scan.count)
+        emit("start, level=" .. scan.world .. " table=" .. tostring(rawget(_G, "VPTM_table_id")) .. " "
+            .. tostring(rawget(_G, "VPTM_table_name")) .. " objects=" .. scan.count)
         local camera = try(function()
             return uevr.api:get_player_controller(0).PlayerCameraManager:GetCameraLocation()
         end)
@@ -241,7 +241,7 @@ local function finish_scan()
         emit(string.format("done, %d mesh components (%d hidden), %d cabinet or playroom objects",
             scan.components, #hidden, scan.cabinet_objects))
     else
-        log("VRTM reveal: " .. #hidden .. " hidden parts found")
+        log("VPTM reveal: " .. #hidden .. " hidden parts found")
     end
     scan = nil
 end
@@ -297,7 +297,7 @@ local function set_shown(position, on)
         end
     end)
     if not ok then
-        log("VRTM reveal: couldn't change " .. entry.name .. ": " .. tostring(problem))
+        log("VPTM reveal: couldn't change " .. entry.name .. ": " .. tostring(problem))
         return false
     end
     shown[position] = on or nil
@@ -319,7 +319,7 @@ local function reveal(what)
         return
     end
     if #hidden == 0 then
-        log("VRTM reveal: nothing is hidden here")
+        log("VPTM reveal: nothing is hidden here")
         return
     end
 
@@ -327,11 +327,11 @@ local function reveal(what)
         hide_all()
         next_hidden = next_hidden % #hidden + 1
         local ok = set_shown(next_hidden, true)
-        log(string.format("VRTM reveal: %d/%d %s %s", next_hidden, #hidden, ok and "showing" or "gone:", hidden[next_hidden].name))
+        log(string.format("VPTM reveal: %d/%d %s %s", next_hidden, #hidden, ok and "showing" or "gone:", hidden[next_hidden].name))
     elseif next(shown) then
         hide_all()
         next_hidden = 0
-        log("VRTM reveal: all hidden again")
+        log("VPTM reveal: all hidden again")
     else
         local done = 0
         for position = 1, #hidden do
@@ -339,7 +339,7 @@ local function reveal(what)
                 done = done + 1
             end
         end
-        log("VRTM reveal: showing all " .. done .. " hidden parts")
+        log("VPTM reveal: showing all " .. done .. " hidden parts")
     end
 end
 
@@ -377,7 +377,7 @@ local AUTO_WAIT, AUTO_MOST = 10.0, 4
 local listed, maps, map, map_since = {}, 0, nil, 0
 
 local function list_by_itself()
-    local level = rawget(_G, "VRTM_level")
+    local level = rawget(_G, "VPTM_level")
     if not level or level:find("Startup") or level:find("Transition") or listed[level] or maps >= AUTO_MOST then
         return
     end
@@ -385,7 +385,7 @@ local function list_by_itself()
         map, map_since = level, os.clock()
     elseif os.clock() - map_since >= AUTO_WAIT and not scan and not request then
         request, listed[level], maps = "inventory", true, maps + 1
-        log("VRTM inventory: listing " .. level .. " by itself")
+        log("VPTM inventory: listing " .. level .. " by itself")
     end
 end
 
@@ -394,7 +394,7 @@ uevr.sdk.callbacks.on_pre_engine_tick(function()
     local ok, problem = pcall(tick)
     if not ok then
         scan, request, after_scan = nil, nil, nil
-        log("VRTM inventory: stopped: " .. tostring(problem))
+        log("VPTM inventory: stopped: " .. tostring(problem))
     end
 end)
 
@@ -424,4 +424,4 @@ uevr.sdk.callbacks.on_xinput_get_state(function(retval, user_index, state)
     end
 end)
 
-log("VRTM inventory: ready, hold Back and press Start")
+log("VPTM inventory: ready, hold Back and press Start")

@@ -44,7 +44,7 @@ public static class VpxSetup
 {
     const string ReleasesApi =
         "https://api.github.com/repos/vpinball/vpinball/releases?per_page=30";
-    const string VersionFile = "vrtm-version.txt";
+    const string VersionFile = "vptm-version.txt";
 
     /// <summary>
     /// The version ("10.9.0-7328-01908a0fb") in a BGFX build's asset name for this OS, or null for any other file
@@ -530,7 +530,7 @@ public static class VpxSetup
             return null;
         }
 
-        var f = Path.Combine(s.VpxDir, VersionFile);
+        var f = LegacyNames.In(s.VpxDir, VersionFile);
         var recorded = File.Exists(f) ? File.ReadAllText(f).Trim() : null;
         var productVersion = FileVersionInfo.GetVersionInfo(exe).ProductVersion;
         return TagFromInstalledMetadata(recorded, productVersion);
@@ -657,7 +657,7 @@ public static class VpxSetup
         try
         {
             // Written by this app's install.
-            if (File.Exists(Path.Combine(dir, VersionFile)))
+            if (File.Exists(LegacyNames.In(dir, VersionFile)))
             {
                 return null;
             }
@@ -736,16 +736,40 @@ public static class VpxSetup
     }
 
     /// <summary>The manager's VR overrides on top of the player's own VPinballX.ini (<see cref="VpxIniLayers"/>).</summary>
-    public static string VrIniPath(AppSettings s) =>
-        Path.Combine(s.VpxDir, "VrTableManager-VR.ini");
+    public static string VrIniPath(AppSettings s) => AdoptIni(s.VpxDir, "VPTableManager-VR.ini");
 
     /// <summary>The manager's desktop overrides on top of the player's own VPinballX.ini (<see cref="VpxIniLayers"/>).</summary>
     public static string DesktopIniPath(AppSettings s) =>
-        Path.Combine(s.VpxDir, "VrTableManager-Desktop.ini");
+        AdoptIni(s.VpxDir, "VPTableManager-Desktop.ini");
 
     /// <summary>The manager's cabinet overrides on top of the player's own VPinballX.ini (<see cref="VpxIniLayers"/>).</summary>
     public static string CabinetIniPath(AppSettings s) =>
-        Path.Combine(s.VpxDir, "VrTableManager-Cabinet.ini");
+        AdoptIni(s.VpxDir, "VPTableManager-Cabinet.ini");
+
+    /// <summary>
+    /// The path of one of the settings files above, taking over the one from before the rename: the file, and the
+    /// section in it that's named after the app. The merged file made from it for each launch is just deleted.
+    /// </summary>
+    static string AdoptIni(string dir, string name)
+    {
+        var path = Path.Combine(dir, name);
+        var old = Path.Combine(dir, LegacyNames.Old(name));
+        if (File.Exists(path) || !File.Exists(old) || LegacyNames.Adopt(path, old) != path)
+        {
+            return File.Exists(path) ? path
+                : File.Exists(old) ? old
+                : path;
+        }
+
+        VpxIniLayers.RenameOldSection(path);
+        try
+        {
+            File.Delete(Path.ChangeExtension(old, ".play.ini"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+
+        return path;
+    }
 
     /// <summary>
     /// VPX reads [PlayerVR] AskToTurnOn (0 = Enabled, 1 = Autodetect, 2 = Disabled).

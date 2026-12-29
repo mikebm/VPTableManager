@@ -4,7 +4,7 @@ using VPTableManager.Services;
 namespace VPTableManager.Lobby;
 
 /// <summary>
-/// The VR lobby's own caches, together under %APPDATA%\VrTableManager\vr-lobby, so they're one folder to find or clear:
+/// The VR lobby's own caches, together under %APPDATA%\VPTableManager\pinball-lobby, so they're one folder to find or clear:
 /// <list type="bullet">
 /// <item><see cref="Cabinets"/>: each table's VR cabinet as read from its .vpx (PinballLobby's CabinetCache);</item>
 /// <item><see cref="Pictures"/>: pictures read out of table files and .directb2s files (the playfield, the table's own
@@ -17,7 +17,7 @@ namespace VPTableManager.Lobby;
 /// </summary>
 public static class LobbyFiles
 {
-    public static string Root => Path.Combine(AppSettings.DataDir, "vr-lobby");
+    public static string Root => LegacyNames.In(AppSettings.DataDir, "pinball-lobby");
 
     public static string Cabinets => Ready(Path.Combine(Root, "cabinets"));
     public static string Pictures => Ready(Path.Combine(Root, "pictures"));
@@ -58,13 +58,13 @@ public static class LobbyFiles
         VpxTextureCache.RemoveCache(table.TablePath);
     }
 
-    /// <summary>The lobby's own files in the shared img-cache (before vr-lobby): what each name starts with.</summary>
+    /// <summary>The lobby's own files in the shared img-cache (before pinball-lobby): what each name starts with.</summary>
     static readonly string[] PicturePrefixes = ["vpx-", "bgvpx-", "bpvpx-", "b2s-"];
 
     static readonly object Gate = new();
     static string? _migratedFor;
 
-    /// <summary>Asked for a folder: the caches from before vr-lobby are moved in first (once per data folder).</summary>
+    /// <summary>Asked for a folder: the caches from before pinball-lobby are moved in first (once per data folder).</summary>
     static string Ready(string dir)
     {
         Migrate();
@@ -72,7 +72,7 @@ public static class LobbyFiles
     }
 
     /// <summary>
-    /// Moves the caches from where they were before vr-lobby (cabinet-cache, attract-audio and the lobby's files in
+    /// Moves the caches from where they were before pinball-lobby (cabinet-cache, attract-audio and the lobby's files in
     /// img-cache), so nothing has to be read or recorded again. Safe to run any number of times and from the lobby and
     /// the manager at once: each thing is moved only if it isn't there yet, one at a time, and one that can't be (in
     /// use) is left for next time. Never throws.
@@ -92,7 +92,7 @@ public static class LobbyFiles
 
         try
         {
-            var root = Path.Combine(data, "vr-lobby");
+            var root = LegacyNames.In(data, "pinball-lobby");
             MoveFolder(Path.Combine(data, "cabinet-cache"), Path.Combine(root, "cabinets"), null);
             MoveFolder(
                 Path.Combine(data, "attract-audio"),

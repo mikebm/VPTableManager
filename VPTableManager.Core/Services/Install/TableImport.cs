@@ -45,7 +45,7 @@ public static class TableImport
     /// <summary>
     /// Ends the name of a folder a table is still being copied into. It isn't listed, and the next copy replaces it.
     /// </summary>
-    public const string PartialSuffix = ".vrtm-copying";
+    public const string PartialSuffix = ".vptm-copying";
 
     /// <summary>
     /// The folder holding the tables: the picked folder's Tables subfolder (the picked folder is the VPX
@@ -89,7 +89,8 @@ public static class TableImport
     }
 
     public static bool IsPartial(string folder) =>
-        folder.EndsWith(PartialSuffix, StringComparison.OrdinalIgnoreCase);
+        folder.EndsWith(PartialSuffix, StringComparison.OrdinalIgnoreCase)
+        || folder.EndsWith(LegacyNames.Old(PartialSuffix), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The .vpx files loose in <paramref name="dir"/>. A table folder must not have any: each table goes in a
@@ -217,12 +218,12 @@ public static class TableImport
                 );
 
         // A table an earlier import (or a download) put here: the same file, in this app's tables folder, with a
-        // vrtm.json that isn't marked as a folder you set up yourself. It may still lack what the install has.
+        // vptm.json that isn't marked as a folder you set up yourself. It may still lack what the install has.
         (string Folder, TableManifest Manifest)? Fillable(string folderName, string vpx)
         {
             var folder = Path.Combine(settings.TablesDir, folderName);
             var same = Path.Combine(folder, Path.GetFileName(vpx));
-            var manifest = Path.Combine(folder, "vrtm.json");
+            var manifest = TableInstaller.ManifestIn(folder);
             try
             {
                 return
@@ -595,7 +596,7 @@ public static class TableImport
         }
     }
 
-    /// <summary>Brings in what the table needs from the install's shared folders and writes its vrtm.json.</summary>
+    /// <summary>Brings in what the table needs from the install's shared folders and writes its vptm.json.</summary>
     static void FinishTable(
         string folder,
         string vpx,
@@ -638,7 +639,7 @@ public static class TableImport
 
         AltPacks.FixLayout(folder);
 
-        var manifestPath = Path.Combine(folder, "vrtm.json");
+        var manifestPath = TableInstaller.ManifestIn(folder);
         // Copied from another VR Table Manager: its manifest already says what the table is. This folder is one
         // the import made, though, even if the source was a folder of yours there: Remove may delete it whole.
         if (File.Exists(manifestPath))

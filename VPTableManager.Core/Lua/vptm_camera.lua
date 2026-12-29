@@ -1,5 +1,5 @@
 -- VR Table Manager: steady camera for Pinball FX / Pinball M.
--- Installed by the app before each VR launch; a changed copy is kept as vrtm_camera.lua.bak.
+-- Installed by the app before each VR launch; a changed copy is kept as vptm_camera.lua.bak.
 --
 -- The game flies its camera about (zooming onto a table, moving round the menu room), which in a
 -- headset moves the whole room and the menus with it, and each menu tab's camera tilts its own way.
@@ -36,7 +36,7 @@
 --   off     the game's own camera
 -- This runs before UEVR adds your head movement, so looking around always works.
 --
--- With the table script (vrtm_table.lua), each table keeps its own position: what
+-- With the table script (vptm_table.lua), each table keeps its own position: what
 -- you change while a table is loaded is that table's. The main menu's view is fixed: only recentering works there.
 
 local MODES = { "cuts", "locked", "off" }
@@ -95,9 +95,9 @@ for id, place in pairs(TABLE_PLACES) do
 end
 local current -- the table whose position is in use, or nil
 
--- vrtm_table.lua sets VRTM_table_id while a table is loaded.
+-- vptm_table.lua sets VPTM_table_id while a table is loaded.
 local function follow_table()
-    local id = rawget(_G, "VRTM_table_id")
+    local id = rawget(_G, "VPTM_table_id")
     if id == current then
         return
     end
@@ -111,7 +111,7 @@ local function follow_table()
 end
 
 local function log(text)
-    uevr.params.functions.log_info("VRTM camera: " .. text)
+    uevr.params.functions.log_info("VPTM camera: " .. text)
 end
 
 local function turned(a, b)
@@ -130,19 +130,19 @@ local function is_far(now_at, held)
     return math.sqrt(dx * dx + dy * dy + dz * dz) > FAR_MOVE or angle > FAR_TURN
 end
 
--- Where the game is, from vrtm_table.lua: a table id, or text for the menus. nil when it isn't installed or can't
+-- Where the game is, from vptm_table.lua: a table id, or text for the menus. nil when it isn't installed or can't
 -- tell. Each of the game's maps is a place of its own, so a view from one is never kept into the next.
 local function scene_now()
     -- A map that isn't the menu room is a table's, from the moment it opens: the game reports the table a little
     -- later, and until then its camera is flying in, which is no menu to follow.
-    local map = rawget(_G, "VRTM_level")
+    local map = rawget(_G, "VPTM_level")
     if map and not (map:find("PlayRoom") or map:find("Startup") or map:find("Transition")) then
         return "table " .. map
     end
-    if rawget(_G, "VRTM_in_menu") == true then
-        return "menus " .. tostring(rawget(_G, "VRTM_level") or "")
+    if rawget(_G, "VPTM_in_menu") == true then
+        return "menus " .. tostring(rawget(_G, "VPTM_level") or "")
     end
-    return rawget(_G, "VRTM_table_id")
+    return rawget(_G, "VPTM_table_id")
 end
 
 -- The startup and loading screens: their camera is nowhere to stay.
@@ -168,18 +168,18 @@ local function cut_to(game, now)
         end
     end
     local on_table = type(here) == "number" or (type(here) == "string" and here:find("^table ") ~= nil)
-    local loaded = rawget(_G, "VRTM_table_id") ~= nil
+    local loaded = rawget(_G, "VPTM_table_id") ~= nil
     loaded_at = loaded and (loaded_at or now) or nil
 
     -- The game flies its camera between chairs and corners in the menus, and about a table as it starts: with a
     -- spot for this map, none of that matters.
-    -- On a table whose playfield is found, everyone stands in the same place (vrtm_cabinet.lua measures it).
-    local stand = on_table and rawget(_G, "VRTM_stand")
+    -- On a table whose playfield is found, everyone stands in the same place (vptm_cabinet.lua measures it).
+    local stand = on_table and rawget(_G, "VPTM_stand")
     if stand then
         shown, changed, kept = { stand[1], stand[2], stand[3], 0, -90 }, false, true
         return
     end
-    local level = here and not passing(here) and rawget(_G, "VRTM_level")
+    local level = here and not passing(here) and rawget(_G, "VPTM_level")
     local spot = level and MENU_SPOTS[level]
     if spot then
         shown, changed, kept = { spot[1], spot[2], spot[3], 0, spot[4] }, false, true
@@ -211,7 +211,7 @@ end
 
 -- The menus of a map with a spot are seen from there, and nothing you press moves it.
 local function menu_spot()
-    local level = rawget(_G, "VRTM_in_menu") == true and rawget(_G, "VRTM_level")
+    local level = rawget(_G, "VPTM_in_menu") == true and rawget(_G, "VPTM_level")
     return level and MENU_SPOTS[level]
 end
 
@@ -306,7 +306,7 @@ local function press(button)
         uevr.params.vr.recenter_view()
         shown = nil -- and take the game's view as it is now
         -- And it becomes the map's spot.
-        local map = rawget(_G, "VRTM_level")
+        local map = rawget(_G, "VPTM_level")
         if map then
             MENU_SPOTS[map] = nil
         end
@@ -365,8 +365,8 @@ end
 
 local function set_placing(on, why)
     placing, letting_go = on, not on
-    placing_table, used_at = rawget(_G, "VRTM_table_id"), os.clock()
-    VRTM_placing = on -- vrtm_cabinet.lua leaves the buttons alone meanwhile
+    placing_table, used_at = rawget(_G, "VPTM_table_id"), os.clock()
+    VPTM_placing = on -- vptm_cabinet.lua leaves the buttons alone meanwhile
     log(on and "placing with the Quest controllers" or "done placing: " .. why)
     buzz(on and 1 or 2)
 end
@@ -395,7 +395,7 @@ local function quest_held(state)
         elseif not switched and now - thumb_since >= THUMB_HOLD then
             switched = true
             -- The menus' view is fixed: placing there would only take the buttons away.
-            if rawget(_G, "VRTM_in_menu") ~= true then
+            if rawget(_G, "VPTM_in_menu") ~= true then
                 set_placing(true)
             end
         end
@@ -403,7 +403,7 @@ local function quest_held(state)
         thumb_since, switched = nil, false
     end
     if placing then
-        if rawget(_G, "VRTM_table_id") ~= placing_table then
+        if rawget(_G, "VPTM_table_id") ~= placing_table then
             set_placing(false, "the table changed")
         elseif (pad.wButtons & ENDS) ~= 0 then
             set_placing(false, "button")

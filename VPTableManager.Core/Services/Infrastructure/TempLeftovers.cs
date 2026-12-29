@@ -3,12 +3,12 @@ using System.Text.RegularExpressions;
 namespace VPTableManager.Services;
 
 /// <summary>
-/// The app's work folders in Temp (vrtm-…) are deleted when the work is done, but that delete can't always
+/// The app's work folders in Temp (vptm-…) are deleted when the work is done, but that delete can't always
 /// happen: a table install's unpacked download stays when a file in it is still open, and the lobby's ROM
-/// recordings (vrtm-romaudio-…) stay while PinMAME still holds the ROM zips. They were never cleared after
+/// recordings (vptm-romaudio-…) stay while PinMAME still holds the ROM zips. They were never cleared after
 /// that, hundreds of MB at a time. So at start-up, those older than a day are deleted.
 /// <para>
-/// Not deleted: vrtm-ini-….ini, your table .ini kept there when it couldn't be put back after an update (the
+/// Not deleted: vptm-ini-….ini, your table .ini kept there when it couldn't be put back after an update (the
 /// only copy left), and anything else in Temp.
 /// </para>
 /// </summary>
@@ -24,8 +24,8 @@ public static partial class TempLeftovers
             files;
         try
         {
-            dirs = Directory.EnumerateDirectories(temp, "vrtm-*").ToList();
-            files = Directory.EnumerateFiles(temp, "vrtm-*").ToList();
+            dirs = Directory.EnumerateDirectories(temp, "v?tm-*").ToList();
+            files = Directory.EnumerateFiles(temp, "v?tm-*").ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -84,15 +84,16 @@ public static partial class TempLeftovers
         return newest;
     }
 
-    // vrtm-1a2b3c4d (an install), vrtm-romaudio-1a2b3c4d, vrtm-rom-…, vrtm-stern-…, vrtm-uevr-…, an add-on's
-    // vrtm-<tag>-…, vrtm-update-1.2.3, and the smoke tests' vrtm-smoke-1a2b3c.
+    // Both vptm- and the old vrtm-.
+    // vptm-1a2b3c4d (an install), vptm-romaudio-1a2b3c4d, vptm-rom-…, vptm-stern-…, vptm-uevr-…, an add-on's
+    // vptm-<tag>-…, vptm-update-1.2.3, and the smoke tests' vptm-smoke-1a2b3c.
     [GeneratedRegex(
-        @"^vrtm-(?:[a-z]+-)?[0-9a-f]{6,8}$|^vrtm-update-[\w.]+$",
+        @"^v[pr]tm-(?:[a-z]+-)?[0-9a-f]{6,8}$|^v[pr]tm-update-[\w.]+$",
         RegexOptions.IgnoreCase
     )]
     private static partial Regex WorkFolder();
 
-    // A playfield video's frames source (vrtm-1a2b3c4d.mp4); never vrtm-ini-….ini.
-    [GeneratedRegex(@"^vrtm-[0-9a-f]{8}\.mp4$", RegexOptions.IgnoreCase)]
+    // A playfield video's frames source (vptm-1a2b3c4d.mp4); never vptm-ini-….ini.
+    [GeneratedRegex(@"^v[pr]tm-[0-9a-f]{8}\.mp4$", RegexOptions.IgnoreCase)]
     private static partial Regex WorkFile();
 }

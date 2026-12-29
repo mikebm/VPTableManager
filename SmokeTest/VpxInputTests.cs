@@ -52,8 +52,8 @@ public class VpxInputTests
         var dir = Path.Combine(root, "vpx-input");
         var s = new AppSettings { VpxDir = Path.Combine(dir, "vpx") };
         Directory.CreateDirectory(s.VpxDir);
-        var oldPrefs = Environment.GetEnvironmentVariable("VRTM_VPX_PREFS");
-        Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", Path.Combine(dir, "no prefs")); // the base is the ini beside VPX
+        var oldPrefs = Environment.GetEnvironmentVariable("VPTM_VPX_PREFS");
+        Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", Path.Combine(dir, "no prefs")); // the base is the ini beside VPX
         try
         {
             var desktopIni = Path.Combine(s.VpxDir, "VPinballX.ini");
@@ -85,7 +85,7 @@ public class VpxInputTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", oldPrefs);
+            Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", oldPrefs);
         }
     }
 }

@@ -30,93 +30,16 @@ public static class LobbyRunner
     /// <summary>
     /// Where a release puts the exported lobby, under this app's folder: <c>PinballLobby\bin</c>, two folders down, which
     /// is how it runs on this app's .NET (the release lays that out like a .NET install in this app's folder, and an
-    /// exported Godot lobby takes the folder two above its own for the install). Releases before 0.12 had it in
-    /// <c>PinballLobby</c> with a .NET of its own; an install updated from one still has that copy (the updater only adds
-    /// and replaces files) until <see cref="RemoveOldExport"/> takes it away, and it's used only when there's no new one.
+    /// exported Godot lobby takes the folder two above its own for the install).
     /// </summary>
-    public static readonly string[] ExportedDirs =
-    [
-        Path.Combine("PinballLobby", "bin"),
-        "PinballLobby",
-    ];
-
-    /// <summary>What a release before 0.12 put in PinballLobby, all of it the old exported lobby.</summary>
-    static readonly string[] OldExportFiles =
-    [
-        "PinballLobby.exe",
-        "PinballLobby.console.exe",
-        "PinballLobby.pck",
-    ];
-
-    static readonly string[] OldExportDirs = ["data_PinballLobby_windows_x86_64", "dof"];
-
-    /// <summary>
-    /// On an install updated from a release before 0.12, removes the old exported lobby from PinballLobby (about 200 MB
-    /// with its own .NET), so it isn't run by mistake (a shortcut to it) and doesn't take the space. Only once the new
-    /// lobby is in PinballLobby\bin, and only those files and folders by name. Its exe goes first: while that lobby runs,
-    /// Windows won't delete it, and nothing else is touched until a later start. Never throws; returns what it removed.
-    /// </summary>
-    public static List<string> RemoveOldExport(string? appDir = null)
-    {
-        var removed = new List<string>();
-        try
-        {
-            var lobby = Path.Combine(appDir ?? AppContext.BaseDirectory, "PinballLobby");
-            var newExe = Path.Combine(lobby, "bin", ExportedExe);
-            if (
-                !File.Exists(newExe)
-                || !File.Exists(Path.ChangeExtension(newExe, ".pck"))
-                || !File.Exists(Path.Combine(lobby, OldExportFiles[0]))
-            )
-            {
-                return removed;
-            }
-
-            foreach (var name in OldExportFiles)
-            {
-                var f = Path.Combine(lobby, name);
-                if (File.Exists(f))
-                {
-                    File.Delete(f); // the exe first: in use (that lobby running), this stops here
-                    removed.Add(f);
-                }
-            }
-            foreach (var name in OldExportDirs)
-            {
-                var d = Path.Combine(lobby, name);
-                if (Directory.Exists(d))
-                {
-                    // A link (none of ours were) goes alone, without what it points to.
-                    Directory.Delete(
-                        d,
-                        recursive: !new DirectoryInfo(d).Attributes.HasFlag(
-                            FileAttributes.ReparsePoint
-                        )
-                    );
-                    removed.Add(d);
-                }
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // In use or read-only (Program Files without admin rights): the next start tries again.
-        }
-        return removed;
-    }
+    public static readonly string ExportedDir = Path.Combine("PinballLobby", "bin");
 
     /// <summary>The exported lobby a release ships next to this app, if there is one.</summary>
     public static string? FindExported(string? appDir = null)
     {
-        foreach (var sub in ExportedDirs)
-        {
-            var dir = Path.Combine(appDir ?? AppContext.BaseDirectory, sub);
-            var exe = Path.Combine(dir, ExportedExe);
-            if (File.Exists(exe) && File.Exists(Path.Combine(dir, "PinballLobby.pck")))
-            {
-                return exe;
-            }
-        }
-        return null;
+        var dir = Path.Combine(appDir ?? AppContext.BaseDirectory, ExportedDir);
+        var exe = Path.Combine(dir, ExportedExe);
+        return File.Exists(exe) && File.Exists(Path.Combine(dir, "PinballLobby.pck")) ? exe : null;
     }
 
     /// <summary>True when there is a lobby to run, exported or as a project.</summary>
@@ -398,7 +321,7 @@ public static class LobbyRunner
         lobby.ProjectDir == null && Process.GetProcessesByName(lobby.ProcessName).Length > 0;
 
     /// <summary>
-    /// The .NET the lobby runs on. An exported lobby (a release) finds its own (see <see cref="ExportedDirs"/>); run as
+    /// The .NET the lobby runs on. An exported lobby (a release) finds its own (see <see cref="ExportedDir"/>); run as
     /// a project it uses this app's, else the installed one. Error says why there's neither. Runs mklink and copies
     /// hostfxr.dll, so not for the UI thread.
     /// </summary>

@@ -34,7 +34,7 @@ static class Program
         bool first;
         try
         {
-            single = new Mutex(true, @"Local\VrTableManager.Manager", out first);
+            single = new Mutex(true, @"Local\VPTableManager.Manager", out first);
         }
         catch (Exception e)
             when (e is UnauthorizedAccessException or WaitHandleCannotBeOpenedException)

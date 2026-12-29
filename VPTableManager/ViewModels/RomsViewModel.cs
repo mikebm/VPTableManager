@@ -479,7 +479,7 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
         var rom = t.Manifest.RomNames.FirstOrDefault() ?? fallbackName;
         var tmp = Path.Combine(
             Path.GetTempPath(),
-            "vrtm-romcheck-" + Guid.NewGuid().ToString("N")[..8]
+            "vptm-romcheck-" + Guid.NewGuid().ToString("N")[..8]
         );
         try
         {
@@ -640,7 +640,7 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
         catch (Exception e)
         {
             App.Status.Text =
-                "The ROM was copied, but the table's vrtm.json wasn't saved: " + e.Message;
+                "The ROM was copied, but the table's vptm.json wasn't saved: " + e.Message;
         }
         App.Library.RefreshTable(item.Table);
     }

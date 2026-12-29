@@ -40,7 +40,7 @@ public static class UserArtwork
     {
         // Inside the table's folder only when this app made it; a folder of yours (even once linked) keeps its
         // artwork where it was, so linking it doesn't lose your pictures.
-        if (t.IsVpx && File.Exists(Path.Combine(t.Folder, "vrtm.json")) && !t.Manifest.UserFolder)
+        if (t.IsVpx && File.Exists(TableInstaller.ManifestIn(t.Folder)) && !t.Manifest.UserFolder)
         {
             return Path.Combine(t.Folder, FolderName);
         }

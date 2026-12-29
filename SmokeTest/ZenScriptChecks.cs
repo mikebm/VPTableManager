@@ -318,7 +318,7 @@ static class ZenScriptChecks
                 return name
             end,
         }
-        VRTM_table_id, VRTM_level = 59, "Map"
+        VPTM_table_id, VPTM_level = 59, "Map"
         """;
 
     public static IEnumerable<(bool, string)> Run(string root)
@@ -340,16 +340,16 @@ static class ZenScriptChecks
                     lua,
                     """
                     tick(2) tick(2)
-                    check(logged("VRTM table: 53 Dino | has=true ctx=53 level=DinoMap name=Dino 100% table"), "table line")
-                    check(logged("VRTM tables: 1 First") and logged("VRTM tables: 53 Dino"), "list")
-                    check(VRTM_table_id == 53, "id")
+                    check(logged("VPTM table: 53 Dino | has=true ctx=53 level=DinoMap name=Dino 100% table"), "table line")
+                    check(logged("VPTM tables: 1 First") and logged("VPTM tables: 53 Dino"), "list")
+                    check(VPTM_table_id == 53, "id")
                     local lines = #LOG
                     tick(2)
                     check(#LOG == lines, "logs again with nothing changed")
                     HAS_TABLE, LEVEL = false, "PlayRoom"
                     tick(2)
-                    check(logged("VRTM table: none | has=false ctx=53 level=PlayRoom"), "menu")
-                    check(VRTM_table_id == nil, "id kept in the menu")
+                    check(logged("VPTM table: none | has=false ctx=53 level=PlayRoom"), "menu")
+                    check(VPTM_table_id == nil, "id kept in the menu")
                     -- Reported once it has looked 150 times, about 30 seconds.
                     ENGINE = nil
                     for i = 1, 149 do tick(2) end
@@ -418,14 +418,14 @@ static class ZenScriptChecks
                     view(900) view(900)
                     check(view(900) == 900, "a real move isn't taken")
 
-                    VRTM_in_menu = true
+                    VPTM_in_menu = true
                     for i = 1, 5 do view(900) end
                     view(1500) view(1500)
                     check(view(1500) == 900, "the menu view moved")
                     press(0x4000)
                     check(view(1500) == 1500, "recenter doesn't take the view again")
 
-                    VRTM_in_menu, VRTM_table_id = false, 3
+                    VPTM_in_menu, VPTM_table_id = false, 3
                     view(100) view(100)
                     check(view(100) == 100, "the table's opening move isn't followed")
                     for i = 1, 10 do view(100) end
@@ -455,14 +455,14 @@ static class ZenScriptChecks
                 Do(
                     lua,
                     """
-                    VRTM_in_menu, VRTM_level = true, "StartupScreen"
+                    VPTM_in_menu, VPTM_level = true, "StartupScreen"
                     for i = 1, 8 do view(20) end
-                    VRTM_level = "PlayRoom"
+                    VPTM_level = "PlayRoom"
                     check(view(300) == 300, "still at the startup screen's view")
                     for i = 1, 5 do view(300) end
                     view(900) view(900)
                     check(view(900) == 300, "the menu view moved")
-                    VRTM_level = "LevelTransitionMap"
+                    VPTM_level = "LevelTransitionMap"
                     for i = 1, 8 do view(40) end
                     view(400) view(400)
                     check(view(400) == 400, "kept a loading screen's view")
@@ -480,13 +480,13 @@ static class ZenScriptChecks
                 Do(
                     lua,
                     """
-                    VRTM_in_menu, VRTM_level = true, "PlayRoom"
+                    VPTM_in_menu, VPTM_level = true, "PlayRoom"
                     for i = 1, 5 do view(300) end
                     view(900) view(900)
                     check(view(900) == 300, "a menu's camera move was followed")
-                    VRTM_in_menu, VRTM_table_id, VRTM_level = false, 3, "Map"
+                    VPTM_in_menu, VPTM_table_id, VPTM_level = false, 3, "Map"
                     view(40) view(40) view(40)
-                    VRTM_in_menu, VRTM_table_id, VRTM_level = true, nil, "PlayRoom"
+                    VPTM_in_menu, VPTM_table_id, VPTM_level = true, nil, "PlayRoom"
                     check(view(900) == 300, "not back at the spot after a table")
                     local lines = #LOG
                     press(0x0001) press(0x0008) press(0x2000) -- up, turn, undo
@@ -507,7 +507,7 @@ static class ZenScriptChecks
                 using var again = Start(next);
                 Do(
                     again,
-                    "VRTM_in_menu, VRTM_level = true, 'PlayRoom' check(view(20) == 300, 'the saved spot isnt used')"
+                    "VPTM_in_menu, VPTM_level = true, 'PlayRoom' check(view(20) == 300, 'the saved spot isnt used')"
                 );
                 return spot.Z == 300;
             }
@@ -528,10 +528,10 @@ static class ZenScriptChecks
                 Do(
                     lua,
                     """
-                    VRTM_in_menu, VRTM_level = true, "PlayRoom"
+                    VPTM_in_menu, VPTM_level = true, "PlayRoom"
                     check(view(20) == 193 and LAST.x == 104 and LAST.y == 328, "not at the main menu's spot")
                     check(LAST_TURN.y == -105 and LAST_TURN.x == 0, "not facing the main menu")
-                    VRTM_level = "Floor"
+                    VPTM_level = "Floor"
                     check(view(20) == 20, "used a spot at the middle of the world")
                     """
                 );
@@ -551,12 +551,12 @@ static class ZenScriptChecks
                 Do(
                     lua,
                     """
-                    VRTM_in_menu, VRTM_level = true, "PlayRoom"
+                    VPTM_in_menu, VPTM_level = true, "PlayRoom"
                     for i = 1, 5 do check(view(0) == 0, "moved a camera the game hasn't placed") end
                     check(view(300) == 300, "held the middle of the world")
                     for i = 1, 5 do view(300) end
                     check(view(0) == 300, "went to the middle of the world")
-                    VRTM_in_menu, VRTM_table_id, VRTM_level = false, 3, "Map"
+                    VPTM_in_menu, VPTM_table_id, VPTM_level = false, 3, "Map"
                     for i = 1, 5 do view(0) end
                     """
                 );
@@ -586,21 +586,21 @@ static class ZenScriptChecks
                         check(made.at.z < -80 and made.at.y > 10, "not lined up on the playfield")
                         check(parts[4].shown == false, "the table's speaker panel is still floating there")
                         -- The standing view: above the playfield and back from it.
-                        check(VRTM_stand and VRTM_stand[1] == 1 and VRTM_stand[2] == 135 and VRTM_stand[3] == 58,
+                        check(VPTM_stand and VPTM_stand[1] == 1 and VPTM_stand[2] == 135 and VPTM_stand[3] == 58,
                             "no standing view")
 
                         -- Losing the table for a moment isn't leaving it.
-                        VRTM_table_id = nil tick(1) tick(1)
-                        VRTM_table_id = 59 tick(1) tick(5)
-                        check(#SPAWNED == 1 and VRTM_stand, "a short loss of the table made it again")
-                        VRTM_table_id = nil tick(1) tick(3)
-                        check(VRTM_stand == nil, "the standing view outlived the table")
-                        VRTM_table_id = 59 tick(1) tick(5)
+                        VPTM_table_id = nil tick(1) tick(1)
+                        VPTM_table_id = 59 tick(1) tick(5)
+                        check(#SPAWNED == 1 and VPTM_stand, "a short loss of the table made it again")
+                        VPTM_table_id = nil tick(1) tick(3)
+                        check(VPTM_stand == nil, "the standing view outlived the table")
+                        VPTM_table_id = 59 tick(1) tick(5)
                         check(#SPAWNED == 2, "a second visit got no cabinet")
                         """
                 );
-                return Log(lua).Contains("VRTM cabinet: placed")
-                    && !Log(lua).Contains("VRTM art: failed");
+                return Log(lua).Contains("VPTM cabinet: placed")
+                    && !Log(lua).Contains("VPTM art: failed");
             }
         );
 
@@ -618,7 +618,7 @@ static class ZenScriptChecks
                         + CabinetGame
                         + """
 
-                        VRTM_in_menu = false
+                        VPTM_in_menu = false
                         check(view(500) == 510, "not the game's view before the playfield is found")
                         tick(0) tick(5)
                         view(500)
@@ -672,7 +672,7 @@ static class ZenScriptChecks
                             "not only the outer walls hidden")
                         """
                 );
-                return Log(lua).Contains("VRTM cabinet: placed the dressed");
+                return Log(lua).Contains("VPTM cabinet: placed the dressed");
             }
         );
 
@@ -723,15 +723,15 @@ static class ZenScriptChecks
                         local x, wide = display.at.x, display.size.x
 
                         check(pad(0x8020).wButtons == 0x8020, "took Y from the camera script with Back held")
-                        check(not logged("VRTM dmd: adjusting"), "adjusting with Back held")
+                        check(not logged("VPTM dmd: adjusting"), "adjusting with Back held")
                         check(pad(0x8000).wButtons == 0, "the game saw Y")
-                        check(logged("VRTM dmd: adjusting"), "Y didn't start adjusting")
+                        check(logged("VPTM dmd: adjusting"), "Y didn't start adjusting")
                         local seen = pad(0x1000, 32767, 32767)
                         check(seen.wButtons == 0 and seen.sThumbRX == 0, "the game saw the sticks while adjusting")
                         tick(0.1)
                         check(display.at.x > x and display.size.x > wide, "the sticks didn't move and size it")
                         pad(0) pad(0x8000)
-                        check(logged("VRTM dmd: kept, right 0.8"), "Y didn't keep it")
+                        check(logged("VPTM dmd: kept, right 0.8"), "Y didn't keep it")
                         """
                 );
                 return true;
@@ -762,7 +762,7 @@ static class ZenScriptChecks
                         check(#SPAWNED == 9, "made " .. #SPAWNED)
                         """
                 );
-                return Log(lua).Contains("VRTM cabinet: built a frame, 9 of 9 parts");
+                return Log(lua).Contains("VPTM cabinet: built a frame, 9 of 9 parts");
             }
         );
 
@@ -786,11 +786,11 @@ static class ZenScriptChecks
                             part("Doom_SideWall_Top", { x = 60, y = 6, z = 30 }, none, wall))
                         tick(0) tick(5)
                         check(#SPAWNED == 1, "made " .. #SPAWNED)
-                        check(VRTM_stand and VRTM_stand[2] == 135, "not stood at the visible playfield")
+                        check(VPTM_stand and VPTM_stand[2] == 135, "not stood at the visible playfield")
                         check(SPAWNED[1].at.x == 1, "not between the side walls")
                         """
                 );
-                return Log(lua).Contains("VRTM cabinet: playfield middle 1, 6, 0");
+                return Log(lua).Contains("VPTM cabinet: playfield middle 1, 6, 0");
             }
         );
 
@@ -951,7 +951,7 @@ static class ZenScriptChecks
                     double roll = 0
                 ) =>
                     placed.Log.Contains("the table's own DMD is used")
-                    && placed.Log.Contains("VRTM check: 59 ? | OK")
+                    && placed.Log.Contains("VPTM check: 59 ? | OK")
                     && Math.Abs(placed.Y - y) < 1.5
                     && Math.Abs(placed.Z - z) < 1.5
                     && Math.Abs(placed.Roll - roll) < 0.1
@@ -970,7 +970,7 @@ static class ZenScriptChecks
                     "'pinball_cab'"
                 );
                 return doubled.Log.Contains(
-                        "VRTM check: 59 ? | mystery looks like a second cabinet\r\n"
+                        "VPTM check: 59 ? | mystery looks like a second cabinet\r\n"
                     )
                     && Near(
                         "White Water",
@@ -1171,10 +1171,10 @@ static class ZenScriptChecks
                         local function flips() return quest({ "left Grip" }).wButtons == 0x0100 end
                         local function on(how)
                             start()
-                            check(VRTM_placing and not flips(), "placing didn't start before " .. how)
+                            check(VPTM_placing and not flips(), "placing didn't start before " .. how)
                         end
                         local function off(how)
-                            check(not VRTM_placing, "still placing after " .. how)
+                            check(not VPTM_placing, "still placing after " .. how)
                             quest({})
                             check(flips(), "the flippers don't work after " .. how)
                         end
@@ -1186,12 +1186,12 @@ static class ZenScriptChecks
                             check(quest({}, { buttons = button }).wButtons == 0, "the game saw " .. name .. " still held")
                             off(name)
                         end
-                        check(not logged("VRTM dmd: adjusting"), "Y also started the score display")
+                        check(not logged("VPTM dmd: adjusting"), "Y also started the score display")
                         on("waiting") T = T + 11 quest({}) off("waiting")
-                        on("another table") VRTM_table_id = 60 quest({}) off("another table") VRTM_table_id = 59
+                        on("another table") VPTM_table_id = 60 quest({}) off("another table") VPTM_table_id = 59
                         on("putting them down") USING = false quest({}) USING = true off("putting them down")
-                        VRTM_in_menu = true start() check(not VRTM_placing and flips(), "placing started in the menus")
-                        VRTM_in_menu = false
+                        VPTM_in_menu = true start() check(not VPTM_placing and flips(), "placing started in the menus")
+                        VPTM_in_menu = false
 
                         -- The score display.
                         local function adjusting(how)
@@ -1223,12 +1223,12 @@ static class ZenScriptChecks
                 var none = !File.Exists(file);
                 CabinetChecks.Keep(
                     file,
-                    "[info] [Plugin] VRTM check: 120 BALLY_PZ | too low\r\n[info] [Plugin] VRTM check: 59 X | OK\r\n",
+                    "[info] [Plugin] VPTM check: 120 BALLY_PZ | too low\r\n[info] [Plugin] VPTM check: 59 X | OK\r\n",
                     new DateTime(2026, 12, 26)
                 );
                 CabinetChecks.Keep(
                     file,
-                    "VRTM check: 120 BALLY_PZ | bad\nVRTM check: 120 BALLY_PZ | OK\n",
+                    "VPTM check: 120 BALLY_PZ | bad\nVPTM check: 120 BALLY_PZ | OK\n",
                     new DateTime(2026, 12, 27)
                 );
                 return none
@@ -1248,12 +1248,12 @@ static class ZenScriptChecks
                 Do(
                     lua,
                     """
-                    VRTM_in_menu, VRTM_level = true, "PlayRoom"
+                    VPTM_in_menu, VPTM_level = true, "PlayRoom"
                     for i = 1, 5 do view(300) end
-                    VRTM_level = "MARVEL_X-Men"
+                    VPTM_level = "MARVEL_X-Men"
                     local start = view(40)
                     for i = 1, 6 do check(view(100 * i) == start, "followed the camera before the table was reported") end
-                    VRTM_in_menu, VRTM_table_id = false, 59
+                    VPTM_in_menu, VPTM_table_id = false, 59
                     check(view(800) == start, "took a view the moment the table was reported")
                     view(800) view(800) view(800)
                     check(view(800) == 800, "the resting view isn't taken")
@@ -1270,7 +1270,7 @@ static class ZenScriptChecks
                 using var again = Start(next);
                 Do(
                     again,
-                    "VRTM_in_menu, VRTM_level = true, 'MARVEL_X-Men' check(view(20) == 800, 'the saved view isnt used')"
+                    "VPTM_in_menu, VPTM_level = true, 'MARVEL_X-Men' check(view(20) == 800, 'the saved view isnt used')"
                 );
                 return spot.Z == 800;
             }
@@ -1411,7 +1411,7 @@ static class ZenScriptChecks
                         T = T + 0.6
                         quest({ "left JoystickClick" })
                         quest({})
-                        check(logged("VRTM camera: done placing"), "placing didn't end")
+                        check(logged("VPTM camera: done placing"), "placing didn't end")
 
                         -- Menu: a tap is Start, which UEVR sends after letting go.
                         check(quest({}, { buttons = 0x0010 }).wButtons == 0x0010, "no pause")
@@ -1457,7 +1457,7 @@ static class ZenScriptChecks
         );
 
         var questConfig = Path.Combine(root, "zen-quest", "config.txt");
-        var questBackup = Path.Combine(root, "zen-quest", "config.vrtm-original.txt");
+        var questBackup = Path.Combine(root, "zen-quest", "config.vptm-original.txt");
         UevrPinballProfile.ApplyTo(questConfig, questBackup, questControllers: true);
         var on = File.ReadAllLines(questConfig);
         UevrPinballProfile.ApplyTo(questConfig, questBackup);
@@ -1541,7 +1541,7 @@ static class ZenScriptChecks
         var logPath = Path.Combine(profile, "log.txt");
         File.WriteAllText(
             logPath,
-            "[Plugin] VRTM tables: 53 Dino\r\n[Plugin] VRTM camera: cuts, height 40, turn 0, forward 0, table 53\r\n"
+            "[Plugin] VPTM tables: 53 Dino\r\n[Plugin] VPTM camera: cuts, height 40, turn 0, forward 0, table 53\r\n"
         );
         ZenCameraStore.ImportFromLog(settings, ZenGames.PinballFx, profile);
         var loaded = AppSettings.LoadFrom(settingsPath);

@@ -12,9 +12,9 @@ void OnPresent() {
     if (++ticks != 120) {
         return;
     }
-    g_param->functions->log_info("VRTM poke: asking for an object");
+    g_param->functions->log_info("VPTM poke: asking for an object");
     const auto found = g_param->sdk->uobject_array->find_uobject(L"ScriptStruct /Script/CoreUObject.Vector");
-    g_param->functions->log_info("VRTM poke: %s", found ? "found it" : "not found");
+    g_param->functions->log_info("VPTM poke: %s", found ? "found it" : "not found");
 }
 
 } // namespace

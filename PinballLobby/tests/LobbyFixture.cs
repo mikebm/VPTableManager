@@ -151,7 +151,7 @@ public static class LobbyFixture
             Write(Path.Combine(folder, "table.vpx"), "");
             var isMm = title == "Medieval Madness";
             Write(
-                Path.Combine(folder, "vrtm.json"),
+                Path.Combine(folder, "vptm.json"),
                 JsonSerializer.Serialize(
                     new
                     {
@@ -180,7 +180,7 @@ public static class LobbyFixture
         Write(Path.Combine(fp, "BAM", "FPLoader.exe"), "");
         Write(Path.Combine(fp, "Tables", "Blood Machines.fpt"), "");
         Write(
-            Path.Combine(fp, "Tables", "Blood Machines.vrtm.json"),
+            Path.Combine(fp, "Tables", "Blood Machines.vptm.json"),
             JsonSerializer.Serialize(
                 new
                 {

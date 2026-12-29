@@ -11,11 +11,11 @@ public class LobbyTableCacheTests
     public static IEnumerable<(bool, string)> Run(string root)
     {
         var data = Path.Combine(root, "lobby-table-cache-data");
-        var was = Environment.GetEnvironmentVariable("VRTM_DATA_DIR");
+        var was = Environment.GetEnvironmentVariable("VPTM_DATA_DIR");
         var vpxPrefs = Path.Combine(root, "lobby-table-cache-vpx-prefs");
-        var wasVpxPrefs = Environment.GetEnvironmentVariable("VRTM_VPX_PREFS");
-        Environment.SetEnvironmentVariable("VRTM_DATA_DIR", data);
-        Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", vpxPrefs);
+        var wasVpxPrefs = Environment.GetEnvironmentVariable("VPTM_VPX_PREFS");
+        Environment.SetEnvironmentVariable("VPTM_DATA_DIR", data);
+        Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", vpxPrefs);
         try
         {
             var folder = Path.Combine(root, "lobby-table-cache-table");
@@ -38,7 +38,7 @@ public class LobbyTableCacheTests
                 folder
             );
             File.WriteAllText(
-                Path.Combine(folder, "vrtm.json"),
+                Path.Combine(folder, "vptm.json"),
                 JsonSerializer.Serialize(table.Manifest)
             );
 
@@ -129,8 +129,8 @@ public class LobbyTableCacheTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("VRTM_DATA_DIR", was);
-            Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", wasVpxPrefs);
+            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", was);
+            Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", wasVpxPrefs);
         }
     }
 }

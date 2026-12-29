@@ -185,7 +185,7 @@ public class GraphicsLogsStorageTests : SmokeBase
                 Check(
                     names.Contains("tables/Heavy (Stern 2020)/pinmame/nvram/heavy.nv")
                         && names.Contains("tables/Heavy (Stern 2020)/Heavy.ini")
-                        && names.Contains("vpx/VrTableManager-VR.ini")
+                        && names.Contains("vpx/VPTableManager-VR.ini")
                         && !names.Any(n => n.EndsWith(".vpx")),
                     $"backup has scores and settings, not tables ({made.Files} files)"
                 );

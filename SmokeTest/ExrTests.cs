@@ -12,10 +12,10 @@ public class ExrTests : SmokeBase
     public void ReadsOpenExr()
     {
         // OpenEXR, read with VPX's FreeImage: only where one is pointed at.
-        var freeImageDir = Environment.GetEnvironmentVariable("VRTM_TEST_VPX_DIR");
+        var freeImageDir = Environment.GetEnvironmentVariable("VPTM_TEST_VPX_DIR");
         if (string.IsNullOrWhiteSpace(freeImageDir))
         {
-            Assert.Skip("OpenEXR reading (set VRTM_TEST_VPX_DIR to a VPX folder)");
+            Assert.Skip("OpenEXR reading (set VPTM_TEST_VPX_DIR to a VPX folder)");
         }
         else
         {

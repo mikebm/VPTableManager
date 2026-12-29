@@ -43,7 +43,7 @@ public class LobbyMediaTests
             Manufacturer = "Williams",
             Year = 1992,
         };
-        File.WriteAllText(Path.Combine(folder, "vrtm.json"), JsonSerializer.Serialize(m));
+        File.WriteAllText(Path.Combine(folder, "vptm.json"), JsonSerializer.Serialize(m));
         return new InstalledTable(m, vpx, folder);
     }
 

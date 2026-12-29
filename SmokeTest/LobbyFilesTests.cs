@@ -9,16 +9,16 @@ namespace SmokeTest;
 public class LobbyFilesTests : SmokeBase
 {
     [Fact]
-    public void LobbyCachesMoveUnderVrLobby()
+    public void LobbyCachesMoveIntoOneFolder()
     {
         var root = Smoke.NewRoot();
 
-        // The VR lobby's caches move under vr-lobby: cabinets, attract sound, and only the lobby's own files from img-cache
+        // The VR lobby's caches move under pinball-lobby: cabinets, attract sound, and only the lobby's own files from img-cache
         // (pictures from the web, which the manager shares, stay). In a data folder of its own.
         {
             var data = Path.Combine(root, "lobby-files-data");
-            var was = Environment.GetEnvironmentVariable("VRTM_DATA_DIR");
-            Environment.SetEnvironmentVariable("VRTM_DATA_DIR", data);
+            var was = Environment.GetEnvironmentVariable("VPTM_DATA_DIR");
+            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", data);
             try
             {
                 Directory.CreateDirectory(Path.Combine(data, "cabinet-cache"));
@@ -61,16 +61,16 @@ public class LobbyFilesTests : SmokeBase
                         && !File.Exists(Path.Combine(pictures, "0123ABCD.img"))
                         && !Directory.Exists(Path.Combine(data, "cabinet-cache"))
                         && cabinets.StartsWith(
-                            Path.Combine(data, "vr-lobby"),
+                            Path.Combine(data, "pinball-lobby"),
                             StringComparison.OrdinalIgnoreCase
                         )
                         && VPTableManager.Lobby.CabinetFiles.DefaultDir == cabinets,
-                    "VR lobby caches: moved under vr-lobby once (cabinets, attract sound, the lobby's own pictures), web pictures left in img-cache"
+                    "VR lobby caches: moved under pinball-lobby once (cabinets, attract sound, the lobby's own pictures), web pictures left in img-cache"
                 );
             }
             finally
             {
-                Environment.SetEnvironmentVariable("VRTM_DATA_DIR", was);
+                Environment.SetEnvironmentVariable("VPTM_DATA_DIR", was);
             }
         }
     }

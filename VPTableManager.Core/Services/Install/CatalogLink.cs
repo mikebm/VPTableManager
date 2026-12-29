@@ -137,7 +137,7 @@ public static class CatalogLink
                 && (
                     t.SharedFolder
                     // A shared VPX folder cannot safely keep a table-specific manifest.
-                    || !File.Exists(Path.Combine(t.Folder, "vrtm.json"))
+                    || !File.Exists(TableInstaller.ManifestIn(t.Folder))
                 )
             )
             || m.GameId != ""
@@ -165,13 +165,13 @@ public static class CatalogLink
 
     public enum AutoLinkResult
     {
-        /// <summary>Already has its version, or isn't a table this can link (not VPX, no vrtm.json of its own).</summary>
+        /// <summary>Already has its version, or isn't a table this can link (not VPX, no vptm.json of its own).</summary>
         Skipped,
 
         /// <summary>Linked to its catalog version: update checks compare it now.</summary>
         Linked,
 
-        /// <summary>The game isn't clear from its names and ROM (or, in a folder with no vrtm.json yet, the version
+        /// <summary>The game isn't clear from its names and ROM (or, in a folder with no vptm.json yet, the version
         /// isn't either): nothing changed.</summary>
         NoGame,
 
@@ -193,14 +193,14 @@ public static class CatalogLink
             || m.TableFileId != ""
             || m.CustomVersion
             || games.Count == 0
-            // A folder of its own: one you set up by hand gets a vrtm.json marked as yours (TableManifest.UserFolder).
+            // A folder of its own: one you set up by hand gets a vptm.json marked as yours (TableManifest.UserFolder).
             || !TableInstaller.CanRename(t)
         )
         {
             return AutoLinkResult.Skipped;
         }
-        // In a folder of yours, only a sure version is worth writing a vrtm.json for, not the game alone.
-        var hasManifest = File.Exists(Path.Combine(t.Folder, "vrtm.json"));
+        // In a folder of yours, only a sure version is worth writing a vptm.json for, not the game alone.
+        var hasManifest = File.Exists(TableInstaller.ManifestIn(t.Folder));
 
         string[] names = [Path.GetFileName(t.TablePath), Path.GetFileName(t.Folder)];
         var info = TableFileGuess.ReadInfo(t.TablePath);

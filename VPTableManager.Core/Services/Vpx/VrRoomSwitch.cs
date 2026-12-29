@@ -108,7 +108,7 @@ public static partial class VrRoomSwitch
         + (sw.IsBool ? (value != 0 ? "True" : "False") : value.ToString())
         + script[(sw.ValueIndex + sw.ValueLength)..];
 
-    const string WasConst = "VR Table Manager: was a Const";
+    const string WasConst = "VP Table Manager: was a Const";
 
     /// <summary>
     /// Constants the script also assigns to, made variables: with its VR room on, Tales from the Crypt runs
@@ -387,7 +387,10 @@ public static partial class VrRoomSwitch
         var wanted = sw == null || want == sw.Value ? script : WithValue(script, sw, want);
         // Switching the room on runs code the table may never have run.
         var asVariables = vr && want != own ? AssignedConstsAsVariables(wanted) : wanted;
-        var constsChanged = asVariables != wanted && !current.Contains(WasConst);
+        var constsChanged =
+            asVariables != wanted
+            && !current.Contains(WasConst)
+            && !current.Contains(LegacyNames.Old(WasConst));
         // A user's own .vbs gets the GetRoot fix too: it's the script VPX plays, and the fix only adds a backslash.
         var withRoot = fixPupRoot ? PupRootPaths.Fix(asVariables) : asVariables;
         // Logged once: when the script VPX played last time still lacked it.
@@ -533,7 +536,7 @@ public static partial class VrRoomSwitch
     private static partial Regex ConstLine();
 
     [GeneratedRegex(
-        @"^Dim (?<name>\w+) : \k<name>(?<rest>[^\r\n]*?)(?: \[VR Table Manager: was a Const\]| 'VR Table Manager: was a Const)(?=\r?$)",
+        @"^Dim (?<name>\w+) : \k<name>(?<rest>[^\r\n]*?)(?: \[V[PR] Table Manager: was a Const\]| 'V[PR] Table Manager: was a Const)(?=\r?$)",
         RegexOptions.Multiline
     )]
     private static partial Regex MadeVariable();

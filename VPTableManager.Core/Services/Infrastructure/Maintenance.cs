@@ -78,14 +78,14 @@ public static class AppFolders
     public static string CabinetCache => Lobby.LobbyFiles.Cabinets;
     public static string Godot => AppSettings.GodotDir;
     public static string Backups =>
-        Path.Combine(
+        LegacyNames.In(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            "VR Table Manager backups"
+            "VP Table Manager backups"
         );
 
-    /// <summary>VPX's own settings and log folder (%APPDATA%\VPinballX; VRTM_VPX_PREFS instead, for tests).</summary>
+    /// <summary>VPX's own settings and log folder (%APPDATA%\VPinballX; VPTM_VPX_PREFS instead, for tests).</summary>
     public static string VpxPrefs =>
-        Environment.GetEnvironmentVariable("VRTM_VPX_PREFS") is { Length: > 0 } dir
+        Environment.GetEnvironmentVariable("VPTM_VPX_PREFS") is { Length: > 0 } dir
             ? dir
             : Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -606,7 +606,7 @@ public static class Backup
         );
         foreach (var e in zip.Entries.Where(e => e.Name != ""))
         {
-            var name = e.FullName;
+            var name = NewEntryName(e.FullName);
             string? dest =
                 name.StartsWith(App) ? Under(AppSettings.DataDir, name[App.Length..])
                 : name.StartsWith(Vpx) ? Under(s.VpxDir, name[Vpx.Length..])
@@ -621,7 +621,7 @@ public static class Backup
 
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             // Swapped in whole: the VR lobby may be reading the shared files (stats, collections) right now.
-            var tmp = dest + ".vrtm-restore";
+            var tmp = dest + ".vptm-restore";
             try
             {
                 e.ExtractToFile(tmp, overwrite: true);
@@ -636,6 +636,11 @@ public static class Backup
                 throw;
             }
             SafeFile.MoveReplacing(tmp, dest); // tried again a moment while it's open; the tmp never left behind
+            if (name.StartsWith(Vpx))
+            {
+                VpxIniLayers.RenameOldSection(dest);
+            }
+
             count++;
         }
         return new Result(count, [.. skipped]);
@@ -653,6 +658,38 @@ public static class Backup
             }
             return Under(root, rel);
         }
+    }
+
+    /// <summary>An entry from a backup made before the rename, under the names used now.</summary>
+    static string NewEntryName(string entry)
+    {
+        var slash = entry.LastIndexOf('/') + 1;
+        var file = entry[slash..];
+        foreach (
+            var name in new[]
+            {
+                "vptm.json",
+                "vptm-installing.json",
+                "VPTableManager-VR.ini",
+                "VPTableManager-Desktop.ini",
+                "VPTableManager-Cabinet.ini",
+            }
+        )
+        {
+            // Also "<table>.vptm.json", a Future Pinball table's.
+            var old = LegacyNames.Old(name);
+            if (file.Equals(old, StringComparison.OrdinalIgnoreCase))
+            {
+                return entry[..slash] + name;
+            }
+
+            if (file.EndsWith("." + old, StringComparison.OrdinalIgnoreCase))
+            {
+                return entry[..^old.Length] + name;
+            }
+        }
+
+        return entry;
     }
 
     /// <summary>Joins and refuses paths that would land outside <paramref name="root"/> (a tampered zip).</summary>

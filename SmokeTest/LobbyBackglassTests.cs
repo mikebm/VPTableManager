@@ -17,7 +17,7 @@ public class LobbyBackglassTests
         var results = new List<(bool, string)>();
         var folder = Path.Combine(root, "b2s order table");
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "vrtm.json"), "{}");
+        File.WriteAllText(Path.Combine(folder, "vptm.json"), "{}");
         var vpx = Path.Combine(folder, "Table.vpx");
         File.WriteAllBytes(vpx, [1]);
         var t = new InstalledTable(

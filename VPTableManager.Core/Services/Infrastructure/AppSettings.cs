@@ -560,13 +560,9 @@ public sealed class AppSettings
     {
         get
         {
-            // VRTM_DATA_DIR (for testing): a whole other set of settings, stats and caches, e.g. a big fake library.
-            var dir = Environment.GetEnvironmentVariable("VRTM_DATA_DIR") is { Length: > 0 } other
-                ? Path.GetFullPath(other) // the app and the lobby it starts agree, whatever their working folder
-                : Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "VrTableManager"
-                );
+            // VPTM_DATA_DIR (for testing): a whole other set of settings, stats and caches, e.g. a big fake library.
+            // The app and the lobby it starts agree on it, whatever their working folder.
+            var dir = OtherDataDir is { } other ? Path.GetFullPath(other) : roaming.Value;
             Directory.CreateDirectory(dir);
             return dir;
         }
@@ -574,13 +570,27 @@ public sealed class AppSettings
 
     /// <summary>
     /// For big downloaded programs: Local, not Roaming (a 250 MB program shouldn't travel with a roaming Windows
-    /// profile). Not moved by VRTM_DATA_DIR.
+    /// profile). Not moved by VPTM_DATA_DIR.
     /// </summary>
     public static string LocalDataDir =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "VrTableManager"
-        );
+        OtherDataDir is null ? local.Value : Folder(Environment.SpecialFolder.LocalApplicationData);
+
+    static string? OtherDataDir =>
+        Environment.GetEnvironmentVariable("VPTM_DATA_DIR") is { Length: > 0 } dir ? dir : null;
+
+    // Worked out once: a folder that couldn't be renamed (in use) is used as it is until the app next starts.
+    static readonly Lazy<string> roaming = new(() =>
+        AdoptFolder(Environment.SpecialFolder.ApplicationData)
+    );
+    static readonly Lazy<string> local = new(() =>
+        AdoptFolder(Environment.SpecialFolder.LocalApplicationData)
+    );
+
+    static string Folder(Environment.SpecialFolder where) =>
+        Path.Combine(Environment.GetFolderPath(where), "VPTableManager");
+
+    static string AdoptFolder(Environment.SpecialFolder where) =>
+        LegacyNames.In(Environment.GetFolderPath(where), "VPTableManager");
 
     /// <summary>The Godot editor the VR lobby runs in.</summary>
     public static string GodotDir => Path.Combine(LocalDataDir, "godot");

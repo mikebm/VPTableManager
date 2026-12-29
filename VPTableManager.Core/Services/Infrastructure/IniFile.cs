@@ -261,7 +261,7 @@ public static class IniFile
         var bytes = text.Bom
             ? [0xEF, 0xBB, 0xBF, .. text.Encoding.GetBytes(s)]
             : text.Encoding.GetBytes(s);
-        var temp = path + ".vrtm-new";
+        var temp = path + ".vptm-new";
         try
         {
             File.WriteAllBytes(temp, bytes);

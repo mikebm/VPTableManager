@@ -35,8 +35,12 @@ public partial class App : Application
 
         // Work folders earlier runs couldn't delete (an install's unpacked download, ROM recordings).
         _ = Task.Run(() => TempLeftovers.Sweep(Path.GetTempPath(), TimeSpan.FromDays(1)));
-        // The lobby an older release had in PinballLobby, once an update has put the new one in PinballLobby\bin.
-        _ = Task.Run(() => LobbyRunner.RemoveOldExport());
+        // What an update from VR Table Manager left behind.
+        _ = Task.Run(() =>
+        {
+            LegacyInstall.RemoveOldFiles();
+            LobbyShortcuts.Repoint();
+        });
 
         base.OnFrameworkInitializationCompleted();
     }

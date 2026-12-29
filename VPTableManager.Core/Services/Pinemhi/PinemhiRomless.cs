@@ -14,8 +14,8 @@ namespace VPTableManager.Services;
 public static partial class PinemhiRomless
 {
     const string Site = "https://www.pinemhi.com/";
-    const string Begin = "' VR Table Manager: PINemHi code for a table without a ROM (begin)";
-    const string End = "' VR Table Manager: PINemHi code for a table without a ROM (end)";
+    const string Begin = "' VP Table Manager: PINemHi code for a table without a ROM (begin)";
+    const string End = "' VP Table Manager: PINemHi code for a table without a ROM (end)";
     static readonly TimeSpan ListAge = TimeSpan.FromDays(7);
     static readonly TimeSpan CodeAge = TimeSpan.FromDays(7);
 
@@ -260,9 +260,12 @@ public static partial class PinemhiRomless
 
     /// <summary>The script without the code this app put in it.</summary>
     public static string Without(string script) =>
+        Without(Without(script, Begin, End), LegacyNames.Old(Begin), LegacyNames.Old(End));
+
+    static string Without(string script, string begin, string end) =>
         Regex.Replace(
             script,
-            $@"^[ \t]*{Regex.Escape(Begin)}\r?\n.*?^[ \t]*{Regex.Escape(End)}\r?\n",
+            $@"^[ \t]*{Regex.Escape(begin)}\r?\n.*?^[ \t]*{Regex.Escape(end)}\r?\n",
             "",
             RegexOptions.Multiline | RegexOptions.Singleline
         );

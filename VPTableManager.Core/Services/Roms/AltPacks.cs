@@ -155,7 +155,7 @@ public static class AltPacks
 
     /// <summary>
     /// Installs a downloaded colorization or AltSound pack under the table's ROM name, replacing the one this app
-    /// installed before and anything already in that folder. Returns what to record in vrtm.json.
+    /// installed before and anything already in that folder. Returns what to record in vptm.json.
     /// </summary>
     public static InstalledAddon Install(
         AddonKind kind,
@@ -399,7 +399,7 @@ public static class AltPacks
     }
 
     /// <summary>
-    /// The folder the new pack goes into first: &lt;table&gt;\&lt;location&gt;\&lt;game&gt;.vrtm-new, beside the one
+    /// The folder the new pack goes into first: &lt;table&gt;\&lt;location&gt;\&lt;game&gt;.vptm-new, beside the one
     /// installed, which stays until <see cref="Commit"/> (a copy that fails halfway leaves it as it was).
     /// </summary>
     static string Prepare(
@@ -564,7 +564,7 @@ public static class PacOnlyFiles
     public static string StorePath { get; set; } =
         Path.Combine(AppSettings.DataDir, "pac-only-colorizations.json");
 
-    const string Flag = "VrTableManager.PacOnly";
+    const string Flag = "VPTableManager.PacOnly";
 
     /// <summary>The error a PAC-only download fails with (<see cref="IsError"/> recognises it).</summary>
     public static InvalidDataException Error()

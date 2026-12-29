@@ -3,12 +3,12 @@ using System.Text.RegularExpressions;
 namespace VPTableManager.Services;
 
 /// <summary>
-/// What the cabinet script found when it checked each Pinball FX table ("VRTM check:" in UEVR's log). The latest line
+/// What the cabinet script found when it checked each Pinball FX table ("VPTM check:" in UEVR's log). The latest line
 /// for each table is kept in a file in the game's UEVR profile, as the logs themselves are only kept for a few launches.
 /// </summary>
 public static partial class CabinetChecks
 {
-    public const string FileName = "vrtm-table-checks.txt";
+    public const string FileName = "vptm-table-checks.txt";
 
     /// <summary>The last result for each table in a log, by table id: its name and what was found.</summary>
     public static Dictionary<int, (string Name, string Result)> FromLog(string log) =>
@@ -46,6 +46,6 @@ public static partial class CabinetChecks
         File.WriteAllLines(path, lines.Values);
     }
 
-    [GeneratedRegex(@"VRTM check: (\d+) (\S+) \| ([^\r\n]+)")]
+    [GeneratedRegex(@"VPTM check: (\d+) (\S+) \| ([^\r\n]+)")]
     private static partial Regex CheckLine();
 }

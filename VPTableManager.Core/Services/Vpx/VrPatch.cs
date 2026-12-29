@@ -42,7 +42,7 @@ public static class VrPatch
             return VrDmdFix.Find(t.TablePath, dmds: false, backglassFile: b2s);
         }
 
-        var temp = Directory.CreateTempSubdirectory("vrtm-check-").FullName;
+        var temp = Directory.CreateTempSubdirectory("vptm-check-").FullName;
         try
         {
             var packs = Path.Combine(temp, PupPacks.FolderName);
@@ -74,7 +74,8 @@ public static class VrPatch
         {
             var name = Path.GetFileName(file);
             if (
-                name.StartsWith(".vrtm-", StringComparison.OrdinalIgnoreCase)
+                name.StartsWith(".vptm-", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith(LegacyNames.Old(".vptm-"), StringComparison.OrdinalIgnoreCase)
                 || LayoutExtensions.Contains(Path.GetExtension(name).ToLowerInvariant())
             )
             {

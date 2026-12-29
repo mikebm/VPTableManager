@@ -123,7 +123,8 @@ public sealed record PinemhiLaunch(
                         s.PinemhiDir,
                         rom!,
                         s.PinemhiPanel == Pinemhi.PanelRight,
-                        PinemhiTable.ReadGeometry(vpx)
+                        PinemhiTable.ReadGeometry(vpx),
+                        PinemhiTable.PanelNameIn(vpx)
                     )
                     : null;
             return new PinemhiLaunch(
@@ -247,7 +248,7 @@ public sealed record PinemhiLaunch(
 public sealed class PinemhiSession
 {
     const string MonitorName = "pinemhi_rom_monitor";
-    const string LockName = "VrTableManager.PINemHi";
+    const string LockName = "VPTableManager.PINemHi";
     const int ElevationRequired = 740; // ERROR_ELEVATION_REQUIRED
 
     readonly ManualResetEventSlim ready = new();

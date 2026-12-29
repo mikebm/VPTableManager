@@ -11,8 +11,8 @@ public class VpxIniLayersTests
         var results = new List<(bool, string)>();
         var dir = Path.Combine(root, "ini layers");
         var prefs = Path.Combine(dir, "prefs");
-        var oldPrefs = Environment.GetEnvironmentVariable("VRTM_VPX_PREFS");
-        Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", prefs);
+        var oldPrefs = Environment.GetEnvironmentVariable("VPTM_VPX_PREFS");
+        Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", prefs);
         try
         {
             var s = new AppSettings
@@ -21,7 +21,7 @@ public class VpxIniLayersTests
                 TablesDir = Path.Combine(dir, "tables"),
             };
             Directory.CreateDirectory(s.VpxDir);
-            File.WriteAllText(Path.Combine(s.VpxDir, "vrtm-version.txt"), "v10.8.1-5436-af26b2d93");
+            File.WriteAllText(Path.Combine(s.VpxDir, "vptm-version.txt"), "v10.8.1-5436-af26b2d93");
             File.WriteAllText(
                 Path.Combine(s.VpxDir, "VPinballX.ini"),
                 "[Player]\nAAFactor = 0.5\n"
@@ -171,7 +171,7 @@ public class VpxIniLayersTests
                         && lockedNotes.Any(n => n.StartsWith("couldn't save 1 graphics setting"))
                         && File.ReadAllBytes(own).SequenceEqual(ownBeforeOff)
                         && !Directory
-                            .EnumerateFiles(Path.GetDirectoryName(own)!, "*.vrtm-new")
+                            .EnumerateFiles(Path.GetDirectoryName(own)!, "*.vptm-new")
                             .Any()
                         && IniFile
                             .Read(VpxSetup.VrIniPath(s))
@@ -557,7 +557,7 @@ public class VpxIniLayersTests
             againPlay.SaveBack();
             var again = VpxIniLayers.Effective(s, vr: true).GetValueOrDefault(leftFlipper);
             var notesCleared = IniFile
-                .ReadSection(VpxSetup.VrIniPath(s), "VrTableManager.Defaults")
+                .ReadSection(VpxSetup.VrIniPath(s), "VPTableManager.Defaults")
                 .All(kv => kv.Value == "");
             File.WriteAllBytes(VpxSetup.VrIniPath(s), vrIniBefore);
             results.Add(
@@ -584,7 +584,7 @@ public class VpxIniLayersTests
             IniFile.SetMany(quietPlay.Path, "PlayerVR", [("AddBackglass", "")]);
             IniFile.SetMany(quietPlay.Path, "Player", [("AAFactor", "")]); // 1.5 in the player's file
             quietPlay.SaveBack();
-            var quietNotes = IniFile.ReadSection(VpxSetup.VrIniPath(s), "VrTableManager.Defaults");
+            var quietNotes = IniFile.ReadSection(VpxSetup.VrIniPath(s), "VPTableManager.Defaults");
             var quietAa = VpxIniLayers
                 .Effective(s, vr: true)
                 .GetValueOrDefault(("Player", "AAFactor"));
@@ -607,7 +607,7 @@ public class VpxIniLayersTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", oldPrefs);
+            Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", oldPrefs);
         }
         return results;
     }

@@ -24,7 +24,7 @@ public sealed record AppRelease(
 /// </summary>
 public static class AppUpdater
 {
-    public const string Repo = "mikebm/VRTableManager";
+    public const string Repo = "mikebm/VPTableManager";
     const string LatestApi = $"https://api.github.com/repos/{Repo}/releases/latest";
     public const string ReleasesPage = $"https://github.com/{Repo}/releases";
 
@@ -93,12 +93,12 @@ public static class AppUpdater
         {
             var name = asset.GetProperty("name").GetString() ?? "";
             var url = asset.GetProperty("browser_download_url").GetString();
-            if (name.StartsWith("VrTableManager-") && name.EndsWith("-win-x64.zip"))
+            if (name.StartsWith("VPTableManager-") && name.EndsWith("-win-x64.zip"))
             {
                 zip = url;
                 size = asset.GetProperty("size").GetInt64();
             }
-            else if (name.StartsWith("VrTableManager-") && name.EndsWith("-win-x64.zip.sha256"))
+            else if (name.StartsWith("VPTableManager-") && name.EndsWith("-win-x64.zip.sha256"))
             {
                 sha = url;
             }
@@ -162,7 +162,7 @@ public static class AppUpdater
     {
         try
         {
-            var probe = Path.Combine(InstallDir, ".vrtm-write-test");
+            var probe = Path.Combine(InstallDir, ".vptm-write-test");
             File.WriteAllText(probe, "");
             File.Delete(probe);
             return true;
@@ -189,7 +189,7 @@ public static class AppUpdater
             throw new PlatformNotSupportedException("Self-update is Windows-only.");
         }
 
-        var work = Path.Combine(Path.GetTempPath(), "vrtm-update-" + rel.Version);
+        var work = Path.Combine(Path.GetTempPath(), "vptm-update-" + rel.Version);
         if (Directory.Exists(work))
         {
             Directory.Delete(work, recursive: true);
@@ -221,9 +221,9 @@ public static class AppUpdater
         status("Unpacking…");
         var staging = Path.Combine(work, "files");
         await Task.Run(() => TableInstaller.Extract(zip, staging), ct);
-        // The zip holds one VrTableManager\ folder.
-        var newFiles = Directory.Exists(Path.Combine(staging, "VrTableManager"))
-            ? Path.Combine(staging, "VrTableManager")
+        // The zip holds one VPTableManager\ folder.
+        var newFiles = Directory.Exists(Path.Combine(staging, "VPTableManager"))
+            ? Path.Combine(staging, "VPTableManager")
             : staging;
         if (!File.Exists(Path.Combine(newFiles, "VPTableManager.exe")))
         {

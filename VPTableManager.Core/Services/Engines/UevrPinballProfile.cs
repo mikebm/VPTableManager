@@ -12,7 +12,7 @@ public sealed record UevrApplyResult(bool BackedUp, List<string> Changed);
 /// UEVR profile (%APPDATA%\UnrealVRMod\&lt;game process&gt;\config.txt) before each VR launch.
 ///
 /// Only the keys below are touched; everything else in the profile stays as UEVR or the user left
-/// it. The first time, the original file is copied to config.vrtm-original.txt so it can be restored.
+/// it. The first time, the original file is copied to config.vptm-original.txt so it can be restored.
 /// Key names are from UEVR's source (mods/VR.hpp, mods/FrameworkConfig.hpp; config.txt uses
 /// "&lt;Section&gt;_&lt;Name&gt;").
 ///
@@ -104,7 +104,7 @@ public static class UevrPinballProfile
         Path.Combine(PfxSetup.ProfileDirFor(g), "config.txt");
 
     public static string BackupPath(ZenGame g) =>
-        Path.Combine(PfxSetup.ProfileDirFor(g), "config.vrtm-original.txt");
+        LegacyNames.In(PfxSetup.ProfileDirFor(g), "config.vptm-original.txt");
 
     /// <summary>Writes the pinball settings into the game's UEVR profile (creating it if UEVR hasn't yet).</summary>
     public static UevrApplyResult Apply(ZenGame g, bool questControllers = false) =>

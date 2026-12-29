@@ -225,7 +225,7 @@ public class DofSetupTests
             "DOF setup: haptics on the playfield's device use its output mode"
         );
 
-        var apo = Path.Combine(Path.GetTempPath(), "vrtm-apo-" + Guid.NewGuid().ToString("N"));
+        var apo = Path.Combine(Path.GetTempPath(), "vptm-apo-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(apo);
         var apoConfig = Path.Combine(apo, "config.txt");
         File.WriteAllText(apoConfig, "Preamp: -6 dB\r\nInclude: example.txt");
@@ -242,7 +242,7 @@ public class DofSetupTests
                 && written.EndsWith("Device: all\r\n")
                 && read == new Boost(6, 0, 12)
                 && included
-                    == "Preamp: -6 dB\r\nInclude: example.txt\r\nInclude: vrtm-exciters.txt\r\n"
+                    == "Preamp: -6 dB\r\nInclude: example.txt\r\nInclude: vptm-exciters.txt\r\n"
                 && File.ReadAllText(apoConfig) == "Preamp: -6 dB\r\nInclude: example.txt\r\n"
                 && !File.Exists(Path.Combine(apo, ExciterBoost.FileName)),
             "DOF setup: the exciter boost goes in and comes out of Equalizer APO's config"

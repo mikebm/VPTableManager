@@ -24,8 +24,8 @@ public class ManagerUpdateTests : SmokeBase
             var appRel = AppUpdater.ParseLatest(
                 """
                 {"draft":false,"prerelease":false,"tag_name":"v1.3.0","html_url":"https://github.com/x/y/releases/tag/v1.3.0","body":"notes",
-                 "assets":[{"name":"VrTableManager-1.3.0-win-x64.zip","browser_download_url":"https://x/z.zip","size":5},
-                           {"name":"VrTableManager-1.3.0-win-x64.zip.sha256","browser_download_url":"https://x/z.sha256","size":1}]}
+                 "assets":[{"name":"VPTableManager-1.3.0-win-x64.zip","browser_download_url":"https://x/z.zip","size":5},
+                           {"name":"VPTableManager-1.3.0-win-x64.zip.sha256","browser_download_url":"https://x/z.sha256","size":1}]}
                 """
             );
             Check(

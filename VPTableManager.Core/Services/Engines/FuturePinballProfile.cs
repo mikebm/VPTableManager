@@ -348,7 +348,7 @@ public static class FuturePinballProfile
         )
         {
             throw new InvalidDataException(
-                "The saved Future Pinball settings backup doesn't match the settings VRTM manages."
+                "The saved Future Pinball settings backup doesn't match the settings VPTM manages."
             );
         }
     }

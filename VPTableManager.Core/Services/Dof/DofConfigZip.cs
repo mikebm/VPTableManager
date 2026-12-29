@@ -7,7 +7,7 @@ namespace VPTableManager.Services;
 public static partial class DofConfigZip
 {
     /// <summary>Named so a backup folder the player made is never taken for one of these.</summary>
-    const string BackupPrefix = "vrtm-backup-";
+    const string BackupPrefix = "vptm-backup-";
 
     /// <summary>Added to a backed up file's name, so nothing that looks for .ini files reads it.</summary>
     const string BackupSuffix = ".bak";
@@ -57,7 +57,7 @@ public static partial class DofConfigZip
             );
         }
 
-        var zip = Path.Combine(Path.GetTempPath(), $"vrtm-dof-{Guid.NewGuid():N}.zip");
+        var zip = Path.Combine(Path.GetTempPath(), $"vptm-dof-{Guid.NewGuid():N}.zip");
         using var archive = ZipFile.Open(zip, ZipArchiveMode.Create);
         archive.CreateEntryFromFile(ini, Path.GetFileName(ini));
         return zip;
@@ -159,8 +159,10 @@ public static partial class DofConfigZip
         Directory.Exists(folder)
             ? Directory
                 .EnumerateDirectories(folder, BackupPrefix + "*")
+                .Concat(Directory.EnumerateDirectories(folder, LegacyNames.Old(BackupPrefix) + "*"))
                 .Where(d => File.Exists(Path.Combine(d, AddedList)))
-                .Order(StringComparer.Ordinal)
+                // By the date and time the name ends in, whichever prefix it has.
+                .OrderBy(d => Path.GetFileName(d)[BackupPrefix.Length..], StringComparer.Ordinal)
                 .LastOrDefault()
             : null;
 
@@ -176,10 +178,11 @@ public static partial class DofConfigZip
             .Select(f => (Folder: f, Backup: LastBackup(f)))
             .Where(b => b.Backup != null)
             .ToList();
-        var newest = backups.Select(b => Path.GetFileName(b.Backup)).Max(StringComparer.Ordinal);
+        static string Stamp(string backup) => Path.GetFileName(backup)[BackupPrefix.Length..];
+        var newest = backups.Select(b => Stamp(b.Backup!)).Max(StringComparer.Ordinal);
         foreach (var (folder, backup) in backups)
         {
-            if (Path.GetFileName(backup) == newest)
+            if (Stamp(backup!) == newest)
             {
                 Restore(folder, backup!);
             }

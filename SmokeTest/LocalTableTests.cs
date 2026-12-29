@@ -29,8 +29,8 @@ public class LocalTableTests : SmokeBase
             {
                 Assert.Skip(
                     testTablesRoot == null
-                        ? "remix: local table check (set VRTM_TEST_TABLES_DIR to run it)"
-                        : "remix: no VPX tables in VRTM_TEST_TABLES_DIR"
+                        ? "remix: local table check (set VPTM_TEST_TABLES_DIR to run it)"
+                        : "remix: no VPX tables in VPTM_TEST_TABLES_DIR"
                 );
             }
             else
@@ -398,7 +398,7 @@ public class LocalTableTests : SmokeBase
         else
         {
             Assert.Skip(
-                "real Medieval Madness cabinet check (set VRTM_TEST_TABLES_DIR to run local table checks)"
+                "real Medieval Madness cabinet check (set VPTM_TEST_TABLES_DIR to run local table checks)"
             );
         }
     }
@@ -427,7 +427,7 @@ public class LocalTableTests : SmokeBase
         else
         {
             Assert.Skip(
-                "real Attack from Mars playfield check (set VRTM_TEST_TABLES_DIR to run local table checks)"
+                "real Attack from Mars playfield check (set VPTM_TEST_TABLES_DIR to run local table checks)"
             );
         }
     }

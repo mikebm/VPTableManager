@@ -64,7 +64,7 @@ public class CatalogLinkTests
         Directory.CreateDirectory(cloneFolder);
         var cloneVpx = Path.Combine(cloneFolder, "Attack From Mars VR.vpx");
         File.WriteAllText(cloneVpx, "x");
-        File.WriteAllText(Path.Combine(cloneFolder, "vrtm.json"), "{}");
+        File.WriteAllText(Path.Combine(cloneFolder, "vptm.json"), "{}");
         var cloneManifest = new TableManifest
         {
             GameName = "AFM",
@@ -112,13 +112,13 @@ public class CatalogLinkTests
                 fpLinked
                     && fpManifest.GameId == "fp-jaws"
                     && fpManifest.TableFileId == ""
-                    && File.Exists(Path.ChangeExtension(fpTablePath, ".vrtm.json"))
+                    && File.Exists(Path.ChangeExtension(fpTablePath, ".vptm.json"))
                     && PupPacks.SourcesFor(fpJaws, fpTable).Count == 1,
                 "catalog link: an unlinked Future Pinball table gets its unambiguous game's PuP choices"
             )
         );
 
-        // The pass over an imported table: links, writes vrtm.json, and only tries once.
+        // The pass over an imported table: links, writes vptm.json, and only tries once.
         var folder = Path.Combine(root, "catalog-link", "Jurassic Park VPW");
         Directory.CreateDirectory(folder);
         var vpx = Path.Combine(folder, "Jurassic Park VPW.vpx");
@@ -129,12 +129,12 @@ public class CatalogLinkTests
             VpxFile = "Jurassic Park VPW.vpx",
             RomNames = ["jupk_513"],
         };
-        File.WriteAllText(Path.Combine(folder, "vrtm.json"), JsonSerializer.Serialize(m));
+        File.WriteAllText(Path.Combine(folder, "vptm.json"), JsonSerializer.Serialize(m));
         var t = new InstalledTable(m, vpx, folder);
         var first = CatalogLink.TryLink(t, games);
         TableInstaller.SaveManifest(t);
         var saved = JsonSerializer.Deserialize<TableManifest>(
-            File.ReadAllText(Path.Combine(folder, "vrtm.json"))
+            File.ReadAllText(Path.Combine(folder, "vptm.json"))
         )!;
         results.Add(
             (
@@ -160,7 +160,7 @@ public class CatalogLinkTests
                     games
                 ) == false
                     && unmatched.CatalogLink == 0,
-                "catalog link: a folder without its own vrtm.json is left alone (no manifest written into it)"
+                "catalog link: a folder without its own vptm.json is left alone (no manifest written into it)"
             )
         );
 
@@ -239,7 +239,7 @@ public class CatalogLinkTests
             VpxFile = Path.GetFileName(avpx),
             CatalogLink = CatalogLink.Version, // the automatic pass already tried it
         };
-        File.WriteAllText(Path.Combine(afolder, "vrtm.json"), JsonSerializer.Serialize(am));
+        File.WriteAllText(Path.Combine(afolder, "vptm.json"), JsonSerializer.Serialize(am));
         var at = new InstalledTable(am, avpx, afolder);
         var auto = CatalogLink.AutoLink(at, [.. games, mmGame]);
         results.Add(
@@ -255,7 +255,7 @@ public class CatalogLinkTests
             )
         );
 
-        // A table folder of your own (no vrtm.json): linked only when the version is sure, the manifest marked as yours.
+        // A table folder of your own (no vptm.json): linked only when the version is sure, the manifest marked as yours.
         var mine = Path.Combine(root, "catalog-link", "My MM");
         Directory.CreateDirectory(mine);
         var mineVpx = Path.Combine(mine, "Medieval Madness VPW v2.0.1.vpx");
@@ -286,8 +286,8 @@ public class CatalogLinkTests
                     && CatalogLink.AutoLink(unsureTable, [mmGame])
                         == CatalogLink.AutoLinkResult.NoGame
                     && unsureTable.Manifest.GameId == ""
-                    && !File.Exists(Path.Combine(unsure, "vrtm.json")),
-                "auto-link: a folder of your own is linked when sure (vrtm.json marked as yours), else left untouched"
+                    && !File.Exists(Path.Combine(unsure, "vptm.json")),
+                "auto-link: a folder of your own is linked when sure (vptm.json marked as yours), else left untouched"
             )
         );
 

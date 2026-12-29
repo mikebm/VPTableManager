@@ -269,7 +269,7 @@ public sealed partial class OtherGamesViewModel(MainViewModel app) : ChildViewMo
                 : FuturePinballBamProfiles.IsApplied(Settings.FpDir)
                     ? "TerryRed's desktop/VR BAM profiles and PinEvent defaults are installed."
                 : FuturePinballBamProfiles.HasBackup(Settings.FpDir)
-                    ? "TerryRed's setup is not fully applied. VRTM has a backup of the original files."
+                    ? "TerryRed's setup is not fully applied. VPTM has a backup of the original files."
                 : "Install TerryRed's BAM profiles and PinEvent defaults from your extracted Essentials package.";
         }
         catch (Exception e)
@@ -497,7 +497,7 @@ public sealed partial class OtherGamesViewModel(MainViewModel app) : ChildViewMo
             !ShowRestoreFpSetup
             || !await Ui.ConfirmAsync(
                 "Restore original Future Pinball setup",
-                "Restore the original Future Pinball registry settings and BAM profile files saved by VRTM?\n\n"
+                "Restore the original Future Pinball registry settings and BAM profile files saved by VPTM?\n\n"
                     + "TerryRed's Future Pinball launch settings will be turned off.",
                 "Restore"
             )

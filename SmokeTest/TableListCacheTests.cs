@@ -41,9 +41,9 @@ public class TableListCacheTests
             true
         );
 
-        var was = Environment.GetEnvironmentVariable("VRTM_DATA_DIR");
+        var was = Environment.GetEnvironmentVariable("VPTM_DATA_DIR");
         var data = Path.Combine(root, "list-data");
-        Environment.SetEnvironmentVariable("VRTM_DATA_DIR", data);
+        Environment.SetEnvironmentVariable("VPTM_DATA_DIR", data);
         try
         {
             TableListCache.Write(
@@ -91,7 +91,7 @@ public class TableListCacheTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("VRTM_DATA_DIR", was);
+            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", was);
         }
     }
 }

@@ -9,17 +9,17 @@ namespace VPTableManager.Services;
 /// </summary>
 public static class ZenScripts
 {
-    public const string CameraScript = "vrtm_camera.lua";
+    public const string CameraScript = "vptm_camera.lua";
 
     /// <summary>Finds the loaded table and logs it; the camera script follows it.</summary>
-    public const string TableScript = "vrtm_table.lua";
+    public const string TableScript = "vptm_table.lua";
 
     /// <summary>Diagnostics: lists what the game has loaded, and shows hidden parts.</summary>
-    public const string InventoryScript = "vrtm_inventory.lua";
-    public const string CabinetScript = "vrtm_cabinet.lua";
+    public const string InventoryScript = "vptm_inventory.lua";
+    public const string CabinetScript = "vptm_cabinet.lua";
 
     /// <summary>Makes the Quest controllers' triggers flip as well as their grips.</summary>
-    public const string QuestScript = "vrtm_quest.lua";
+    public const string QuestScript = "vptm_quest.lua";
 
     static readonly Regex StartLine = new(@"^local START_MODE, [^\r\n]*", RegexOptions.Multiline);
     static readonly Regex KeyboardLine = new(@"^local KEYBOARD = [^\r\n]*", RegexOptions.Multiline);
@@ -136,9 +136,21 @@ public static class ZenScripts
             existing => existing == ScriptText(name)
         );
 
+    /// <summary>UEVR doesn't run a .bak file, so the script is kept without it being loaded.</summary>
+    static void SetAside(string script)
+    {
+        if (File.Exists(script))
+        {
+            // Never over a .bak already there: that one is the player's edited copy.
+            var backup = File.Exists(script + ".bak") ? script + ".old.bak" : script + ".bak";
+            File.Move(script, backup, overwrite: true);
+        }
+    }
+
     static void Install(string profileDir, string name, string? text, Func<string, bool> unedited)
     {
         var path = Path.Combine(profileDir, "scripts", name);
+        SetAside(Path.Combine(profileDir, "scripts", LegacyNames.Old(name)));
         if (File.Exists(path))
         {
             var existing = File.ReadAllText(path);

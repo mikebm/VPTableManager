@@ -4,7 +4,7 @@ using VPTableManager.Services;
 
 /// <summary>
 /// The .directb2s backglass add-on (Backglasses): installed beside the table under the table's own name, from a bare
-/// file or an archive, tracked in vrtm.json, and removed again.
+/// file or an archive, tracked in vptm.json, and removed again.
 /// </summary>
 public class BackglassTests
 {

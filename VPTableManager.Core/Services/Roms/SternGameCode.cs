@@ -167,7 +167,7 @@ public static partial class SternGameCode
                 .CreateDirectory(
                     Path.Combine(
                         Path.GetTempPath(),
-                        "vrtm-stern-" + Guid.NewGuid().ToString("N")[..8]
+                        "vptm-stern-" + Guid.NewGuid().ToString("N")[..8]
                     )
                 )
                 .FullName;
@@ -184,7 +184,7 @@ public static partial class SternGameCode
                 var packed = Path.Combine(work, rom + ".zip");
                 await Task.Run(() => Repack(file, packed), ct);
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                var backup = File.Exists(dest) ? dest + ".vrtm-old" : null;
+                var backup = File.Exists(dest) ? dest + ".vptm-old" : null;
                 if (backup != null)
                 {
                     File.Move(dest, backup, overwrite: true);

@@ -23,9 +23,9 @@ public static class PinballCabinet
     public static string SettingsPath(string installDir, string processName) =>
         Path.Combine(installDir, processName.Split("-Win64")[0], "Mods", "Cabinet", "Settings.ini");
 
-    static string Backup(string ini) => ini + ".vrtm-original";
+    static string Backup(string ini) => LegacyNames.Beside(ini, ".vptm-original");
 
-    static string NoOriginal(string ini) => ini + ".vrtm-none";
+    static string NoOriginal(string ini) => LegacyNames.Beside(ini, ".vptm-none");
 
     /// <summary>Turns cabinet mode on with both windows, keeping the file as it was first found.</summary>
     public static void TurnOn(string ini)
@@ -203,7 +203,7 @@ public static class PinballCabinet
 
             Directory.CreateDirectory(Path.GetDirectoryName(ini)!);
             using var probe = new FileStream(
-                ini + ".vrtm-probe",
+                ini + ".vptm-probe",
                 FileMode.Create,
                 FileAccess.Write,
                 FileShare.None,

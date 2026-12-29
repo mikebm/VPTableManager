@@ -5,7 +5,7 @@ using VPTableManager.Services;
 /// Attract music recorded ahead of time (RomAudioBatch) and the cache behind it (RomAudio), without a real ROM:
 /// the length and format in the cache key, the "gives nothing" marker, which tables a run records, how many run at
 /// once, the recording command line, the music-length setting from older settings files, and WAV → MP3.
-/// Everything runs in a data folder of its own (VRTM_DATA_DIR), never the player's cache.
+/// Everything runs in a data folder of its own (VPTM_DATA_DIR), never the player's cache.
 /// </summary>
 public class RomAudioBatchTests
 {
@@ -15,8 +15,8 @@ public class RomAudioBatchTests
     public static IEnumerable<(bool ok, string name)> Run(string root)
     {
         var data = Path.Combine(root, "romaudio-data");
-        var was = Environment.GetEnvironmentVariable("VRTM_DATA_DIR");
-        Environment.SetEnvironmentVariable("VRTM_DATA_DIR", data);
+        var was = Environment.GetEnvironmentVariable("VPTM_DATA_DIR");
+        Environment.SetEnvironmentVariable("VPTM_DATA_DIR", data);
         try
         {
             foreach (var c in Checks(root))
@@ -26,7 +26,7 @@ public class RomAudioBatchTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("VRTM_DATA_DIR", was);
+            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", was);
             RomAudio.ToMp3 = null;
         }
     }

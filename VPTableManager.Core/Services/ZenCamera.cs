@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace VPTableManager.Services;
 
 /// <summary>
-/// Where the player stands in one of Zen's games, as the camera script (vrtm_camera.lua) keeps it: how the
+/// Where the player stands in one of Zen's games, as the camera script (vptm_camera.lua) keeps it: how the
 /// camera behaves, and the player's height, turn, forward and sideways offsets (game units, about cm, and degrees).
 /// One per game, shared by the script and Setup: UEVR 1.05 gives a script no files, so the script logs each
 /// change, the app reads UEVR's log, and the next launch's copy of the script starts from these.
@@ -43,18 +43,18 @@ public sealed record ZenCamera
     // What the script logs after a button press; with a table's id when the press was made on a table.
     // Its "loaded" line is worded differently, so a session in which nothing was pressed changes nothing.
     static readonly Regex LogLine = new(
-        @"VRTM camera: (cuts|locked|off), height (-?\d{1,6}), turn (-?\d{1,6}), forward (-?\d{1,6})(?:, side (-?\d{1,6}))?(?:, table (\d{1,9}))?\s*$",
+        @"VPTM camera: (cuts|locked|off), height (-?\d{1,6}), turn (-?\d{1,6}), forward (-?\d{1,6})(?:, side (-?\d{1,6}))?(?:, table (\d{1,9}))?\s*$",
         RegexOptions.Multiline
     );
 
-    // vrtm_table.lua's lines: the loaded table, and the list of every table.
+    // vptm_table.lua's lines: the loaded table, and the list of every table.
     static readonly Regex TableNameLine = new(
-        @"VRTM tables?: (\d{1,9}) ([^|\r\n]{1,80}?)[ \t]*(?:\||\r?$)",
+        @"VPTM tables?: (\d{1,9}) ([^|\r\n]{1,80}?)[ \t]*(?:\||\r?$)",
         RegexOptions.Multiline
     );
 
     static readonly Regex SpotLine = new(
-        @"VRTM camera: spot ([\w-]{1,80}) (-?\d{1,7}) (-?\d{1,7}) (-?\d{1,7}) (-?\d{1,6})\s*$",
+        @"VPTM camera: spot ([\w-]{1,80}) (-?\d{1,7}) (-?\d{1,7}) (-?\d{1,7}) (-?\d{1,6})\s*$",
         RegexOptions.Multiline
     );
 

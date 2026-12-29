@@ -463,7 +463,7 @@ public sealed partial class InstalledItem
     /// <summary>The PINemHi choice in the ⋯ menu, which needs no look at the table file.</summary>
     public void ShowPinemhiMenu(AppSettings s)
     {
-        // A loose table has no vrtm.json to keep a choice in: it follows the setting for all tables.
+        // A loose table has no vptm.json to keep a choice in: it follows the setting for all tables.
         PinemhiAvailable = s.PinemhiEnabled && Table is { IsVpx: true, SharedFolder: false };
         PinemhiMenuHeader = Table.Manifest.Pinemhi switch
         {

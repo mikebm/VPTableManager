@@ -73,7 +73,7 @@ std::vector<CursorRow> CursorArrow(int x, int y, int textureWidth, int textureHe
 
 enum class Scene { Unknown, Menu, Table };
 
-// What the table script's "VRTM table:" lines in UEVR's log say: the last one in `text`, or `before`
+// What the table script's "VPTM table:" lines in UEVR's log say: the last one in `text`, or `before`
 // when it has none. Unknown means the script isn't installed, and the panels are always shown.
 Scene SceneFromLog(const std::string& text, Scene before);
 

@@ -358,7 +358,7 @@ public static class MetaAsw
             return false;
         }
 
-        var script = Path.Combine(Path.GetTempPath(), "vrtm-asw.txt");
+        var script = Path.Combine(Path.GetTempPath(), "vptm-asw.txt");
         try
         {
             await File.WriteAllTextAsync(script, $"server: {cmd}\nexit\n");

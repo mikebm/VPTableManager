@@ -38,7 +38,7 @@ static void Pump(int milliseconds) {
 
 static HWND Window(const wchar_t* title, COLORREF colour, int width, int height) {
     static int made = 0;
-    const std::wstring name = L"vrtm-test-" + std::to_wstring(made++);
+    const std::wstring name = L"vptm-test-" + std::to_wstring(made++);
     WNDCLASSW wc{};
     wc.lpfnWndProc = DefWindowProcW;
     wc.hInstance = GetModuleHandleW(nullptr);
@@ -307,14 +307,14 @@ static void Plugin(Gpu& gpu) {
         }
     };
     DeleteFileW(L"log.txt");
-    say("[info] [Plugin] VRTM table: none | has=false\r\n");
+    say("[info] [Plugin] VPTM table: none | has=false\r\n");
     run();
     const auto fresh = gpu.Texture(DXGI_FORMAT_B8G8R8A8_UNORM);
     host::texture = fresh.Get();
     run();
     Check(gpu.Read(fresh.Get())[static_cast<int>(0.19f * Gpu::Height) * Gpu::Width + Gpu::Width / 2] != 0xFFFF0000,
           "nothing is drawn while the log says the game is in its menus");
-    say("[info] [Plugin] VRTM table: 59 X-MEN | has=true\r\n");
+    say("[info] [Plugin] VPTM table: 59 X-MEN | has=true\r\n");
     host::texture = ui.Get();
     run();
     Check(shown(), "and it is again once a table is loaded");
@@ -345,9 +345,9 @@ static void Arrow() {
 
 static void Scenes() {
     using panels::Scene;
-    Check(panels::SceneFromLog("x VRTM table: script loaded\r\n", Scene::Unknown) == Scene::Unknown &&
-              panels::SceneFromLog("VRTM table: 59 X-MEN | has=true\n", Scene::Menu) == Scene::Table &&
-              panels::SceneFromLog("VRTM table: 59 X-MEN |\nVRTM table: none | has=false\nVRTM tables: 1 A\n",
+    Check(panels::SceneFromLog("x VPTM table: script loaded\r\n", Scene::Unknown) == Scene::Unknown &&
+              panels::SceneFromLog("VPTM table: 59 X-MEN | has=true\n", Scene::Menu) == Scene::Table &&
+              panels::SceneFromLog("VPTM table: 59 X-MEN |\nVPTM table: none | has=false\nVPTM tables: 1 A\n",
                                    Scene::Unknown) == Scene::Menu,
           "the log says whether a table is loaded");
 }

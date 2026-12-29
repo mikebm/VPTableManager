@@ -146,7 +146,7 @@ public class PinemhiTests
         var other = Path.Combine(tables, "Other.vpx");
         File.WriteAllText(loose, "");
         File.WriteAllText(other, "");
-        File.WriteAllText(Path.Combine(tables, "vrtm.json"), "{}"); // as one saved for a loose table
+        File.WriteAllText(Path.Combine(tables, "vptm.json"), "{}"); // as one saved for a loose table
         TableInstaller.Remove(
             new InstalledTable(new TableManifest(), loose, tables) { SharedFolder = true }
         );
@@ -220,8 +220,8 @@ public class PinemhiTests
     {
         var results = new List<(bool, string)>();
         var dir = Path.Combine(root, "pinemhi");
-        var was = Environment.GetEnvironmentVariable("VRTM_DATA_DIR");
-        Environment.SetEnvironmentVariable("VRTM_DATA_DIR", Path.Combine(dir, "data"));
+        var was = Environment.GetEnvironmentVariable("VPTM_DATA_DIR");
+        Environment.SetEnvironmentVariable("VPTM_DATA_DIR", Path.Combine(dir, "data"));
         try
         {
             Settings(results, dir);
@@ -234,7 +234,7 @@ public class PinemhiTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("VRTM_DATA_DIR", was);
+            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", was);
         }
 
         return results;
@@ -317,7 +317,7 @@ public class PinemhiTests
                     && after.Contains("on_at_start=1")
                     && after.Contains("key = K")
                     && Pinemhi.ChangedDir() == null
-                    && File.ReadAllText(Pinemhi.IniPath(install) + ".vrtm-backup") == ini,
+                    && File.ReadAllText(Pinemhi.IniPath(install) + ".vptm-backup") == ini,
                 "PINemHi: afterwards its settings go back, except one changed meanwhile; the first original is kept"
             )
         );
@@ -808,7 +808,7 @@ public class PinemhiTests
                     && with.Contains(".RotY = 40")
                     && right.Contains(".X = 1600")
                     && right.Contains(".RotY = -40")
-                    && with.StartsWith("Option Explicit\r\nVrtmPinemhiStart ")
+                    && with.StartsWith("Option Explicit\r\nVptmPinemhiStart ")
                     && PinemhiPanel.WithScript(right, null) == Script,
                 "PINemHi panel: the script block places it on the chosen side and comes out without a trace"
             )

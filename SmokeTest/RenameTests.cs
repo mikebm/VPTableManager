@@ -2,7 +2,7 @@ using System.Text.Json;
 using VPTableManager.Models;
 using VPTableManager.Services;
 
-/// <summary>⋯ → Rename…: the new name is kept in vrtm.json, can go back, and isn't offered where there's no manifest.</summary>
+/// <summary>⋯ → Rename…: the new name is kept in vptm.json, can go back, and isn't offered where there's no manifest.</summary>
 public class RenameTests
 {
     [Fact]
@@ -22,7 +22,7 @@ public class RenameTests
             GameName = "Attack from Mars",
             VpxFile = "AFM.vpx",
         };
-        var manifest = Path.Combine(folder, "vrtm.json");
+        var manifest = Path.Combine(folder, "vptm.json");
         File.WriteAllText(manifest, JsonSerializer.Serialize(m));
         var t = new InstalledTable(m, vpx, folder);
 
@@ -37,7 +37,7 @@ public class RenameTests
                     && saved.GameName == "AFM (my mod)"
                     && saved.OriginalName == "Attack from Mars"
                     && saved.GameId == "afm",
-                "rename: the new name (tidied) is saved in vrtm.json, with the old one, and the catalog link stays"
+                "rename: the new name (tidied) is saved in vptm.json, with the old one, and the catalog link stays"
             )
         );
 
@@ -129,7 +129,7 @@ public class RenameTests
         results.Add(
             (
                 fpRenamed
-                    && File.Exists(Path.Combine(fpDir, "Space Station.vrtm.json"))
+                    && File.Exists(Path.Combine(fpDir, "Space Station.vptm.json"))
                     && fpAgain.Manifest.GameName == "Orbit"
                     && fpAgain.Manifest.OriginalName == "Space Station"
                     && !TableInstaller.CanRename(fpAgain),
@@ -166,13 +166,13 @@ public class RenameTests
             )
         );
 
-        // A folder you set up yourself: renaming (or linking) writes a vrtm.json marked as yours, and Remove then
+        // A folder you set up yourself: renaming (or linking) writes a vptm.json marked as yours, and Remove then
         // deletes only the table file and that manifest, never the folder and what else is in it.
         var handOther = Path.Combine(hand, "my notes.txt");
         File.WriteAllText(handOther, "keep me");
         var handRenamed =
             TableInstaller.CanRename(handTable) && TableInstaller.Rename(handTable, "Mine");
-        var handManifest = Path.Combine(hand, "vrtm.json");
+        var handManifest = Path.Combine(hand, "vptm.json");
         var handSaved = File.Exists(handManifest)
             ? JsonSerializer.Deserialize<TableManifest>(File.ReadAllText(handManifest))
             : null;
@@ -186,7 +186,7 @@ public class RenameTests
                     && File.Exists(handOther)
                     && !File.Exists(handVpx)
                     && !File.Exists(handManifest),
-                "rename: a hand-made folder's vrtm.json is marked as yours, and Remove keeps the folder and its other files"
+                "rename: a hand-made folder's vptm.json is marked as yours, and Remove keeps the folder and its other files"
             )
         );
 
@@ -195,7 +195,7 @@ public class RenameTests
         Directory.CreateDirectory(twdFolder);
         var twdVpx = Path.Combine(twdFolder, "TWD LE 4K.vpx");
         File.WriteAllText(twdVpx, "x");
-        var twdManifest = Path.Combine(twdFolder, "vrtm.json");
+        var twdManifest = Path.Combine(twdFolder, "vptm.json");
         var unmatched = new TableManifest
         {
             GameName = "The Walking Dead LE Premium 4K Stern 2014",
@@ -336,7 +336,7 @@ public class RenameTests
         Directory.CreateDirectory(romFolder);
         var romVpx = Path.Combine(romFolder, "Mars.vpx");
         File.WriteAllText(romVpx, "x");
-        var romManifest = Path.Combine(romFolder, "vrtm.json");
+        var romManifest = Path.Combine(romFolder, "vptm.json");
         var wrong = new TableManifest
         {
             GameId = "wrong",

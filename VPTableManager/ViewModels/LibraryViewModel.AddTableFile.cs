@@ -600,7 +600,7 @@ public sealed partial class LibraryViewModel
         var name = Path.GetFileName(file);
         var games = App.Catalog.AllGames;
         var guesses = TableFileMatch.Guess(file, games);
-        // A dragged table with a vrtm.json already says which game it is: offer that first.
+        // A dragged table with a vptm.json already says which game it is: offer that first.
         if (
             dropped
             && TableInstaller.ManifestBeside(file) is { GameId: not "" } beside
@@ -818,7 +818,7 @@ public sealed partial class LibraryViewModel
         } while (tf == null);
 
         // A rescan while the dialogs were open replaces the item's table (a job may have saved add-ons or ROMs
-        // to vrtm.json meanwhile): link the current one, not the one read before.
+        // to vptm.json meanwhile): link the current one, not the one read before.
         table = item.Table;
         var old = table.Manifest.GameName;
         // The outcome goes in the Downloads tray, where it can be cleared like any other job.
@@ -827,13 +827,13 @@ public sealed partial class LibraryViewModel
         if (!item.CanRename)
         {
             job.Finish(
-                "Its table file or vrtm.json is gone, so the link can't be saved. Rescan My Tables and try again.",
+                "Its table file or vptm.json is gone, so the link can't be saved. Rescan My Tables and try again.",
                 error: true
             );
             return true;
         }
 
-        // An update, add-on or ROM job on this table rewrites its vrtm.json from what it read at the start.
+        // An update, add-on or ROM job on this table rewrites its vptm.json from what it read at the start.
         if (!App.Status.TryBeginBusy(table.TablePath))
         {
             job.Finish(

@@ -64,7 +64,7 @@ public static class NativeCopy
         }
     }
 
-    static readonly string Root = Path.Combine(Path.GetTempPath(), "VrTableManager", "native");
+    static readonly string Root = Path.Combine(Path.GetTempPath(), "VPTableManager", "native");
 
     static int _cleaned;
 

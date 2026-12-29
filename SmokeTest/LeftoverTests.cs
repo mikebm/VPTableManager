@@ -42,24 +42,24 @@ public class LeftoverTests
         var temp = Path.Combine(root, "temp");
         var old = DateTime.Now.AddDays(-3);
 
-        var install = Path.GetDirectoryName(Put(Path.Combine(temp, "vrtm-1a2b3c4d", "t.vpx")))!;
-        var rec = Path.Combine(temp, "vrtm-romaudio-0010fbed");
+        var install = Path.GetDirectoryName(Put(Path.Combine(temp, "vptm-1a2b3c4d", "t.vpx")))!;
+        var rec = Path.Combine(temp, "vptm-romaudio-0010fbed");
         Put(Path.Combine(rec, "roms", "afm.zip"));
-        var update = Path.GetDirectoryName(Put(Path.Combine(temp, "vrtm-update-1.4.2", "a")))!;
-        var video = Put(Path.Combine(temp, "vrtm-0a1b2c3d.mp4"));
-        var ini = Put(Path.Combine(temp, "vrtm-ini-0a1b2c3d.ini")); // your .ini: never
+        var update = Path.GetDirectoryName(Put(Path.Combine(temp, "vptm-update-1.4.2", "a")))!;
+        var video = Put(Path.Combine(temp, "vptm-0a1b2c3d.mp4"));
+        var ini = Put(Path.Combine(temp, "vptm-ini-0a1b2c3d.ini")); // your .ini: never
         var other = Path.GetDirectoryName(Put(Path.Combine(temp, "someone-else", "a")))!;
-        var named = Path.GetDirectoryName(Put(Path.Combine(temp, "vrtm-staged", "a")))!; // not one of ours
+        var named = Path.GetDirectoryName(Put(Path.Combine(temp, "vptm-staged", "a")))!; // not one of ours
         foreach (var p in new[] { install, rec, update, video, ini, other, named })
         {
             Age(p, old);
         }
         // Old folder, but a file in it was written just now: still in use.
-        var busy = Path.Combine(temp, "vrtm-romaudio-ffffffff");
+        var busy = Path.Combine(temp, "vptm-romaudio-ffffffff");
         Put(Path.Combine(busy, "roms", "old.zip"));
         Age(busy, old);
         Put(Path.Combine(busy, "roms", "new.zip"));
-        var fresh = Path.GetDirectoryName(Put(Path.Combine(temp, "vrtm-9a8b7c6d", "t.vpx")))!;
+        var fresh = Path.GetDirectoryName(Put(Path.Combine(temp, "vptm-9a8b7c6d", "t.vpx")))!;
 
         var freed = TempLeftovers.Sweep(temp, TimeSpan.FromDays(1));
         results.Add(

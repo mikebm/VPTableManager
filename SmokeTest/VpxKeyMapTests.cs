@@ -44,8 +44,8 @@ public class VpxKeyMapTests
         var own = Path.Combine(s.VpxDir, "VPinballX.ini");
         var vrIni = VpxSetup.VrIniPath(s);
         var desktopIni = VpxSetup.DesktopIniPath(s);
-        var oldPrefs = Environment.GetEnvironmentVariable("VRTM_VPX_PREFS");
-        Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", Path.Combine(dir, "no prefs")); // the base is the ini beside VPX
+        var oldPrefs = Environment.GetEnvironmentVariable("VPTM_VPX_PREFS");
+        Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", Path.Combine(dir, "no prefs")); // the base is the ini beside VPX
         try
         {
             string Get(string file, string mapping) => VpxKeyMap.Value(IniFile.Read(file), mapping);
@@ -229,12 +229,12 @@ public class VpxKeyMapTests
             var prefsIni = Path.Combine(prefs, "10.8", "VPinballX.ini");
             Directory.CreateDirectory(Path.GetDirectoryName(prefsIni)!);
             File.WriteAllText(prefsIni, "[Input]\nDevices = Key\nMapping.Start = Key;31\n");
-            Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", prefs);
+            Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", prefs);
             yield return (
                 VpxInput.FindDesktopIni(s) == prefsIni && VpxIniLayers.BasePath(s) == prefsIni,
                 "keymap: the import uses the VPinballX.ini VPX loads, not a stale one beside the exe"
             );
-            Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", Path.Combine(dir, "no prefs"));
+            Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", Path.Combine(dir, "no prefs"));
             File.Delete(desktopIni);
 
             // The override sets only the leader: in that mode the followers go by the override's leader.
@@ -465,7 +465,7 @@ public class VpxKeyMapTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", oldPrefs);
+            Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", oldPrefs);
         }
     }
 }

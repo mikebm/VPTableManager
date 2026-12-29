@@ -21,7 +21,7 @@ public static partial class ExciterBoost
 
     public const int Max = 12;
 
-    public const string FileName = "vrtm-exciters.txt";
+    public const string FileName = "vptm-exciters.txt";
 
     const string IncludeLine = "Include: " + FileName;
 
@@ -103,8 +103,44 @@ public static partial class ExciterBoost
         return string.Join("\r\n", text) + "\r\n";
     }
 
+    /// <summary>Takes over a boost saved under the old file name, and the line in config.txt that loads it.</summary>
+    static void AdoptOld(string folder)
+    {
+        var old = Path.Combine(folder, LegacyNames.Old(FileName));
+        var file = Path.Combine(folder, FileName);
+        var config = Path.Combine(folder, "config.txt");
+        if (!File.Exists(old) || File.Exists(file) || !File.Exists(config))
+        {
+            return;
+        }
+
+        try
+        {
+            File.Copy(old, file);
+            var (text, encoding) = Load(config);
+            var line = "Include: " + LegacyNames.Old(FileName);
+            File.WriteAllBytes(
+                config,
+                encoding.GetBytes(
+                    text.Replace(line, IncludeLine, StringComparison.OrdinalIgnoreCase)
+                )
+            );
+            File.Delete(old);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Tried again next time; a half-made copy would stop that.
+            try
+            {
+                File.Delete(file);
+            }
+            catch (Exception again) when (again is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     public static Boost Read(string folder)
     {
+        AdoptOld(folder);
         var file = Path.Combine(folder, FileName);
         return File.Exists(file) && Saved().Match(File.ReadAllText(file)) is { Success: true } m
             ? new(Number(m, 1), Number(m, 2), Number(m, 3))
@@ -117,6 +153,7 @@ public static partial class ExciterBoost
     /// <summary>Writes the boost, or takes it out when every value is zero.</summary>
     public static void Apply(string folder, string deviceName, Boost boost, string? shaker = null)
     {
+        AdoptOld(folder);
         boost = new(Limit(boost.Exciters), Limit(boost.Front), Limit(boost.Shaker));
         if (boost == Boost.None)
         {
@@ -129,7 +166,7 @@ public static partial class ExciterBoost
         var (text, encoding) = Load(config);
         if (!HasInclude(text))
         {
-            var backup = config + ".vrtm-backup";
+            var backup = LegacyNames.Beside(config, ".vptm-backup");
             if (!File.Exists(backup))
             {
                 File.Copy(config, backup);
@@ -145,6 +182,7 @@ public static partial class ExciterBoost
     /// <summary>Takes the include line and the app's file out. The rest of config.txt stays as it is.</summary>
     public static void Remove(string folder)
     {
+        AdoptOld(folder);
         var config = Path.Combine(folder, "config.txt");
         if (File.Exists(config))
         {
@@ -195,7 +233,7 @@ public static partial class ExciterBoost
     static bool HasInclude(string text) => IncludePattern().IsMatch(text);
 
     [GeneratedRegex(
-        @"^Include: vrtm-exciters\.txt[ \t]*(\r?\n|$)",
+        @"^Include: vptm-exciters\.txt[ \t]*(\r?\n|$)",
         RegexOptions.Multiline | RegexOptions.IgnoreCase
     )]
     private static partial Regex IncludePattern();

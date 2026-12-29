@@ -54,8 +54,8 @@ public class PlaySessionTests : SmokeBase
         }
         var repo = FindRepo(AppContext.BaseDirectory) ?? FindRepo(Directory.GetCurrentDirectory());
 
-        // VRTM_MANAGER_EXE: a manager built elsewhere (-o), e.g. while the usual build output is locked by a running copy.
-        var managerExe = Environment.GetEnvironmentVariable("VRTM_MANAGER_EXE")
+        // VPTM_MANAGER_EXE: a manager built elsewhere (-o), e.g. while the usual build output is locked by a running copy.
+        var managerExe = Environment.GetEnvironmentVariable("VPTM_MANAGER_EXE")
             is { Length: > 0 } builtElsewhere
             ? builtElsewhere
             : Path.Combine(

@@ -43,7 +43,7 @@ public class VpxImportTests : SmokeBase
             );
             Check(
                 File.Exists(Path.Combine(into.TablesDir, "Loose Table", "Loose Table.directb2s"))
-                    && File.Exists(Path.Combine(into.TablesDir, "Folder Table", "vrtm.json")),
+                    && File.Exists(Path.Combine(into.TablesDir, "Folder Table", "vptm.json")),
                 "import: loose table gets its own folder with its backglass"
             );
             Check(
@@ -121,7 +121,7 @@ public class VpxImportTests : SmokeBase
             var nvramCopied = File.Exists(nvram);
             File.WriteAllText(nvram, "played");
             // PinMAME (not here) would have said the clone needs its parent set.
-            var afmManifestPath = Path.Combine(afmDir, "vrtm.json");
+            var afmManifestPath = Path.Combine(afmDir, "vptm.json");
             var afmManifest = System.Text.Json.JsonSerializer.Deserialize<TableManifest>(
                 File.ReadAllText(afmManifestPath)
             )!;

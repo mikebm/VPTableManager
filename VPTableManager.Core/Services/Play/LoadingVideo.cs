@@ -7,7 +7,7 @@ namespace VPTableManager.Services;
 /// <list type="bullet">
 /// <item>per table, in <c>&lt;table folder&gt;\medias\loading-video</c>: from the catalog's media pack (Popper's
 /// <c>Loading\</c> video) or a video you chose;</item>
-/// <item>for every other table, one you chose for all of them, in <c>%APPDATA%\VrTableManager\loading-video</c>.</item>
+/// <item>for every other table, one you chose for all of them, in <c>%APPDATA%\VPTableManager\loading-video</c>.</item>
 /// </list>
 /// The frames are made by the manager (it has the video decoder); the lobby only reads them.
 /// </summary>

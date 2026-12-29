@@ -105,7 +105,7 @@ public class FpSetupTests
 
         if (OperatingSystem.IsWindows())
         {
-            var registryPath = $@"SOFTWARE\VrTableManagerSmokeTest\{Guid.NewGuid():N}";
+            var registryPath = $@"SOFTWARE\VPTableManagerSmokeTest\{Guid.NewGuid():N}";
             var appliedProfiles = false;
             try
             {
@@ -328,9 +328,9 @@ public class FpSetupTests
 
         if (OperatingSystem.IsWindows())
         {
-            var oldDataDir = Environment.GetEnvironmentVariable("VRTM_DATA_DIR");
+            var oldDataDir = Environment.GetEnvironmentVariable("VPTM_DATA_DIR");
             var profileDataDir = Path.Combine(root, "future-pinball-profile-data");
-            Environment.SetEnvironmentVariable("VRTM_DATA_DIR", profileDataDir);
+            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", profileDataDir);
             var profileFpDir = Path.Combine(root, "future-pinball-profile-target");
             var downloadsDir = Path.Combine(root, "Downloads");
             var sourceRoot = Path.Combine(
@@ -451,7 +451,7 @@ public class FpSetupTests
             }
             finally
             {
-                Environment.SetEnvironmentVariable("VRTM_DATA_DIR", oldDataDir);
+                Environment.SetEnvironmentVariable("VPTM_DATA_DIR", oldDataDir);
             }
         }
 
@@ -486,7 +486,7 @@ public class FpSetupTests
 
         if (OperatingSystem.IsWindows())
         {
-            var profileKey = $@"Software\VrTableManager\SmokeTest\{Guid.NewGuid():N}";
+            var profileKey = $@"Software\VPTableManager\SmokeTest\{Guid.NewGuid():N}";
             var gamePlayerKey = profileKey + @"\GamePlayer";
             var editorKey = profileKey + @"\Editor";
             var backupPath = Path.Combine(root, "future-pinball-profile-backup.json");

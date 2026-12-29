@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The app's name before the rename: the release ships it beside VPTableManager.exe (scripts\release.ps1). -->
+    <AssemblyName>VrTableManager</AssemblyName>
+    <ApplicationIcon>..\VPTableManager\Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+</Project>

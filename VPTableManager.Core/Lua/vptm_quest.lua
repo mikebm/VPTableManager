@@ -1,6 +1,6 @@
 -- VR Table Manager: Quest (VR) controllers for Pinball FX / Pinball M.
 -- Installed by the app before each VR launch when Quest controllers are turned on in Setup; a changed
--- copy is kept as vrtm_quest.lua.bak.
+-- copy is kept as vptm_quest.lua.bak.
 --
 -- UEVR 1.05 already turns the controllers into a gamepad: grips are LB / RB, triggers LT / RT, the
 -- right A / B buttons A / X, the left X / Y buttons B / Y, the sticks and their clicks as they are,
@@ -30,4 +30,4 @@ uevr.sdk.callbacks.on_xinput_get_state(function(retval, user_index, state)
     end
 end)
 
-uevr.params.functions.log_info("VRTM quest: loaded")
+uevr.params.functions.log_info("VPTM quest: loaded")

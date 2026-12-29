@@ -9,10 +9,10 @@
     <RootNamespace>PinballLobby</RootNamespace>
   </PropertyGroup>
 
-  <!-- scripts\release.ps1 exports the lobby without a .NET of its own (VRTM_SHARED_DOTNET=1): the release's lobby
+  <!-- scripts\release.ps1 exports the lobby without a .NET of its own (VPTM_SHARED_DOTNET=1): the release's lobby
        runs on the manager's .NET, which the release lays out like a .NET install. Any other export stays
        self-contained. -->
-  <PropertyGroup Condition="'$(VRTM_SHARED_DOTNET)' == '1'">
+  <PropertyGroup Condition="'$(VPTM_SHARED_DOTNET)' == '1'">
     <SelfContained>false</SelfContained>
   </PropertyGroup>
 

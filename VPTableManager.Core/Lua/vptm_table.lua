@@ -2,19 +2,19 @@
 -- Installed by the app before each VR launch.
 --
 -- A few times a second this asks the game which table is active and writes it to UEVR's log when it changes:
---   VRTM table: <id> <short name> | has=<a table is loaded> ctx=<active id> level=<map> name=<name>
---   VRTM table: none | ...
--- and lists every table the game knows, once ("VRTM tables: <id> <short name>"). The camera script
--- reads the VRTM_table_id it sets here, to keep a position per table. Nothing in the game is changed.
+--   VPTM table: <id> <short name> | has=<a table is loaded> ctx=<active id> level=<map> name=<name>
+--   VPTM table: none | ...
+-- and lists every table the game knows, once ("VPTM tables: <id> <short name>"). The camera script
+-- reads the VPTM_table_id it sets here, to keep a position per table. Nothing in the game is changed.
 --
 -- It looks inside the game's objects, so UEVR has to search them as the game starts.
 
 local INTERVAL = 0.2 -- seconds between looks: the cabinet waits on this
 local MOST_TABLES = 500
 
--- Set by vrtm_inventory.lua when "Diagnostics" is ticked on Setup.
+-- Set by vptm_inventory.lua when "Diagnostics" is ticked on Setup.
 local function diagnostics()
-    return VRTM_diagnostics == true
+    return VPTM_diagnostics == true
 end
 
 local function log(text)
@@ -45,7 +45,7 @@ local function complain(problem)
     problem = tostring(problem)
     if not complained[problem] then
         complained[problem] = true
-        log("VRTM table: problem: " .. problem)
+        log("VPTM table: problem: " .. problem)
     end
 end
 
@@ -79,7 +79,7 @@ local function list_tables(holder)
     end
 
     listed = true
-    log("VRTM tables: the game knows " .. count)
+    log("VPTM tables: the game knows " .. count)
     for index = 0, math.min(count, MOST_TABLES) - 1 do
         local info = try(function()
             return holder:GetTableInfoByIndex(index)
@@ -91,7 +91,7 @@ local function list_tables(holder)
             local short = text_of(try(function()
                 return info.ShortName
             end))
-            log("VRTM tables: " .. id .. " " .. (short or "?"))
+            log("VPTM tables: " .. id .. " " .. (short or "?"))
         end
     end
 end
@@ -99,7 +99,7 @@ end
 local function look()
     local engine, instance, holder, handler = find_parts()
     if not holder then
-        VRTM_table_id, VRTM_table_name, VRTM_in_menu, VRTM_level = nil, nil, nil, nil
+        VPTM_table_id, VPTM_table_name, VPTM_in_menu, VPTM_level = nil, nil, nil, nil
         misses = misses + 1
         if misses == 150 then
             local chain, class = {}, instance and try(function()
@@ -143,13 +143,13 @@ local function look()
 
     -- Unknown "has" counts as loaded: better a wrong position than never a table.
     local playing = has ~= false and id ~= nil and id > 0
-    VRTM_table_id = playing and id or nil
-    VRTM_table_name = playing and short or nil
-    VRTM_level = level
+    VPTM_table_id = playing and id or nil
+    VPTM_table_name = playing and short or nil
+    VPTM_level = level
     -- Only a plain "no table": a game that can't say mustn't hold the view as if in the menus.
-    VRTM_in_menu = has == false
+    VPTM_in_menu = has == false
 
-    local line = string.format("VRTM table: %s | has=%s ctx=%s level=%s name=%s",
+    local line = string.format("VPTM table: %s | has=%s ctx=%s level=%s name=%s",
         playing and (id .. " " .. (short or "?")) or "none",
         tostring(has), tostring(active), tostring(level), tostring(name))
     if line ~= last_line then
@@ -158,7 +158,7 @@ local function look()
     end
 end
 
--- Whether the game is paused or shows a pause menu on a table: the plugin reads "VRTM pause: yes/no" to let the
+-- Whether the game is paused or shows a pause menu on a table: the plugin reads "VPTM pause: yes/no" to let the
 -- controllers point at that menu. Looked at once a second, and only on a table.
 local next_pause, was_paused, pause_seen, pause_closed = 0, nil, {}, nil
 
@@ -182,7 +182,7 @@ local function pause_look()
                 if pause_closed == nil then
                     pause_closed = shown
                     if diagnostics() then
-                        log("VRTM pause: the pause screen is " .. tostring(shown) .. " when closed")
+                        log("VPTM pause: the pause screen is " .. tostring(shown) .. " when closed")
                     end
                 elseif shown ~= pause_closed then
                     paused, why = true, name .. " " .. tostring(shown)
@@ -193,7 +193,7 @@ local function pause_look()
     end
     if paused and why and diagnostics() and not pause_seen[why] then
         pause_seen[why] = true
-        log("VRTM pause: seen " .. why)
+        log("VPTM pause: seen " .. why)
     end
     return paused
 end
@@ -206,22 +206,22 @@ uevr.sdk.callbacks.on_pre_engine_tick(function()
     next_at = now + INTERVAL
     if now >= next_pause then
         next_pause = now + 1.0
-        if VRTM_table_id == nil then
+        if VPTM_table_id == nil then
             pause_closed = nil
         end
-        local paused = VRTM_table_id ~= nil and (try(pause_look) or false)
+        local paused = VPTM_table_id ~= nil and (try(pause_look) or false)
         if paused ~= was_paused then
             was_paused = paused
-            log("VRTM pause: " .. (paused and "yes" or "no"))
+            log("VPTM pause: " .. (paused and "yes" or "no"))
         end
     end
 
     local ok, problem = pcall(look)
     if not ok then
-        VRTM_table_id, VRTM_table_name, VRTM_in_menu, VRTM_level = nil, nil, nil, nil
+        VPTM_table_id, VPTM_table_name, VPTM_in_menu, VPTM_level = nil, nil, nil, nil
         complain(problem)
         next_at = now + 10
     end
 end)
 
-log("VRTM table: script loaded")
+log("VPTM table: script loaded")

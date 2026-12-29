@@ -164,7 +164,7 @@
                        Text="Cabinet play uses your own VPinballX.ini with the cabinet file on top. The screens and the view above are saved there, and so is a setting you change in VPX's menu while playing on the cabinet. Edit the file while no table is running." />
             <WrapPanel>
               <Button Classes="small" Content="EDIT CABINET SETTINGS" Margin="0,0,8,0" Command="{Binding App.Vpx.OpenCabinetIniCommand}"
-                      ToolTip.Tip="VrTableManager-Cabinet.ini beside VPX: settings for cabinet play only, on top of yours." />
+                      ToolTip.Tip="VPTableManager-Cabinet.ini beside VPX: settings for cabinet play only, on top of yours." />
             </WrapPanel>
           </StackPanel>
         </Border>

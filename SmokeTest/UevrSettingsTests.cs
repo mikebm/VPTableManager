@@ -18,7 +18,7 @@ public class UevrSettingsTests : SmokeBase
             var dir = Path.Combine(root, "uevr");
             Directory.CreateDirectory(dir);
             var cfg = Path.Combine(dir, "config.txt");
-            var bak = Path.Combine(dir, "config.vrtm-original.txt");
+            var bak = Path.Combine(dir, "config.vptm-original.txt");
             var real = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "UnrealVRMod",

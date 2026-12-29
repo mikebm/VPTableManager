@@ -47,7 +47,7 @@ public static class Backglasses
 
     /// <summary>
     /// Installs a downloaded .directb2s, or the one in an archive or folder, as the table's backglass (replacing the
-    /// one there). Returns what to record in vrtm.json, the file it took and how many the download had.
+    /// one there). Returns what to record in vptm.json, the file it took and how many the download had.
     /// </summary>
     public static (InstalledAddon Record, string From, int Count) Install(
         string downloaded,

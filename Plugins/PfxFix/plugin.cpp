@@ -15,7 +15,7 @@ namespace {
 const UEVR_PluginInitializeParam* g_param = nullptr;
 
 void Log(const std::string& text) {
-    g_param->functions->log_info("VRTM fix: %s", text.c_str());
+    g_param->functions->log_info("VPTM fix: %s", text.c_str());
 }
 
 void OnPresent() {

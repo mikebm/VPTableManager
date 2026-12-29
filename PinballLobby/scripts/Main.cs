@@ -1385,7 +1385,7 @@ public partial class Main : Node3D
         {
             where += ": " + Groups[g].Label;
         }
-        // Shared with the manager: plays and time are counted by VrTableManager --play.
+        // Shared with the manager: plays and time are counted by VPTableManager --play.
         var lines = new List<string>
         {
             t.Subtitle,

@@ -7,7 +7,7 @@
   2. Runs the tests (skip with -SkipTests).
   3. Publishes the manager for win-x64 with .NET beside it, laid out like a .NET install (host, shared), so no .NET
      install is needed to run it.
-  4. Exports the VR lobby with Godot next to the app (VrTableManager\PinballLobby\bin\PinballLobby.exe), running on that same
+  4. Exports the VR lobby with Godot next to the app (VPTableManager\PinballLobby\bin\PinballLobby.exe), running on that same
      .NET, so players need neither the Godot editor nor the .NET SDK, and runs its self-test from the export. Needs
      the Godot .NET editor (-Godot, else the one the app downloads) and its export templates installed.
   5. Zips it (plus a .sha256), tags v<Version>, pushes the tag and creates the GitHub release with
@@ -45,8 +45,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $tag = "v$Version"
 $out = Join-Path $root "artifacts\release"
-$stage = Join-Path $out "VrTableManager"
-$zip = Join-Path $out "VrTableManager-$Version-win-x64.zip"
+$stage = Join-Path $out "VPTableManager"
+$zip = Join-Path $out "VPTableManager-$Version-win-x64.zip"
+# The same files under the old name, for the updater in VR Table Manager (0.20.3 and earlier): it only takes an asset
+# called VrTableManager-…, and a VrTableManager\ folder in it. Every release has to carry it.
+$oldZip = Join-Path $out "VrTableManager-$Version-win-x64.zip"
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Run($exe, [string[]] $arguments) {
@@ -89,12 +92,12 @@ Write-Host "Releasing $tag of $Repo from $branch @ $($commit.Substring(0,7))"
 if (-not $SkipTests) {
     Step "Running the tests"
     # Releases also run the live GitHub checks; everyday runs leave GitHub alone (it allows 60 calls an hour).
-    $env:VRTM_LIVE = '1'
+    $env:VPTM_LIVE = '1'
     try {
         Run dotnet @('test', (Join-Path $root 'SmokeTest'), '-c', 'Release')
     }
     finally {
-        Remove-Item Env:VRTM_LIVE -ErrorAction SilentlyContinue
+        Remove-Item Env:VPTM_LIVE -ErrorAction SilentlyContinue
     }
 }
 
@@ -120,7 +123,7 @@ $sharedDir = Join-Path $stage "shared\Microsoft.NETCore.App\$runtimeVersion"
 # Runs a release exe with .NET's host tracing on and checks it ran on the release's own .NET, not one installed on
 # this PC (which it would quietly fall back to).
 function RunOnShippedDotnet($exe, [string[]] $arguments, [int] $expectedExit, $what) {
-    $trace = Join-Path ([IO.Path]::GetTempPath()) "vrtm-release-host-trace.txt"
+    $trace = Join-Path ([IO.Path]::GetTempPath()) "vptm-release-host-trace.txt"
     Remove-Item $trace -ErrorAction SilentlyContinue
     $env:COREHOST_TRACE = '1'; $env:COREHOST_TRACEFILE = $trace
     try {
@@ -154,6 +157,11 @@ foreach ($f in @('coreclr.dll', 'hostpolicy.dll', 'System.Private.CoreLib.dll', 
 }
 # Exits 11 ("nothing to record") without its arguments: the manager's code ran, and on which .NET is in the trace.
 RunOnShippedDotnet (Join-Path $stage 'VPTableManager.exe') @('--record-rom-audio') 11 'The manager'
+# VrTableManager.exe, which starts VPTableManager.exe: for shortcuts, front ends and the old updater.
+Run dotnet @('publish', (Join-Path $root 'LegacyLauncher\LegacyLauncher.csproj'), '-c', 'Release', '-r', 'win-x64',
+    '--self-contained', 'false', '-p:AppHostDotNetSearch=AppRelative', '-p:AppHostRelativeDotNet=.',
+    "-p:Version=$Version", "-p:SourceRevisionId=$commit", '-o', $stage, '-nologo')
+RunOnShippedDotnet (Join-Path $stage 'VrTableManager.exe') @('--record-rom-audio') 11 'VrTableManager.exe'
 foreach ($f in 'pfx_fix.dll', 'pfx_panels.dll') {
     if (-not (Test-Path (Join-Path $stage "uevr-plugin\$f"))) { throw "The publish didn't include uevr-plugin\$f" }
 }
@@ -165,7 +173,7 @@ if ((Get-Content (Join-Path $lobbySrc 'PinballLobby.csproj') -Raw) -notmatch 'Go
 $godotVersion = $Matches.v
 if (-not $Godot) {
     # The editor VR Table Manager downloads to run the lobby from source.
-    $Godot = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'VrTableManager\godot') -Recurse -Filter "Godot_v$godotVersion-stable_mono_win64_console.exe" -ErrorAction SilentlyContinue |
+    $Godot = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'VPTableManager\godot') -Recurse -Filter "Godot_v$godotVersion-stable_mono_win64_console.exe" -ErrorAction SilentlyContinue |
         Select-Object -First 1 -ExpandProperty FullName
 }
 if (-not $Godot -or -not (Test-Path $Godot)) { throw "No Godot $godotVersion .NET editor found. Pass -Godot <path to Godot_v$godotVersion-stable_mono_win64_console.exe>, or launch the VR lobby from a source build of the app once (it downloads it)." }
@@ -179,11 +187,11 @@ $lobbyOut = Join-Path $stage 'PinballLobby\bin'
 $lobbyData = Join-Path $lobbyOut 'data_PinballLobby_windows_x86_64'
 New-Item -ItemType Directory -Force $lobbyOut | Out-Null
 # Builds the lobby's C# in Release (with the .NET SDK) and packs it with its assets: PinballLobby.exe, PinballLobby.pck, its
-# console wrapper (PREPARE TABLES reads its output) and data_PinballLobby_windows_x86_64 (its code). VRTM_SHARED_DOTNET
+# console wrapper (PREPARE TABLES reads its output) and data_PinballLobby_windows_x86_64 (its code). VPTM_SHARED_DOTNET
 # makes it framework-dependent (see PinballLobby.csproj): no .NET of its own.
-$env:VRTM_SHARED_DOTNET = '1'
+$env:VPTM_SHARED_DOTNET = '1'
 try { Run $Godot @('--headless', '--path', $lobbySrc, '--export-release', 'Windows', (Join-Path $lobbyOut 'PinballLobby.exe')) }
-finally { Remove-Item Env:VRTM_SHARED_DOTNET -ErrorAction SilentlyContinue }
+finally { Remove-Item Env:VPTM_SHARED_DOTNET -ErrorAction SilentlyContinue }
 # Godot can report success after an export that wrote nothing, so check.
 foreach ($f in @('PinballLobby.exe', 'PinballLobby.pck', 'PinballLobby.console.exe', 'data_PinballLobby_windows_x86_64\PinballLobby.dll', 'data_PinballLobby_windows_x86_64\PinballLobby.runtimeconfig.json')) {
     if (-not (Test-Path (Join-Path $lobbyOut $f))) { throw "The lobby export didn't write $f" }
@@ -218,7 +226,7 @@ app and the lobby run on).
 Needs: Windows 10/11 x64, a web browser (table sites are downloaded from in it), a Quest with Meta Quest Link
 or Virtual Desktop. Nothing else to install: the app and the VR lobby both run on the .NET included here.
 
-Settings, favourites and play stats live in %APPDATA%\VrTableManager, so a new version can be
+Settings, favourites and play stats live in %APPDATA%\VPTableManager, so a new version can be
 unzipped over or beside an old one.
 
 Built from $Repo @ $commit
@@ -228,18 +236,22 @@ Step "Zipping"
 # Entry by entry: in Windows PowerShell both Compress-Archive and ZipFile.CreateFromDirectory write
 # '\' in entry names, which other unzip tools treat as part of the file name.
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
-try {
-    $base = Split-Path $stage -Parent
-    foreach ($file in Get-ChildItem $stage -Recurse -File -Force) {
-        $entry = $file.FullName.Substring($base.Length + 1).Replace('\', '/')
-        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+function Zip($path, $folder) {
+    $archive = [IO.Compression.ZipFile]::Open($path, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in Get-ChildItem $stage -Recurse -File -Force) {
+            $entry = "$folder/" + $file.FullName.Substring($stage.Length + 1).Replace('\', '/')
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
     }
+    finally { $archive.Dispose() }
+    $hash = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $(Split-Path $path -Leaf)" | Set-Content "$path.sha256" -Encoding ASCII
+    Write-Host ("{0} ({1:N0} MB)`nSHA-256 {2}" -f $path, ((Get-Item $path).Length / 1MB), $hash)
+    $hash
 }
-finally { $archive.Dispose() }
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ASCII
-Write-Host ("{0} ({1:N0} MB)`nSHA-256 {2}" -f $zip, ((Get-Item $zip).Length / 1MB), $hash)
+$hash = Zip $zip 'VPTableManager'
+Zip $oldZip 'VrTableManager' | Out-Null
 
 if ($NoPublish) { Write-Host "`n-NoPublish: stopped before tagging and uploading." -ForegroundColor Yellow; return }
 
@@ -274,7 +286,7 @@ Step "Creating the GitHub release"
 # Read as UTF-8: Windows PowerShell 5.1 would read a file without a BOM as ANSI and mangle "→", "…".
 if ($NotesFile) { $Notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile), [Text.Encoding]::UTF8) + "`n`n" + $Notes }
 $requirements = @"
-**Download** ``$(Split-Path $zip -Leaf)``, unzip it anywhere and run ``VPTableManager.exe``.
+**Download** ``$(Split-Path $zip -Leaf)``, unzip it anywhere and run ``VPTableManager.exe``. (``$(Split-Path $oldZip -Leaf)`` holds the same files; it is for updating from VR Table Manager.)
 
 Needs Windows 10/11 x64. No .NET install needed: the app and the VR lobby run on the .NET included in the zip.
 SHA-256: ``$hash``
@@ -309,7 +321,7 @@ catch {
 
 Step "Uploading the zip"
 $uploadBase = $release.upload_url -replace '\{.*\}$', ''
-foreach ($file in @($zip, "$zip.sha256")) {
+foreach ($file in @($zip, "$zip.sha256", $oldZip, "$oldZip.sha256")) {
     $name = [Uri]::EscapeDataString((Split-Path $file -Leaf))
     $type = if ($file.EndsWith('.zip')) { 'application/zip' } else { 'text/plain' }
     Invoke-RestMethod -Method Post -Uri "$uploadBase`?name=$name" -Headers $headers -InFile $file -ContentType $type | Out-Null

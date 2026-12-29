@@ -63,7 +63,7 @@ public class LoadingWheelTests
         var vpx = Path.Combine(folder, "Fish Tales.vpx");
         File.WriteAllText(vpx, "x");
         var m = new TableManifest { GameName = "Fish Tales", VpxFile = "Fish Tales.vpx" };
-        File.WriteAllText(Path.Combine(folder, "vrtm.json"), JsonSerializer.Serialize(m));
+        File.WriteAllText(Path.Combine(folder, "vptm.json"), JsonSerializer.Serialize(m));
         var table = new InstalledTable(m, vpx, folder);
         var lobbyTable = LobbyLibrary.From(table);
 

@@ -31,7 +31,7 @@ public sealed record AddonState(InstalledAddon? Tracked, IReadOnlyList<string> F
 }
 
 /// <summary>
-/// What PuP packs, colorizations and AltSound share: catalog links that can be fetched, the record in vrtm.json,
+/// What PuP packs, colorizations and AltSound share: catalog links that can be fetched, the record in vptm.json,
 /// update checks, and unpacking big archives. VPX add-ons go in the table folder; Future Pinball PuP packs go in
 /// PinUP Player's configured shared folder.
 /// </summary>
@@ -203,7 +203,7 @@ public static class Addons
         return result;
     }
 
-    /// <summary>What to record in vrtm.json for a file just installed to &lt;table&gt;\&lt;location&gt;\&lt;folder&gt;.</summary>
+    /// <summary>What to record in vptm.json for a file just installed to &lt;table&gt;\&lt;location&gt;\&lt;folder&gt;.</summary>
     public static InstalledAddon NewRecord(VpsFile file, string location, string folder) =>
         new()
         {
@@ -317,7 +317,7 @@ public static class Addons
     }
 
     public static string StagingDir(string tag) =>
-        Path.Combine(Path.GetTempPath(), $"vrtm-{tag}-" + Guid.NewGuid().ToString("N")[..8]);
+        Path.Combine(Path.GetTempPath(), $"vptm-{tag}-" + Guid.NewGuid().ToString("N")[..8]);
 
     public static bool IsArchive(string path) =>
         ArchiveExts.Contains(Path.GetExtension(path).ToLowerInvariant());
@@ -331,15 +331,16 @@ public static class Addons
     }
 
     /// <summary>Added to an add-on's folder name while the new one is copied in beside the one installed.</summary>
-    public const string NewSuffix = ".vrtm-new";
+    public const string NewSuffix = ".vptm-new";
 
     /// <summary>Added to the installed add-on's folder name while the new one takes its place.</summary>
-    public const string OldSuffix = ".vrtm-old";
+    public const string OldSuffix = ".vptm-old";
 
     /// <summary>A folder <see cref="SwapIn"/> uses on the way (not an installed add-on).</summary>
     public static bool IsSwapFolder(string dir) =>
-        dir.TrimEnd('\\', '/').EndsWith(NewSuffix, StringComparison.OrdinalIgnoreCase)
-        || dir.TrimEnd('\\', '/').EndsWith(OldSuffix, StringComparison.OrdinalIgnoreCase);
+        new[] { NewSuffix, OldSuffix, LegacyNames.Old(NewSuffix), LegacyNames.Old(OldSuffix) }.Any(
+            suffix => dir.TrimEnd('\\', '/').EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+        );
 
     /// <summary>
     /// What an install cut off during <see cref="SwapIn"/> left beside <paramref name="dest"/>: an old add-on that
@@ -347,14 +348,18 @@ public static class Addons
     /// </summary>
     public static void CleanUpSwap(string dest)
     {
-        var old = dest + OldSuffix;
-        if (Directory.Exists(old) && !Directory.Exists(dest))
+        foreach (var old in new[] { dest + OldSuffix, dest + LegacyNames.Old(OldSuffix) })
         {
-            Directory.Move(old, dest);
+            if (Directory.Exists(old) && !Directory.Exists(dest))
+            {
+                Directory.Move(old, dest);
+            }
+
+            DeleteFolder(old);
         }
 
-        DeleteFolder(old);
         DeleteFolder(dest + NewSuffix);
+        DeleteFolder(dest + LegacyNames.Old(NewSuffix));
     }
 
     /// <summary>

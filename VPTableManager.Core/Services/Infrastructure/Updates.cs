@@ -63,7 +63,7 @@ public static class TableUpdates
     }
 
     /// <summary>
-    /// The version of the table you have: the one saved in vrtm.json, or the one in the table's file name when
+    /// The version of the table you have: the one saved in vptm.json, or the one in the table's file name when
     /// that's newer. The saved one is too old when the catalog was behind the download page at install, or when
     /// you replaced the file by hand. A file name version above the catalog's is ignored: it may be a VR room's.
     /// So is a remix's: its file is named after the patch, often with the version of the table it patches.
@@ -101,7 +101,7 @@ public static class TableUpdates
 public static class UevrSetup
 {
     const string ReleasesApi = "https://api.github.com/repos/praydog/UEVR/releases?per_page=10";
-    const string VersionFile = "vrtm-version.txt";
+    const string VersionFile = "vptm-version.txt";
 
     public static string DefaultDir =>
         Path.Combine(
@@ -150,7 +150,7 @@ public static class UevrSetup
             return null;
         }
 
-        var f = Path.Combine(s.UevrDir, VersionFile);
+        var f = LegacyNames.In(s.UevrDir, VersionFile);
         return File.Exists(f) ? File.ReadAllText(f).Trim() : "unknown";
     }
 

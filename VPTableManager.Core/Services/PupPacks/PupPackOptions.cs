@@ -94,7 +94,7 @@ public static partial class PupPackOptions
     ];
 
     /// <summary>Left in a pack once it has been set up, so <see cref="SetUpOnce"/> doesn't redo it (or undo a layout picked by hand since).</summary>
-    public const string Marker = ".vrtm-layout";
+    public const string Marker = ".vptm-layout";
 
     /// <summary>In the marker when no layout was applied by an older version, which may have left it empty too.</summary>
     const string OldNoLayout = "(none)";
@@ -111,7 +111,7 @@ public static partial class PupPackOptions
     {
         try
         {
-            var marker = File.ReadAllText(Path.Combine(pack, Marker)).Trim();
+            var marker = File.ReadAllText(LegacyNames.In(pack, Marker)).Trim();
             return marker.Length == 0 || marker == OldNoLayout && LacksBackglass(pack);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -128,10 +128,10 @@ public static partial class PupPackOptions
     /// (<c>layout: …</c>), then the files the switch added, one per line. The files it replaced or set aside are in
     /// <see cref="DesktopBackup"/>, so the VR launch after puts the pack back exactly as it was.
     /// </summary>
-    public const string DesktopMarker = ".vrtm-desktop";
+    public const string DesktopMarker = ".vptm-desktop";
 
     /// <summary>The pack's files the desktop switch replaced or set aside, kept until the next VR launch.</summary>
-    public const string DesktopBackup = ".vrtm-desktop-backup";
+    public const string DesktopBackup = ".vptm-desktop-backup";
 
     const string LayoutLine = "layout: ";
 
@@ -187,7 +187,7 @@ public static partial class PupPackOptions
     /// <summary>The layout this app put the pack on, when the pack's files still match it.</summary>
     static Option? ChosenLayoutInPlace(string pack, List<Option> options)
     {
-        var markerFile = Path.Combine(pack, Marker);
+        var markerFile = LegacyNames.In(pack, Marker);
         var chosen = File.Exists(markerFile) ? File.ReadAllText(markerFile).Trim() : "";
         if (chosen.Length == 0 || chosen is OldNoLayout or Kept)
         {
@@ -213,7 +213,7 @@ public static partial class PupPackOptions
             {
                 var source = Path.Combine(layout.Source!, rel);
                 var own = Path.Combine(pack, rel);
-                var before = Path.Combine(pack, FrameMarker);
+                var before = LegacyNames.In(pack, FrameMarker);
                 return File.Exists(own)
                     && (
                         SameContent(own, source)
@@ -225,7 +225,7 @@ public static partial class PupPackOptions
 
     static string? ToDesktop(string pack)
     {
-        if (File.Exists(Path.Combine(pack, DesktopMarker)))
+        if (File.Exists(LegacyNames.In(pack, DesktopMarker)))
         {
             return null;
         }
@@ -261,10 +261,10 @@ public static partial class PupPackOptions
         var added = desktopFiles.Where(rel => !File.Exists(Path.Combine(pack, rel))).ToList();
         // Written first: if what follows stops halfway, the next VR launch still puts back what it can.
         File.WriteAllLines(
-            Path.Combine(pack, DesktopMarker),
+            LegacyNames.In(pack, DesktopMarker),
             [LayoutLine + desktop[0].Name, .. added]
         );
-        var backup = Path.Combine(pack, DesktopBackup);
+        var backup = LegacyNames.In(pack, DesktopBackup);
         foreach (var rel in desktopFiles.Except(added, StringComparer.OrdinalIgnoreCase))
         {
             CopyInto(Path.Combine(pack, rel), Path.Combine(backup, rel));
@@ -285,7 +285,7 @@ public static partial class PupPackOptions
 
     static string? BackToVr(string pack)
     {
-        var markerFile = Path.Combine(pack, DesktopMarker);
+        var markerFile = LegacyNames.In(pack, DesktopMarker);
         if (!File.Exists(markerFile))
         {
             return null;
@@ -298,14 +298,14 @@ public static partial class PupPackOptions
                 : null;
         // The first version wrote only the added files, with no layout line and no backup.
         var added = desktopName != null ? lines.Skip(1).ToList() : lines;
-        var backup = Path.Combine(pack, DesktopBackup);
+        var backup = LegacyNames.In(pack, DesktopBackup);
         var options = FindOptions(pack);
 
         // Changed by hand while on the desktop layout: that's the user's layout now, kept as it is.
         var desktop = desktopName == null ? null : Named(options, desktopName);
         if (desktop != null && !IsInPlace(desktop, pack))
         {
-            File.WriteAllText(Path.Combine(pack, Marker), Kept);
+            File.WriteAllText(LegacyNames.In(pack, Marker), Kept);
             Addons.DeleteFolder(backup);
             File.Delete(markerFile);
             return null;
@@ -325,8 +325,8 @@ public static partial class PupPackOptions
             }
         }
 
-        var vrName = File.Exists(Path.Combine(pack, Marker))
-            ? File.ReadAllText(Path.Combine(pack, Marker)).Trim()
+        var vrName = File.Exists(LegacyNames.In(pack, Marker))
+            ? File.ReadAllText(LegacyNames.In(pack, Marker)).Trim()
             : "";
         if (Directory.Exists(backup))
         {
@@ -370,7 +370,7 @@ public static partial class PupPackOptions
 
         foreach (var pack in packs)
         {
-            if (File.Exists(Path.Combine(pack, Marker)) && !NeedsRecheck(pack))
+            if (File.Exists(LegacyNames.In(pack, Marker)) && !NeedsRecheck(pack))
             {
                 continue;
             }
@@ -421,7 +421,7 @@ public static partial class PupPackOptions
         }
         try
         {
-            File.WriteAllText(Path.Combine(pack, Marker), applied ?? Kept);
+            File.WriteAllText(LegacyNames.In(pack, Marker), applied ?? Kept);
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
@@ -502,7 +502,7 @@ public static partial class PupPackOptions
 
             foreach (var pack in PupPacks.PackRoots(pupDir))
             {
-                if (File.Exists(Path.Combine(pack, DesktopMarker)))
+                if (File.Exists(LegacyNames.In(pack, DesktopMarker)))
                 {
                     continue;
                 }
@@ -794,7 +794,7 @@ public static partial class PupPackOptions
     /// Left in a pack whose cabinet frame <see cref="DropCabinetFrames"/> took off, holding the pack's own
     /// screens.pup from before: it's done once, so a frame put back by hand stays.
     /// </summary>
-    public const string FrameMarker = ".vrtm-frame";
+    public const string FrameMarker = ".vptm-frame";
 
     static readonly string[] PictureFiles = [".png", ".jpg", ".jpeg", ".bmp", ".gif"];
 
@@ -826,8 +826,8 @@ public static partial class PupPackOptions
                 var file = Path.Combine(pack, "screens.pup");
                 if (
                     !File.Exists(file)
-                    || File.Exists(Path.Combine(pack, FrameMarker))
-                    || File.Exists(Path.Combine(pack, DesktopMarker))
+                    || File.Exists(LegacyNames.In(pack, FrameMarker))
+                    || File.Exists(LegacyNames.In(pack, DesktopMarker))
                 )
                 {
                     continue;
@@ -843,7 +843,7 @@ public static partial class PupPackOptions
                 }
 
                 // The original first: if the write fails, the marker still says it was tried, and holds the original.
-                File.Copy(file, Path.Combine(pack, FrameMarker), overwrite: true);
+                File.Copy(file, LegacyNames.In(pack, FrameMarker), overwrite: true);
                 File.WriteAllText(file, plain, System.Text.Encoding.Latin1);
                 done.Add(Path.GetFileName(pack));
             }

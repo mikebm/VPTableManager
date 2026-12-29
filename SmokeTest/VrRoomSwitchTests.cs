@@ -411,7 +411,7 @@ public class VrRoomSwitchTests
         results.Add(
             (
                 inVr.Contains(
-                    "Dim CabinetMode : CabinetMode = 0 'skews the sideblades [VR Table Manager: was a Const]"
+                    "Dim CabinetMode : CabinetMode = 0 'skews the sideblades [VP Table Manager: was a Const]"
                 )
                     && inVr.Contains("Const Fixed = 1\r\n")
                     && inVr.Contains("Const Size = 2\r\n")

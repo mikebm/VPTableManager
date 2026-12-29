@@ -240,7 +240,7 @@ public class InstallerTests : SmokeBase
         Directory.CreateDirectory(Path.Combine(whole, "pinmame", "cfg"));
         File.WriteAllText(Path.Combine(whole, "Whole.vpx"), "the table");
         File.WriteAllText(
-            Path.Combine(whole, "vrtm.json"),
+            Path.Combine(whole, "vptm.json"),
             "{\"VpxFile\":\"Whole.vpx\",\"GameId\":\"g1\",\"TableFileId\":\"t1\",\"VrBackglass\":true,\"Features\":[\"VR\"]}"
         );
         // A ROM in the shared VPinMAME folder.
@@ -274,7 +274,7 @@ public class InstallerTests : SmokeBase
             folderDrop.Manifest is { VrBackglass: true, TableFileId: "", CustomVersion: true }
                 && folderDrop.Manifest.Features.SequenceEqual(["VR"])
                 && File.Exists(Path.Combine(folderDrop.Folder, "pinmame", "roms", "tt_l1.zip")),
-            "a dragged table keeps what its vrtm.json said, and gets the shared ROM"
+            "a dragged table keeps what its vptm.json said, and gets the shared ROM"
         );
         Directory.Delete(Path.Combine(settings.VpxDir, "VPinMAME"), recursive: true);
 
@@ -301,7 +301,7 @@ public class InstallerTests : SmokeBase
         File.SetAttributes(readOnly, FileAttributes.ReadOnly);
         File.WriteAllText(Path.Combine(mixed, "Aliens", "Aliens.vpx"), "another");
         File.WriteAllText(
-            Path.Combine(mixed, "vrtm.json"),
+            Path.Combine(mixed, "vptm.json"),
             "{\"VpxFile\":\"Solo.vpx\",\"GameId\":\"g1\",\"RemixOriginal\":{\"File\":\"..\\\\x.vpx\",\"Manifest\":{}},\"Features\":null}"
         );
         var solo = await TableInstaller.InstallAsync(
@@ -317,7 +317,7 @@ public class InstallerTests : SmokeBase
             !Directory.Exists(Path.Combine(solo.Folder, "Aliens"))
                 && !File.GetAttributes(solo.TablePath).HasFlag(FileAttributes.ReadOnly)
                 && solo.Manifest.RemixOriginal == null,
-            "a read-only .vpx imports, another table under its folder stays out, and odd vrtm.json paths are dropped"
+            "a read-only .vpx imports, another table under its folder stays out, and odd vptm.json paths are dropped"
         );
         File.SetAttributes(readOnly, FileAttributes.Normal);
 
@@ -364,7 +364,7 @@ public class InstallerTests : SmokeBase
         Directory.CreateDirectory(Path.GetDirectoryName(keptScore)!);
         File.WriteAllText(keptScore, "score");
         // Set up by hand, as far as the app can tell, with scores of its own.
-        File.Delete(Path.Combine(old.Folder, "vrtm.json"));
+        File.Delete(Path.Combine(old.Folder, "vptm.json"));
         var emScore = Path.Combine(old.Folder, "user", "VPReg.stg");
         Directory.CreateDirectory(Path.GetDirectoryName(emScore)!);
         File.WriteAllText(emScore, "mine");
@@ -397,8 +397,8 @@ public class InstallerTests : SmokeBase
             "replacing keeps user\\ scores, and a folder you made stays yours"
         );
         Directory.Delete(Path.Combine(beside, "user"), recursive: true);
-        // A read-only vrtm.json makes the replace fail after the files are copied in.
-        var saved = Path.Combine(replaced.Folder, "vrtm.json");
+        // A read-only vptm.json makes the replace fail after the files are copied in.
+        var saved = Path.Combine(replaced.Folder, "vptm.json");
         File.SetAttributes(saved, FileAttributes.ReadOnly);
         old = replaced;
         var failed = false;
@@ -536,9 +536,9 @@ public class InstallerTests : SmokeBase
 
         // VPX 10.8.1 rejects -Minimized/-ExtMinimized with -Play ("must be used in conjunction with a
         // command that uses the Win32 editor"), so the launch line must be just [-Ini x] -Play table.
-        var vrArgs = Launcher.VpxArgs(@"C:\vpx\VrTableManager-VR.ini", @"C:\t\x.vpx");
+        var vrArgs = Launcher.VpxArgs(@"C:\vpx\VPTableManager-VR.ini", @"C:\t\x.vpx");
         Check(
-            vrArgs.SequenceEqual(["-Ini", @"C:\vpx\VrTableManager-VR.ini", "-Play", @"C:\t\x.vpx"]),
+            vrArgs.SequenceEqual(["-Ini", @"C:\vpx\VPTableManager-VR.ini", "-Play", @"C:\t\x.vpx"]),
             "VR launch args: -Ini <vr ini> -Play <table>"
         );
         Check(

@@ -255,7 +255,7 @@ public class PupPackTests
                     && Directory.Exists(Path.Combine(dp, "pupvideos", "darkprincess_e312"))
                     && !Directory.Exists(Path.Combine(dp, "pupvideos", "DarkPrincess"))
                     && dpTable.Manifest.PupPack.Folder == "darkprincess_e312"
-                    && File.ReadAllText(Path.Combine(dp, "vrtm.json")).Contains("darkprincess_e312")
+                    && File.ReadAllText(Path.Combine(dp, "vptm.json")).Contains("darkprincess_e312")
                     && PupPacks.MatchScriptName(dpTable) == null,
                 byHand
                     ? "PuP pack renamed by hand to the script's name: the manifest catches up"
@@ -944,7 +944,7 @@ public class PupPackTests
         var menuPup = Path.Combine(root, "menu-pup");
         var menu = Path.Combine(menuPup, "menu");
         CopyDir(dd2, menu);
-        foreach (var f in Directory.GetFiles(menu, ".vrtm*"))
+        foreach (var f in Directory.GetFiles(menu, ".vptm*"))
         {
             File.Delete(f);
         }

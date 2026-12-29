@@ -14,7 +14,7 @@ public class ToyFilesTests : SmokeBase
         // The saved 3D toys within Setup's size (ToyFiles.Prune): the files used longest ago go, never the one just
         // written, and with no limit nothing goes.
         {
-            var toyDir = Directory.CreateTempSubdirectory("vrtm-toys-").FullName;
+            var toyDir = Directory.CreateTempSubdirectory("vptm-toys-").FullName;
             var now = DateTime.UtcNow;
             string Toy(string name, int kb, int minutesAgo)
             {

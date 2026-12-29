@@ -56,9 +56,9 @@ public static partial class VrBackglass
     /// </summary>
     const float InFront = 15f;
 
-    const string BlockStart = "' VR Table Manager: VPX's VR backglass onto the cabinet (begin)";
-    const string BlockEnd = "' VR Table Manager: VPX's VR backglass onto the cabinet (end)";
-    const string CallMarker = "' VR Table Manager: VPX's VR backglass onto the cabinet (call)";
+    const string BlockStart = "' VP Table Manager: VPX's VR backglass onto the cabinet (begin)";
+    const string BlockEnd = "' VP Table Manager: VPX's VR backglass onto the cabinet (end)";
+    const string CallMarker = "' VP Table Manager: VPX's VR backglass onto the cabinet (call)";
 
     /// <summary>Where VPX's backglass goes: its centre in table space and its tilt (rotation about X, degrees).</summary>
     /// <param name="Panel">The cabinet's backglass panel it goes over.</param>
@@ -128,6 +128,32 @@ public static partial class VrBackglass
             );
     }
 
+    static string Without(string script, string callMarker, string blockStart, string blockEnd)
+    {
+        var call = script.IndexOf(callMarker, StringComparison.Ordinal);
+        if (call >= 0)
+        {
+            var lineStart = script.LastIndexOf('\n', call) + 1;
+            var lineEnd = script.IndexOf('\n', call);
+            script = script[..lineStart] + (lineEnd < 0 ? "" : script[(lineEnd + 1)..]);
+        }
+        var start = script.IndexOf(blockStart, StringComparison.Ordinal);
+        var end = start < 0 ? -1 : script.IndexOf(blockEnd, start, StringComparison.Ordinal);
+        if (start >= 0 && end >= 0)
+        {
+            var after = end + blockEnd.Length;
+            if (script.AsSpan(after).StartsWith("\r\n"))
+            {
+                after += 2;
+            }
+            // The line break this app put before its block goes too.
+            var before =
+                start >= 2 && script.AsSpan(start - 2, 2).SequenceEqual("\r\n") ? start - 2 : start;
+            script = script[..before] + script[after..];
+        }
+        return script;
+    }
+
     /// <summary>
     /// The script with this app's block that moves VPX's backglass (none when <paramref name="placement"/> is
     /// null). A block from an earlier launch is taken out first, so a .vbs of the user's own doesn't collect them.
@@ -141,51 +167,37 @@ public static partial class VrBackglass
     /// </summary>
     public static string WithScript(string script, Placement? placement, string? reportPath = null)
     {
-        var call = script.IndexOf(CallMarker, StringComparison.Ordinal);
-        if (call >= 0)
-        {
-            var lineStart = script.LastIndexOf('\n', call) + 1;
-            var lineEnd = script.IndexOf('\n', call);
-            script = script[..lineStart] + (lineEnd < 0 ? "" : script[(lineEnd + 1)..]);
-        }
-        var start = script.IndexOf(BlockStart, StringComparison.Ordinal);
-        var end = start < 0 ? -1 : script.IndexOf(BlockEnd, start, StringComparison.Ordinal);
-        if (start >= 0 && end >= 0)
-        {
-            var after = end + BlockEnd.Length;
-            if (script.AsSpan(after).StartsWith("\r\n"))
-            {
-                after += 2;
-            }
-            // The line break this app put before its block goes too.
-            var before =
-                start >= 2 && script.AsSpan(start - 2, 2).SequenceEqual("\r\n") ? start - 2 : start;
-            script = script[..before] + script[after..];
-        }
+        script = Without(script, CallMarker, BlockStart, BlockEnd);
+        script = Without(
+            script,
+            LegacyNames.Old(CallMarker),
+            LegacyNames.Old(BlockStart),
+            LegacyNames.Old(BlockEnd)
+        );
         if (placement == null)
         {
             return script;
         }
 
         static string N(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
-        const string Sub = "VrtmPlaceVrBackglass";
+        const string Sub = "VptmPlaceVrBackglass";
         // One member at a time: set it and read it back, naming it in the report when VPX's object lacks it.
         static string MemberLines(string member, string value) =>
-            $"\t\t\tErr.Clear : vrtmItem.{member} = {value}\r\n"
+            $"\t\t\tErr.Clear : vptmItem.{member} = {value}\r\n"
             + $"\t\t\tIf Err.Number <> 0 Then\r\n"
-            + $"\t\t\t\tvrtmReport = vrtmReport & \" {member}: error \" & Err.Number : Err.Clear\r\n"
+            + $"\t\t\t\tvptmReport = vptmReport & \" {member}: error \" & Err.Number : Err.Clear\r\n"
             + "\t\t\tElse\r\n"
-            + $"\t\t\t\tvrtmReport = vrtmReport & \" {member} \" & vrtmItem.{member}\r\n"
+            + $"\t\t\t\tvptmReport = vptmReport & \" {member} \" & vptmItem.{member}\r\n"
             + "\t\t\tEnd If\r\n";
         var report =
             reportPath == null
                 ? ""
                 : "\tErr.Clear\r\n"
-                    + "\tSet vrtmFile = CreateObject(\"Scripting.FileSystemObject\").CreateTextFile(\""
+                    + "\tSet vptmFile = CreateObject(\"Scripting.FileSystemObject\").CreateTextFile(\""
                     + reportPath.Replace("\"", "\"\"")
                     + "\", True)\r\n"
-                    + "\tvrtmFile.Write vrtmReport\r\n"
-                    + "\tvrtmFile.Close\r\n";
+                    + "\tvptmFile.Write vptmReport\r\n"
+                    + "\tvptmFile.Close\r\n";
         var optionExplicit = OptionExplicitRegex().Match(script);
         var at = optionExplicit.Success ? optionExplicit.Index + optionExplicit.Length : 0;
         var head = script[..at];
@@ -200,27 +212,27 @@ public static partial class VrBackglass
             + BlockStart
             + "\r\n"
             + $"Sub {Sub}\r\n"
-            + "\tDim vrtmItem, vrtmName, vrtmReport, vrtmCount, vrtmFile, vrtmFound\r\n"
-            + "\tvrtmReport = \"\" : vrtmCount = 0 : vrtmFound = False\r\n"
+            + "\tDim vptmItem, vptmName, vptmReport, vptmCount, vptmFile, vptmFound\r\n"
+            + "\tvptmReport = \"\" : vptmCount = 0 : vptmFound = False\r\n"
             + "\tOn Error Resume Next\r\n"
-            + "\tFor Each vrtmItem In GetElements()\r\n"
-            + "\t\tvrtmCount = vrtmCount + 1\r\n"
+            + "\tFor Each vptmItem In GetElements()\r\n"
+            + "\t\tvptmCount = vptmCount + 1\r\n"
             // Only VPX's own: "vr_backglass", or "vr_backglass" and three digits (the table has none, see Read).
-            + "\t\tvrtmName = LCase(vrtmItem.Name)\r\n"
-            + "\t\tIf vrtmName = \"vr_backglass\" Or (Len(vrtmName) = 15 And Left(vrtmName, 12) = \"vr_backglass\" And IsNumeric(Mid(vrtmName, 13))) Then\r\n"
-            + "\t\t\tErr.Clear : vrtmFound = True\r\n"
-            + "\t\t\tvrtmReport = vrtmReport & vrtmItem.Name & \" (\" & TypeName(vrtmItem) & \")\"\r\n"
+            + "\t\tvptmName = LCase(vptmItem.Name)\r\n"
+            + "\t\tIf vptmName = \"vr_backglass\" Or (Len(vptmName) = 15 And Left(vptmName, 12) = \"vr_backglass\" And IsNumeric(Mid(vptmName, 13))) Then\r\n"
+            + "\t\t\tErr.Clear : vptmFound = True\r\n"
+            + "\t\t\tvptmReport = vptmReport & vptmItem.Name & \" (\" & TypeName(vptmItem) & \")\"\r\n"
             + MemberLines("X", N(placement.X))
             + MemberLines("Y", N(placement.Y))
             + MemberLines("Height", N(placement.Height))
             + MemberLines("RotX", N(placement.RotX))
             + (placement.DrawLast ? MemberLines("DepthBias", N(VrDmdFix.FrontBias)) : "")
-            + "\t\t\tvrtmReport = vrtmReport & \"; \"\r\n"
+            + "\t\t\tvptmReport = vptmReport & \"; \"\r\n"
             + "\t\tEnd If\r\n"
             + "\tNext\r\n"
-            + "\tIf Not vrtmFound Then\r\n"
-            + "\t\tvrtmReport = \"not found among \" & vrtmCount & \" elements; \" & vrtmReport\r\n"
-            + "\t\tIf Err.Number <> 0 Then vrtmReport = vrtmReport & \" (error \" & Err.Number & \": \" & Err.Description & \")\"\r\n"
+            + "\tIf Not vptmFound Then\r\n"
+            + "\t\tvptmReport = \"not found among \" & vptmCount & \" elements; \" & vptmReport\r\n"
+            + "\t\tIf Err.Number <> 0 Then vptmReport = vptmReport & \" (error \" & Err.Number & \": \" & Err.Description & \")\"\r\n"
             + "\tEnd If\r\n"
             + report
             + "\tOn Error Goto 0\r\n"
@@ -233,7 +245,7 @@ public static partial class VrBackglass
     public static string ReportPath(string vpx) =>
         Path.Combine(
             Path.GetTempPath(),
-            "vrtm-vr-backglass-" + Path.GetFileNameWithoutExtension(vpx) + ".txt"
+            "vptm-vr-backglass-" + Path.GetFileNameWithoutExtension(vpx) + ".txt"
         );
 
     /// <summary>

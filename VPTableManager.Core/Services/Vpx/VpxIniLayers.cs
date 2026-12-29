@@ -10,8 +10,8 @@ namespace VPTableManager.Services;
 /// <list type="number">
 /// <item>the player's own <c>VPinballX.ini</c> (the one VPX itself would load; read fresh every launch, and written
 /// only with the VR graphics switched off, when it holds the graphics VR play uses),</item>
-/// <item>the overrides for the mode: <c>VrTableManager-VR.ini</c>, <c>VrTableManager-Desktop.ini</c> or
-/// <c>VrTableManager-Cabinet.ini</c> beside VPX.
+/// <item>the overrides for the mode: <c>VPTableManager-VR.ini</c>, <c>VPTableManager-Desktop.ini</c> or
+/// <c>VPTableManager-Cabinet.ini</c> beside VPX.
 /// Only keys with a value count; VPX writes an empty value for anything left at its default, so the VR file from
 /// before this change works as an override file as it is. A setting the file had a value for that's put back to VPX's
 /// default during play in that mode is noted in the file's own section, so the default wins there
@@ -154,9 +154,31 @@ public static class VpxIniLayers
     /// without this a setting the player's VPinballX.ini has a value for couldn't be put back to the default there.
     /// VPX ignores the section, and it never reaches the play file.
     /// </summary>
-    const string DefaultsSection = "VrTableManager.Defaults";
+    const string DefaultsSection = "VPTableManager.Defaults";
 
     static string DefaultsKey(string section, string key) => section + "/" + key;
+
+    /// <summary>
+    /// Gives an override file from before the rename the new name for <see cref="DefaultsSection"/>. Byte for byte
+    /// the rest of the file stays: the two names are the same length and plain ASCII.
+    /// </summary>
+    internal static void RenameOldSection(string overridePath)
+    {
+        try
+        {
+            var text = File.ReadAllText(overridePath, System.Text.Encoding.Latin1);
+            var old = "[" + LegacyNames.Old(DefaultsSection) + "]";
+            if (text.Contains(old, StringComparison.OrdinalIgnoreCase))
+            {
+                File.WriteAllText(
+                    overridePath,
+                    text.Replace(old, $"[{DefaultsSection}]", StringComparison.OrdinalIgnoreCase),
+                    System.Text.Encoding.Latin1
+                );
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
 
     /// <summary>
     /// Writes settings into an override file as the manager means them: a value is an override, and an empty value is

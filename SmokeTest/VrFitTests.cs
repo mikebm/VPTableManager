@@ -245,8 +245,8 @@ public class VrFitTests
         };
         Directory.CreateDirectory(s2.VpxDir);
         // Not your own VPinballX.ini: an empty preferences folder.
-        var oldPrefs = Environment.GetEnvironmentVariable("VRTM_VPX_PREFS");
-        Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", Path.Combine(layersRoot, "prefs"));
+        var oldPrefs = Environment.GetEnvironmentVariable("VPTM_VPX_PREFS");
+        Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", Path.Combine(layersRoot, "prefs"));
         VpxSetup.EnsureVrIni(s2);
         var play = VpxIniLayers.Build(
             s2,
@@ -277,7 +277,7 @@ public class VrFitTests
             play.SaveBack() == 0 && play.TakeNotes().Count == 0,
             "fit: saving back runs once, and its notes are logged once"
         );
-        Environment.SetEnvironmentVariable("VRTM_VPX_PREFS", oldPrefs);
+        Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", oldPrefs);
         (extra, _) = VrFit.LaunchSettings(
             new AppSettings { VrTableSizing = VrFit.SizeSame },
             mine,

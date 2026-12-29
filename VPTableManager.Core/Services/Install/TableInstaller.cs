@@ -85,8 +85,7 @@ public sealed record InstalledTable(TableManifest Manifest, string TablePath, st
     /// so files may be missing. Reinstalling fixes it.
     /// </summary>
     public bool IsIncomplete =>
-        Saved?.IsIncomplete
-        ?? (IsVpx && File.Exists(Path.Combine(Folder, TableInstaller.InstallingMarker)));
+        Saved?.IsIncomplete ?? (IsVpx && File.Exists(TableInstaller.MarkerIn(Folder)));
 
     /// <summary>The first of the manifest's ROMs that's in pinmame/roms, or null.</summary>
     public string? LoadedRom =>
@@ -126,16 +125,22 @@ public sealed record InstallMarker(
 public static class TableInstaller
 {
     static readonly string[] ArchiveExts = [".zip", ".rar", ".7z", ".tar", ".gz"];
-    const string ManifestName = "vrtm.json";
+    const string ManifestName = "vptm.json";
 
     /// <summary>Present in a VPX table folder only while an install is copying into it.</summary>
-    public const string InstallingMarker = "vrtm-installing.json";
+    public const string InstallingMarker = "vptm-installing.json";
+
+    /// <summary>A table folder's manifest.</summary>
+    public static string ManifestIn(string folder) => LegacyNames.In(folder, ManifestName);
+
+    /// <summary>Where a table folder's <see cref="InstallingMarker"/> is.</summary>
+    public static string MarkerIn(string folder) => LegacyNames.In(folder, InstallingMarker);
 
     public static InstallMarker? ReadMarker(string folder)
     {
         try
         {
-            var p = Path.Combine(folder, InstallingMarker);
+            var p = MarkerIn(folder);
             return File.Exists(p)
                 ? JsonSerializer.Deserialize<InstallMarker>(File.ReadAllText(p))
                 : null;
@@ -169,7 +174,7 @@ public static class TableInstaller
         var yours =
             customName != null && downloaded.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase);
         var tableExt = isFp ? ".fpt" : ".vpx";
-        var staging = Path.Combine(Path.GetTempPath(), "vrtm-" + Guid.NewGuid().ToString("N")[..8]);
+        var staging = Path.Combine(Path.GetTempPath(), "vptm-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(staging);
         string? keptCopy = null; // the original a remix replaces, copied aside until the install is in place
         var overwriting = false; // the install is writing over the original's own file name
@@ -404,9 +409,9 @@ public static class TableInstaller
             var yourFolder =
                 replacing is { IsVpx: true, SharedFolder: false }
                 && !settings.IsTablesRoot(replacing.Folder)
-                && !File.Exists(Path.Combine(replacing.Folder, ManifestName))
+                && !File.Exists(ManifestIn(replacing.Folder))
                 && (
-                    !File.Exists(Path.Combine(replacing.Folder, InstallingMarker))
+                    !File.Exists(TableInstaller.MarkerIn(replacing.Folder))
                     || ReadMarker(replacing.Folder)?.UserFolder == true
                 );
             overwriting = overwrites; // from here a failure must put the original back, not delete its copy
@@ -490,8 +495,7 @@ public static class TableInstaller
                     && (
                         yourFolder
                         || replacing?.Manifest.UserFolder == true
-                        || ReadManifest(Path.Combine(installed.folder, ManifestName))?.UserFolder
-                            == true
+                        || ReadManifest(ManifestIn(installed.folder))?.UserFolder == true
                     ),
             };
 
@@ -572,7 +576,7 @@ public static class TableInstaller
             // Everything's in place: the folder is no longer half-installed.
             if (!isFp)
             {
-                File.Delete(Path.Combine(installed.folder, InstallingMarker));
+                File.Delete(TableInstaller.MarkerIn(installed.folder));
             }
 
             // Updating: the new version usually has a new file name ("… v1.2.vpx"). Remove the old table file so
@@ -756,7 +760,7 @@ public static class TableInstaller
             File.Move(kept, tablePath, overwrite: true);
             PinemhiTable.Keep(kept, tablePath, move: true);
             VrDmdFix.Keep(kept, tablePath, move: true);
-            File.Delete(Path.Combine(Path.GetDirectoryName(tablePath)!, InstallingMarker));
+            File.Delete(TableInstaller.MarkerIn(Path.GetDirectoryName(tablePath)!));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -983,7 +987,7 @@ public static class TableInstaller
         Directory.CreateDirectory(folder);
         // Flag the folder until the install completes (see InstalledTable.IsIncomplete).
         File.WriteAllText(
-            Path.Combine(folder, InstallingMarker),
+            TableInstaller.MarkerIn(folder),
             JsonSerializer.Serialize(
                 new InstallMarker(
                     game.Id,
@@ -1045,7 +1049,7 @@ public static class TableInstaller
         {
             yourIni = Path.Combine(
                 Path.GetTempPath(),
-                "vrtm-ini-" + Guid.NewGuid().ToString("N")[..8] + ".ini"
+                "vptm-ini-" + Guid.NewGuid().ToString("N")[..8] + ".ini"
             );
             File.Copy(tableIni, yourIni);
         }
@@ -1229,7 +1233,7 @@ public static class TableInstaller
     /// Where a VPX table installs: an update stays in the folder it's in (the catalog may have renamed the game
     /// since); the same table file again (a reinstall, or finishing a cut-off install) goes back into its folder;
     /// another table file of an installed game (its VR build beside the desktop one) gets a folder of its own,
-    /// "Name (2)", so neither table's files or vrtm.json are overwritten. A name you gave the table names its folder.
+    /// "Name (2)", so neither table's files or vptm.json are overwritten. A name you gave the table names its folder.
     /// </summary>
     static string TableFolderFor(
         VpsGame game,
@@ -1283,7 +1287,7 @@ public static class TableInstaller
                 continue;
             }
 
-            var existing = ReadManifest(Path.Combine(folder, ManifestName));
+            var existing = ReadManifest(ManifestIn(folder));
             // A table you imported keeps its folder to itself, even from the same catalog version.
             if (existing?.Imported == true)
             {
@@ -1294,7 +1298,7 @@ public static class TableInstaller
             // A folder this app didn't make is only used when it's empty: Remove deletes the table's whole folder.
             var ours =
                 (existing != null && !existing.UserFolder)
-                || File.Exists(Path.Combine(folder, InstallingMarker));
+                || File.Exists(TableInstaller.MarkerIn(folder));
             if (
                 owner is { Length: > 0 } ? owner == tableFileId
                 : ours ? !Directory.EnumerateFiles(folder, "*.vpx").Any()
@@ -1582,7 +1586,7 @@ public static class TableInstaller
             return null;
         }
 
-        var m = ReadManifest(Path.Combine(folder, ManifestName));
+        var m = ReadManifest(ManifestIn(folder));
         var vpx =
             m != null && File.Exists(Path.Combine(folder, m.VpxFile))
                 ? Path.Combine(folder, m.VpxFile)
@@ -1655,11 +1659,11 @@ public static class TableInstaller
 
     /// <summary>
     /// Whether <see cref="Remove"/> takes a VPX table's whole folder: only one this app made for that table. A loose
-    /// table's folder is the tables folder itself, whatever vrtm.json may be lying in it.
+    /// table's folder is the tables folder itself, whatever vptm.json may be lying in it.
     /// </summary>
     public static bool RemovesFolder(InstalledTable table) =>
         table is { IsVpx: true, SharedFolder: false }
-        && File.Exists(Path.Combine(table.Folder, ManifestName))
+        && File.Exists(ManifestIn(table.Folder))
         && !table.Manifest.UserFolder;
 
     public static void Remove(InstalledTable table)
@@ -1708,16 +1712,24 @@ public static class TableInstaller
 
     // ---- Helpers -----------------------------------------------------------
 
+    static bool IsManifestFile(string name) =>
+        name is ManifestName or InstallingMarker
+        || name == LegacyNames.Old(ManifestName)
+        || name == LegacyNames.Old(InstallingMarker);
+
     static string ManifestPathFor(string tablePath, bool isFp) =>
         isFp
-            ? Path.ChangeExtension(tablePath, ".vrtm.json")
-            : Path.Combine(Path.GetDirectoryName(tablePath)!, ManifestName);
+            ? LegacyNames.Adopt(
+                Path.ChangeExtension(tablePath, ".vptm.json"),
+                Path.ChangeExtension(tablePath, LegacyNames.Old(".vptm.json"))
+            )
+            : ManifestIn(Path.GetDirectoryName(tablePath)!);
 
-    /// <summary>Rewrites a table's vrtm.json (e.g. after narrowing its ROM name).</summary>
+    /// <summary>Rewrites a table's vptm.json (e.g. after narrowing its ROM name).</summary>
     public static void SaveManifest(InstalledTable table)
     {
         var path = ManifestPathFor(table.TablePath, !table.IsVpx);
-        // The first vrtm.json in a VPX folder this app didn't make (installs and imports write their own, not
+        // The first vptm.json in a VPX folder this app didn't make (installs and imports write their own, not
         // through here): marked as yours, so Remove leaves the folder.
         if (table.IsVpx && !table.SharedFolder && !File.Exists(path))
         {
@@ -1744,7 +1756,7 @@ public static class TableInstaller
 
     /// <summary>
     /// Whether the table's name (or catalog link) can be changed: it needs a manifest of its own to keep it in. A
-    /// VPX table in a folder of its own can: one you set up by hand gets a vrtm.json marked as yours
+    /// VPX table in a folder of its own can: one you set up by hand gets a vptm.json marked as yours
     /// (<see cref="TableManifest.UserFolder"/>), so Remove still leaves the folder. Loose .vpx files and store games
     /// have nowhere to keep it. A Future Pinball table's manifest sits beside the .fpt.
     /// </summary>
@@ -1773,7 +1785,7 @@ public static class TableInstaller
         if (!CanRename(table))
         {
             throw new InvalidOperationException(
-                "This table has no vrtm.json to keep a new name in."
+                "This table has no vptm.json to keep a new name in."
             );
         }
 
@@ -1836,7 +1848,7 @@ public static class TableInstaller
         if (!CanRename(table))
         {
             throw new InvalidOperationException(
-                "This table has no vrtm.json to keep the catalog link in."
+                "This table has no vptm.json to keep the catalog link in."
             );
         }
 
@@ -2146,16 +2158,24 @@ public static class TableInstaller
         AltPacks.FixLayout(folder);
     }
 
-    /// <summary>The vrtm.json beside a dragged .vpx, when it's about that file.</summary>
+    /// <summary>The vptm.json beside a dragged .vpx, when it's about that file.</summary>
     public static TableManifest? ManifestBeside(string vpx) =>
-        ReadManifest(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(vpx))!, ManifestName))
-            is { } m
+        ReadManifest(Beside(vpx)) is { } m
         && string.Equals(m.VpxFile, Path.GetFileName(vpx), StringComparison.OrdinalIgnoreCase)
             ? Checked(m)
             : null;
 
+    static string Beside(string vpx)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(vpx))!;
+        var manifest = Path.Combine(folder, ManifestName);
+        return File.Exists(manifest)
+            ? manifest
+            : Path.Combine(folder, LegacyNames.Old(ManifestName));
+    }
+
     /// <summary>
-    /// A vrtm.json from elsewhere names files that are later replaced or deleted, so anything that isn't a plain name
+    /// A vptm.json from elsewhere names files that are later replaced or deleted, so anything that isn't a plain name
     /// is dropped.
     /// </summary>
     static TableManifest Checked(TableManifest m)
@@ -2190,7 +2210,7 @@ public static class TableInstaller
     }
 
     /// <summary>
-    /// Keeps what the dragged table's vrtm.json said about it, apart from its version. What came from the catalog is
+    /// Keeps what the dragged table's vptm.json said about it, apart from its version. What came from the catalog is
     /// only kept when you picked the same game.
     /// </summary>
     static void CarryOver(TableManifest from, TableManifest to, string folder)
@@ -2254,8 +2274,8 @@ public static class TableInstaller
         foreach (var file in Directory.EnumerateFiles(dir))
         {
             var name = Path.GetFileName(file);
-            // The new table gets its own vrtm.json.
-            if (name is not (ManifestName or InstallingMarker) && !SamePath(file, vpx))
+            // The new table gets its own vptm.json.
+            if (!IsManifestFile(name) && !SamePath(file, vpx))
             {
                 ct.ThrowIfCancellationRequested();
                 StageFile(file, Path.Combine(staging, name));

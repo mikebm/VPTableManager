@@ -355,13 +355,13 @@ public class ZenUevrEngine(ZenGame game) : IPinballEngine
             if (ZenCamera.ReadLog(log) is var (text, written))
             {
                 CabinetChecks.Keep(
-                    Path.Combine(dir, CabinetChecks.FileName),
+                    LegacyNames.In(dir, CabinetChecks.FileName),
                     text,
                     written.ToLocalTime()
                 );
             }
 
-            var kept = Path.Combine(dir, "vrtm-logs");
+            var kept = LegacyNames.In(dir, "vptm-logs");
             Directory.CreateDirectory(kept);
             File.Copy(
                 log,

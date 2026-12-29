@@ -848,7 +848,7 @@ public partial class TableToysLoader : Node
 }
 
 /// <summary>
-/// Tables' toys as <see cref="TableToysLoader"/> read them, one file per table under vr-lobby\toys (beside the
+/// Tables' toys as <see cref="TableToysLoader"/> read them, one file per table under pinball-lobby\toys (beside the
 /// cabinets), stamped with the table's size and date and the budget's verdict: an updated table is read again, and
 /// so is one over the budget once the budget is bigger. Reading and writing never throw.
 /// </summary>

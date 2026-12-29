@@ -414,7 +414,7 @@ public sealed class LobbyState
 
     /// <summary>
     /// The lobby is about to hand this table to the launcher. Moves it to the top of "Recently played";
-    /// the launcher (VrTableManager --play) counts the play itself once the table has started.
+    /// the launcher (VPTableManager --play) counts the play itself once the table has started.
     /// </summary>
     public void MarkPlayed(string id)
     {

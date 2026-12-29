@@ -121,11 +121,11 @@
               <Button Classes="small" Content="EDIT MY VPINBALLX.INI" Margin="0,0,8,8" Command="{Binding OpenOwnVpxIniCommand}"
                       ToolTip.Tip="Your own VPX settings: used for VR and desktop play, except where the VR or desktop file says otherwise." />
               <Button Classes="small" Content="EDIT VR SETTINGS" Margin="0,0,8,8" Command="{Binding OpenVrIniCommand}"
-                      ToolTip.Tip="VrTableManager-VR.ini beside VPX: settings for VR play only, on top of yours." />
+                      ToolTip.Tip="VPTableManager-VR.ini beside VPX: settings for VR play only, on top of yours." />
               <Button Classes="small" Content="EDIT DESKTOP SETTINGS" Margin="0,0,8,8" Command="{Binding OpenDesktopIniCommand}"
-                      ToolTip.Tip="VrTableManager-Desktop.ini beside VPX: settings for desktop play only, on top of yours." />
+                      ToolTip.Tip="VPTableManager-Desktop.ini beside VPX: settings for desktop play only, on top of yours." />
               <Button Classes="small" Content="EDIT CABINET SETTINGS" Margin="0,0,8,8" Command="{Binding OpenCabinetIniCommand}"
-                      ToolTip.Tip="VrTableManager-Cabinet.ini beside VPX: settings for cabinet play only, on top of yours. Also on Setup → Pinball cabinet." />
+                      ToolTip.Tip="VPTableManager-Cabinet.ini beside VPX: settings for cabinet play only, on top of yours. Also on Setup → Pinball cabinet." />
             </WrapPanel>
             <TextBlock Classes="body" Foreground="{StaticResource Lamp}" Text="{Binding SettingsFilesStatus}" TextWrapping="Wrap"
                        IsVisible="{Binding SettingsFilesStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
