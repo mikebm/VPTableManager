@@ -157,6 +157,10 @@ public static class TableInstaller
         }
     }
 
+    /// <param name="byHand">
+    /// UPDATE TABLE: the file replaces <paramref name="replacing"/>, which keeps its name. No other table in its
+    /// folder is written over.
+    /// </param>
     public static async Task<InstalledTable> InstallAsync(
         string downloaded,
         VpsGame game,
@@ -166,7 +170,8 @@ public static class TableInstaller
         CancellationToken ct,
         InstalledTable? replacing = null,
         IReadOnlyList<string>? remixBases = null,
-        string? customName = null
+        string? customName = null,
+        bool byHand = false
     )
     {
         var isFp = !VpsCatalog.IsVpx(tf);
@@ -404,10 +409,18 @@ public static class TableInstaller
             }
 
             status("Installing files…");
+            // A folder of yours with other tables in it: the new file could write over one, so it gets a new folder.
+            var moveOut =
+                byHand
+                && replacing is { IsVpx: true, SharedFolder: false }
+                && !File.Exists(ManifestIn(replacing.Folder))
+                && VpxIn(replacing.Folder, 2) is { Count: > 1 } inFolder
+                && SamePath(Path.GetDirectoryName(inFolder[1])!, replacing.Folder);
             // A folder you set up by hand that's being replaced stays yours, so Remove leaves it. Read before the
             // install writes its marker there.
             var yourFolder =
-                replacing is { IsVpx: true, SharedFolder: false }
+                !moveOut
+                && replacing is { IsVpx: true, SharedFolder: false }
                 && !settings.IsTablesRoot(replacing.Folder)
                 && !File.Exists(ManifestIn(replacing.Folder))
                 && (
@@ -427,9 +440,10 @@ public static class TableInstaller
                             settings,
                             tf.Id,
                             replacing,
-                            customName,
+                            customName ?? (byHand ? replacing!.Manifest.GameName : null),
                             yours ? Made : null,
-                            yourFolder
+                            yourFolder,
+                            moveOut
                         ),
                 ct
             ); // copying can take a while; keep it off the UI thread
@@ -444,16 +458,16 @@ public static class TableInstaller
             }
 
             // The name as saved now, not as it was when the update started (a rename may have come in between).
-            var name = NameAfterInstall(
+            var saved =
                 replacing == null
                     ? null
                     : ReadManifest(ManifestPathFor(replacing.TablePath, isFp))
-                        ?? replacing.Manifest,
-                game.Name
-            );
-            if (customName != null)
+                        ?? replacing.Manifest;
+            var name = NameAfterInstall(saved, game.Name);
+            var givenName = byHand ? saved!.GameName : customName;
+            if (givenName != null)
             {
-                name = (customName, customName == game.Name ? null : game.Name);
+                name = (givenName, givenName == game.Name ? null : game.Name);
             }
             var manifest = new TableManifest
             {
@@ -468,7 +482,10 @@ public static class TableInstaller
                 Manufacturer = game.Manufacturer,
                 Year = game.Year,
                 TableFileId = tf.Id,
-                CustomVersion = customName != null && tf.Id == "",
+                // By hand, a table linked to a version becomes a custom one; an unlinked one stays as it was.
+                CustomVersion = byHand
+                    ? saved!.CustomVersion || saved.TableFileId != ""
+                    : customName != null && tf.Id == "",
                 Imported = customName != null || replacing?.Manifest.Imported == true,
                 Version = tf.Version,
                 Authors = tf.Authors ?? [],
@@ -505,31 +522,54 @@ public static class TableInstaller
             }
 
             var table = new InstalledTable(manifest, installed.tablePath, installed.folder);
-            // The same gathering as COPY TABLES: from the folders around your .vpx, then this app's VPX.
+            // The same gathering as COPY TABLES: from the folders around a .vpx, then this app's VPX.
+            // A table that moved to a new folder brings its ROM and scores from where it was; then what's
+            // beside your .vpx.
+            List<string> gatherFrom = [];
+            if (
+                !isFp
+                && replacing is { IsVpx: true }
+                && !SamePath(replacing.Folder, installed.folder)
+                && File.Exists(replacing.TablePath)
+            )
+            {
+                gatherFrom.Add(replacing.TablePath);
+            }
+            if (yours)
+            {
+                gatherFrom.Add(downloaded);
+            }
             // Looking for them reads the disk: off the UI thread.
-            var dirs = yours
-                ? await Task.Run(
-                    () =>
-                        TableImport
-                            .DirsAround(Path.GetDirectoryName(Path.GetFullPath(downloaded))!)
-                            .With(TableImport.DirsOfApp(settings)),
-                    ct
-                )
-                : null;
-            if (dirs != null)
+            var sources = await Task.Run(
+                () =>
+                    gatherFrom.Select(vpx =>
+                            (
+                                Vpx: vpx,
+                                Dirs: TableImport
+                                    .DirsAround(Path.GetDirectoryName(Path.GetFullPath(vpx))!)
+                                    .With(TableImport.DirsOfApp(settings))
+                            )
+                        )
+                        .ToList(),
+                ct
+            );
+            foreach (var (vpx, dirs) in sources)
             {
                 await Task.Run(
                     () =>
                         GatherExtras(
                             // No ROM to gather, but its name still finds a PuP pack.
                             noRom ? rom with { UsesPinMame = false, ControllerRom = null } : rom,
-                            downloaded,
+                            vpx,
                             dirs,
                             installed.folder,
                             ct
                         ),
                     ct
                 );
+            }
+            if (sources.Count > 0)
+            {
                 TableImport.CreateTableFolders(
                     installed.folder,
                     noRom ? null : rom.RomName,
@@ -540,14 +580,14 @@ public static class TableInstaller
             if (!isFp && !noRom)
             {
                 await Task.Run(() => RomRequirements.Update(table, settings), ct);
-                if (dirs != null)
+                // PinMAME may have named a different ROM from the script's (an alias, or a parent set).
+                foreach (var (vpx, dirs) in sources)
                 {
-                    // PinMAME may have named a different ROM from the script's (an alias, or a parent set).
                     await Task.Run(
                         () =>
                             TableImport.GatherRomFiles(
                                 manifest,
-                                downloaded,
+                                vpx,
                                 dirs,
                                 installed.folder,
                                 ct
@@ -631,12 +671,8 @@ public static class TableInstaller
             {
                 table.InstallNote += remixNote;
             }
-            // A remix put over its base under the same file name: the VR DMD fix's backup is the base, not this.
-            if (
-                remixInstall
-                && replacing != null
-                && SamePath(replacing.TablePath, installed.tablePath)
-            )
+            // Written over under the same file name: what the VR patch and PINemHi kept is the old table.
+            if (replacing != null && SamePath(replacing.TablePath, installed.tablePath))
             {
                 VrDmdFix.Forget(installed.tablePath);
                 PinemhiTable.Forget(installed.tablePath);
@@ -979,10 +1015,17 @@ public static class TableInstaller
         InstalledTable? replacing,
         string? customName,
         Action<string>? made,
-        bool yourFolder
+        bool yourFolder,
+        bool moveOut
     )
     {
-        var folder = TableFolderFor(game, tableFileId, settings, replacing, customName);
+        var folder = TableFolderFor(
+            game,
+            tableFileId,
+            settings,
+            moveOut ? null : replacing,
+            customName
+        );
         made?.Invoke(folder);
         Directory.CreateDirectory(folder);
         // Flag the folder until the install completes (see InstalledTable.IsIncomplete).

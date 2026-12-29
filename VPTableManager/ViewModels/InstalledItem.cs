@@ -74,6 +74,15 @@ public sealed partial class InstalledItem : ObservableObject
     public bool IsUnlinked =>
         Table.Manifest.TableFileId == "" && !IsCustomLinked && Table.EngineInfo.ManagesFiles;
 
+    /// <summary>Gets no update checks, so the card offers UPDATE TABLE to install a new version from a file.</summary>
+    public bool CanUpdateFromFile =>
+        !Table.IsIncomplete
+        && Table.EngineInfo.ManagesFiles
+        // A remix is updated from MORE → VPU Remixes.
+        && !VpuRemix.IsRemix(Table.Manifest)
+        && !IsRemixInPlace
+        && (IsUnlinked || IsCustomLinked || IsUpdateTrackingOff);
+
     /// <summary>A custom version of a catalog game (see <see cref="Models.TableManifest.CustomVersion"/>).</summary>
     public bool IsCustomLinked => Table.Manifest is { CustomVersion: true, GameId: not "" };
     public string UpdateTrackingMenuHeader =>
@@ -83,6 +92,7 @@ public sealed partial class InstalledItem : ObservableObject
     {
         OnPropertyChanged(nameof(UpdateTrackingMenuHeader));
         OnPropertyChanged(nameof(IsUpdateTrackingOff));
+        OnPropertyChanged(nameof(CanUpdateFromFile));
     }
 
     /// <summary>A VPX table in its own folder: a lobby video is kept per folder, and loose .vpx files share one.</summary>

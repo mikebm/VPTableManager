@@ -594,6 +594,10 @@
             <Button Grid.Column="1" Classes="small" Content="UPDATE" Margin="8,0,0,0"
                     IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Library.UpdateTableCommand}" CommandParameter="{Binding}" />
           </Grid>
+          <Button Classes="small" Content="UPDATE TABLE" Margin="0,4,0,0" HorizontalAlignment="Left"
+                  IsVisible="{Binding CanUpdateFromFile}" IsEnabled="{Binding !IsBusy}"
+                  ToolTip.Tip="Install a new version from a table file or zip you downloaded. The table keeps its name, ROMs, high scores and settings."
+                  Command="{Binding Owner.Library.UpdateFromFileCommand}" CommandParameter="{Binding}" />
           <ItemsControl ItemsSource="{Binding Addons}" IsVisible="{Binding Owner.Library.ShowCardDetails}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:AddonSlot">

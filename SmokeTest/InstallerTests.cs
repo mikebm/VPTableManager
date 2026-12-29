@@ -513,7 +513,58 @@ public class InstallerTests : SmokeBase
                 && !Directory.Exists(Path.Combine(flatInst.Folder, "VPinMAME")),
             "VPinMAME\\nvram beside the .vpx moves to pinmame\\nvram"
         );
-        TableInstaller.Remove(flatInst);
+        // UPDATE TABLE with a zip: no version is picked, so the table is a custom version of its game. The new file
+        // has the same name, so the VR patch's backup of the old one goes.
+        File.WriteAllText(VrDmdFix.BackupPath(flatInst.TablePath), "old table");
+        var byHand = await TableInstaller.InstallAsync(
+            flatPack,
+            game,
+            custom,
+            settings,
+            _ => { },
+            CancellationToken.None,
+            replacing: flatInst,
+            byHand: true
+        );
+        Check(
+            byHand.Manifest is { GameId: "g1", TableFileId: "", CustomVersion: true }
+                && byHand.Manifest.GameName == flatInst.Manifest.GameName
+                && byHand.TablePath == flatInst.TablePath
+                && !VrDmdFix.HasBackup(byHand.TablePath),
+            "a zip put in a table's place keeps its game and drops the old VR patch backup"
+        );
+        TableInstaller.Remove(byHand);
+
+        // UPDATE TABLE in a folder of yours holding another table: the new file goes in a new folder.
+        var yoursDir = Path.Combine(settings.TablesDir, "Mine");
+        Directory.CreateDirectory(yoursDir);
+        var minePath = Path.Combine(yoursDir, "Mine.vpx");
+        var otherPath = Path.Combine(yoursDir, "Test Table 1.0.vpx");
+        File.WriteAllText(minePath, "mine");
+        File.WriteAllText(otherPath, "other");
+        var movedOut = await TableInstaller.InstallAsync(
+            flatPack,
+            game,
+            custom,
+            settings,
+            _ => { },
+            CancellationToken.None,
+            replacing: new InstalledTable(
+                new TableManifest { GameName = "My Own Name", VpxFile = "Mine.vpx" },
+                minePath,
+                yoursDir
+            ),
+            byHand: true
+        );
+        Check(
+            movedOut.Folder != yoursDir
+                && File.ReadAllText(otherPath) == "other"
+                && !File.Exists(minePath)
+                && movedOut.Manifest is { GameName: "My Own Name", UserFolder: false },
+            "another table in your folder is left alone, and the name is kept"
+        );
+        TableInstaller.Remove(movedOut);
+        Directory.Delete(yoursDir, recursive: true);
 
         // 3. Path-traversal entries are ignored
         var evil = Path.Combine(root, "evil.zip");

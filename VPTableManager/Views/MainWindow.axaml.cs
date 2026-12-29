@@ -87,14 +87,12 @@ public partial class MainWindow : Window, IUiHost
         }
     }
 
-    /// <summary>The .vpx files and folders dragged.</summary>
+    /// <summary>The dragged .vpx files, zips and folders.</summary>
     static List<string> Droppable(DragEventArgs e) =>
         (e.DataTransfer.TryGetFiles() ?? [])
             .Select(f => f.TryGetLocalPath())
             .OfType<string>()
-            .Where(p =>
-                p.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase) || Directory.Exists(p)
-            )
+            .Where(LibraryViewModel.CanDrop)
             .ToList();
 
     bool TakesDrops => !_vm.Couch.IsOpen && !DialogOpen;
