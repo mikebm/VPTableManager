@@ -133,7 +133,7 @@ Several ROMs are recorded at once, depending on how many processor cores your PC
 
 ## Starting a table
 
-When you pick a table, the lobby stays in the headset while it loads, showing the table's name and a timer, or its loading video if it has one. If the table fails to start, you're back in the ring with the reason.
+When you pick a table, the lobby stays up while it loads, showing the table's name and a timer, or its loading video if it has one. If the table fails to start, you're back in the ring with the reason.
 
 While you play, the lobby waits hidden behind the table, so when you quit, it comes back right away on the table you just played.
 

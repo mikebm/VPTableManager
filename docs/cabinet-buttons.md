@@ -1,6 +1,6 @@
-# Cabinet buttons and game controllers in the Pinball Lobby
+# Cabinet buttons and game controllers
 
-You don't need the VR controllers to pick a table in the Pinball Lobby. A pinball cabinet controller (PinOne, PinOne mini, Pinscape, Zeb's, DragonFly and the like) or an ordinary game controller (Xbox, PlayStation, Switch Pro) works too.
+A pinball cabinet controller (PinOne, PinOne mini, Pinscape, Zeb's, DragonFly and the like) or an ordinary game controller (Xbox, PlayStation, Switch Pro) works in the Pinball Lobby, in VP Table Manager and in couch mode. This page also covers DOF feedback, nudge and plunger.
 
 ## Cabinet controllers
 

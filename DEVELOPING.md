@@ -13,7 +13,7 @@ This page is for working on the code. If you just want to play, the [README](REA
 ## Build and run
 
 ```powershell
-dotnet build "VP Table Manager.slnx"
+dotnet build VPTableManager.slnx
 ```
 
 ```powershell
@@ -48,7 +48,7 @@ godot --headless --path PinballLobby -- --selftest
 
 The tests leave GitHub alone by default: they use the catalog the app saved (downloading it only when there's none), and the checks against GitHub's API are reported as skipped unless `VPTM_LIVE=1` is set, which is set by `scripts/release.ps1`. GitHub allows 60 unauthenticated API calls an hour per address, and the app itself needs some of those. Checks against real VPX tables are skipped by default; set `VPTM_TEST_TABLES_DIR` to a table folder to run them explicitly. The tests change global state, so they run one at a time.
 
-Running the app or the lobby from source renames a VR Table Manager setup on your PC, the same as installing a release does. The tests and the release script don't: they set `VPTM_RENAME_ONLY_UNDER` to the temp folder, and nothing outside it is renamed.
+Running the app or the lobby from source renames the files of an install from before the rename, the same as installing a release does. The tests and the release script don't: they set `VPTM_RENAME_ONLY_UNDER` to the temp folder, and nothing outside it is renamed.
 
 ## Projects
 
@@ -92,6 +92,6 @@ From source, the manager starts the lobby in the Godot editor it downloads to `%
 .\scripts\release.ps1 -Version 1.0.0              # also tag v1.0.0 and create the GitHub release
 ```
 
-It runs the tests (`dotnet test SmokeTest`), publishes the manager for win-x64 with a .NET laid out beside it (`host`, `shared`), exports the Pinball Lobby with the `Windows` preset into `PinballLobby\bin` to run on that same .NET (so players don't need .NET or Godot), builds `VrTableManager.exe` (LegacyLauncher) beside `VPTableManager.exe`, and attaches `VPTableManager-<version>-win-x64.zip` to the release, with a second copy named `VrTableManager-<version>-win-x64.zip` for the updater in VR Table Manager (every release needs it), each with its `.sha256`. The release notes end with GitHub's generated change list. The export needs Godot's .NET export templates installed. The working tree has to be clean and pushed. Other options: `-Draft`, `-Prerelease`, `-Notes "…"` or `-NotesFile notes.md`, `-SkipTests`, `-Repo owner/name`.
+It runs the tests (`dotnet test SmokeTest`), publishes the manager for win-x64 with a .NET laid out beside it (`host`, `shared`), exports the Pinball Lobby with the `Windows` preset into `PinballLobby\bin` to run on that same .NET (so players don't need .NET or Godot), builds `VrTableManager.exe` (LegacyLauncher) beside `VPTableManager.exe`, and attaches `VPTableManager-<version>-win-x64.zip` to the release, with a second copy named `VrTableManager-<version>-win-x64.zip` for the updater in 0.20.3 and earlier (every release needs it), each with its `.sha256`. The release notes end with GitHub's generated change list. The export needs Godot's .NET export templates installed. The working tree has to be clean and pushed. Other options: `-Draft`, `-Prerelease`, `-Notes "…"` or `-NotesFile notes.md`, `-SkipTests`, `-Repo owner/name`.
 
 For GitHub it uses `GITHUB_TOKEN` or `GH_TOKEN` if set, then the GitHub CLI's sign-in, then the credential Git already has for github.com. The token needs `contents: write` on the repo.

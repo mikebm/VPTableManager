@@ -15,7 +15,7 @@
         <StackPanel Classes="setupHead">
           <TextBlock Classes="eyebrow" Text="01 · VPX" />
           <TextBlock Classes="display" FontSize="42" Text="Visual Pinball X" />
-          <TextBlock Classes="body" Text="VPX, your headset (04) and a table site (07) are all you need. Future Pinball and Zen's Pinball FX/M are optional extras, each with a setup section." />
+          <TextBlock Classes="body" Text="VPX is all you need to play on your monitor or cabinet. For VR, set up your headset too. Future Pinball and Zen's Pinball FX/M are optional extras, each with a setup section." />
         </StackPanel>
 
         <Border Classes="panel" BorderBrush="{StaticResource LineHi}">

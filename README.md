@@ -6,8 +6,6 @@
 
 ![The Pinball Lobby: your tables as 3D cabinets](PinballLobby/screenshots/screenshot.jpg)
 
-It was called VR Table Manager. If you have that installed, [update it from inside the app](#updating-from-vr-table-manager).
-
 ## Download
 
 - **The whole catalog.** Every VPX and Future Pinball table in the [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/), with its versions, authors and features. Filter by VR-ready, maker, era, type and theme.
@@ -125,7 +123,7 @@ Update from **Setup → Updates** as usual. Your tables, settings, high scores, 
 - [Online leaderboards (PINemHi)](docs/leaderboards.md): sending your scores to pinemhi.com, leaderboards in the lobby and beside the table
 - [Custom artwork, videos and sounds](docs/custom-artwork.md): changing the pictures, videos and music for any table
 - [Future Pinball](docs/future-pinball.md): installing it with BAM, controls, PuP packs
-- [VPX settings for VR and desktop play](docs/vpx-settings.md): VPinballX.ini, VR and desktop settings, FIT VR TO ME and controls
+- [VPX settings for VR, desktop and cabinet play](docs/vpx-settings.md): VPinballX.ini, the settings for each way of playing, FIT VR TO ME and controls
 - [Cabinet buttons and game controllers](docs/cabinet-buttons.md): PinOne, Pinscape, Xbox and PlayStation controllers in the lobby and the app, couch mode, and DOF
 - [Pinball FX and Pinball M](docs/pinball-fx-and-pinball-m.md): playing them in VR through UEVR
 - [Launching a table from the command line](docs/command-line.md): `VPTableManager.exe --play`, for shortcuts and other front ends

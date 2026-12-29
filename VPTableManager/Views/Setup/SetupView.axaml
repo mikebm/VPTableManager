@@ -17,7 +17,7 @@
       <ScrollViewer>
         <StackPanel Margin="16,22,14,22" Spacing="3">
           <StackPanel Spacing="2" Margin="6,0,0,10">
-            <TextBlock Classes="eyebrow" Text="GET YOUR QUEST 3 READY" FontSize="12" />
+            <TextBlock Classes="eyebrow" Text="INSTALL, UPDATE, CONFIGURE" FontSize="12" />
             <TextBlock Classes="display" FontSize="40" Text="Setup" />
           </StackPanel>
 

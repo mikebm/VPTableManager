@@ -1,6 +1,6 @@
 # Future Pinball
 
-Future Pinball is optional. VPX doesn't need it. It plays in VR through BAM, and it has pages under **Setup**.
+Future Pinball is optional. VPX doesn't need it. It plays on the desktop, on a cabinet, or in VR through BAM, and it has pages under **Setup**.
 
 ## Setting it up
 
