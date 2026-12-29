@@ -6,7 +6,7 @@ So when you play a table from VP Table Manager, its settings come in layers:
 
 | Layer | File | Used for | Who changes it |
 |---|---|---|---|
-| 1. Your settings | `VPinballX.ini`, the one VPX itself loads | VR **and** desktop play | You, in VPX or by hand. The app only writes to it in one case, covered under "VR graphics switched off" below. |
+| 1. Your settings | `VPinballX.ini`, the one VPX itself loads | VR **and** desktop play | You, in VPX or by hand. The app writes to it in two cases: a key set on Setup for [all modes](#setting-keys-and-buttons), and a graphics change made with [the VR graphics switched off](#what-this-means-in-practice). |
 | 2. VR settings | `VPTableManager-VR.ini`, next to `VPinballX.exe` | **Play in VR** and the Pinball Lobby | The app, VPX's in-game menu during VR play, and you |
 | 2. Desktop settings | `VPTableManager-Desktop.ini`, next to `VPinballX.exe` | Desktop play | The app, VPX's in-game menu during desktop play, and you |
 | 2. Cabinet settings | `VPTableManager-Cabinet.ini`, next to `VPinballX.exe` | Cabinet play and the cabinet lobby's tables | The app, VPX's in-game menu during cabinet play, and you |
@@ -22,8 +22,8 @@ The cabinet file starts with VPX's cabinet view turned on (`BGSet = 1`) and no s
 - **The VR and desktop files only hold the differences.** A setting with an empty value (`AAFactor = `) isn't an override, so yours is used. VPX writes an empty value for anything left at its default, which is why most lines in these files are empty.
 - **Changes you make while playing stay with that mode.** Change something in VPX's in-game menu while playing in VR (sound, graphics, lining the table up) and it goes into the VR file when the table closes. Desktop play and your `VPinballX.ini` don't change. The one exception is graphics with the VR graphics switched off, next.
 - **VR graphics switched off.** With **Use these graphics settings in VR** unticked (Setup → VR graphics), VR play uses the graphics from your `VPinballX.ini`. Change one of them in VPX's menu during VR play and it goes back into your `VPinballX.ini` when the table closes, just as if you'd played without the app, so desktop play picks it up too. That covers render scale, MSAA, anti-aliasing, reflections, ambient occlusion, bloom, sharpen and the FPS display. Anything else still goes into the VR file, and a graphics setting set in that table's `<table>.ini` stays with that table. If your `VPinballX.ini` can't be written (read-only, or open in another program), the change isn't kept, and the play log says why.
-- **Use VPX's own settings only.** Turn off **Apply VP Table Manager's VPX settings** under Setup → Visual Pinball X → While playing VPX to launch every table without the manager's VR/desktop settings layers or per-launch VPX overrides. VPX loads its normal `VPinballX.ini`, as when you start VPX without the app. Your manager settings files and Setup choices aren't changed; turn the option back on to use them again. VPX still reads the table's `<table>.ini`.
-- **The app's options are kept in the VR and desktop files.** Setup's switches (PinMAME, PuP packs, FlexDMD and B2S, the VR backglass) and the VR graphics presets are written there.
+- **Use VPX's own settings only.** Turn off **Apply VP Table Manager's VPX settings** under Setup → Visual Pinball X → While playing VPX to launch every table without the app's VR, desktop and cabinet settings, or anything it adds for one launch. VPX loads its normal `VPinballX.ini`, as when you start VPX without the app. The app's settings files and your Setup choices aren't changed; turn the option back on to use them again. VPX still reads the table's `<table>.ini`.
+- **The app's options are kept in these files.** The PinMAME, PuP pack, and FlexDMD and B2S switches are written to the VR, desktop and cabinet files. The VR graphics settings are written to the VR file.
 - **Tables you open in VPX directly use only your `VPinballX.ini`.** Nothing changes for them.
 
 ## Which `VPinballX.ini` is "yours"
@@ -61,8 +61,10 @@ Some settings are better changed on Setup, because the app writes them before ev
 
 - `[PlayerVR] AskToTurnOn`
 - `[PlayerVR] DisplayRefreshRate`
-- `[PlayerVR] AddBackglass`
 - `Enable` in `[Plugin.PinMAME]`, `[Plugin.Serum]`, `[Plugin.VNI]`, `[Plugin.AltSound]`, `[Plugin.AlphaDMD]`, `[Plugin.PUP]`, `[Plugin.FlexDMD]` and `[Plugin.B2S]`
+- `Enable` in `[Plugin.ScoreView]`, which is always off in VR
+
+The app also picks `[PlayerVR] AddBackglass` at each VR launch for many tables, so the value in the VR file may not be used. To choose it for one table, use that table's settings.
 
 ## How it works
 
@@ -135,31 +137,58 @@ The app also writes `[PlayerVR] OverrideLockbarHeight` and `OverrideLockbarWidth
 
 ## Controls
 
-VR play uses the controls from your `VPinballX.ini` until the VR file has separate mappings. That happens when you remap a button during VR play, when you save a key for VR only (below), or when you click **USE MY DESKTOP VPX CONTROLS** under Setup → Controls. That button copies your desktop mappings into the VR file and keeps the Quest controller buttons as alternatives.
+VR, desktop and cabinet play use the controls from your `VPinballX.ini`. A mode uses something else for an action only when that mode's file has a mapping for it. That happens when you remap a button in VPX's menu during play, save a key for one mode on Setup, or (for VR) click **USE MY DESKTOP VPX CONTROLS**.
 
-### Setting keys on Setup
+Everything in this section is under **Setup → VPX controls**.
 
-**Setup → Controls** lists VPX's actions (flippers, magna-saves, plunger, Start, coins, nudge and tilt, Exit, the in-game menu, Align VR view…) with the keys and buttons each one has in desktop play and in VR play. Each row has three buttons:
+### Setting keys and buttons
 
-- **SET**: press a key, or a button on a game controller or cabinet board. A key becomes the action's only keyboard key. A button becomes its only button on that controller; its keys and buttons on other controllers stay.
-- **ADD**: press a key or button and it works for the action alongside what it already has, VPX's default key included. ADD on Left flipper with Z gives you "Left Shift / Z".
-- **RESET**: the action goes back to VPX's default key. Its other keys and controller buttons go; Quest controller bindings, analog axes and key combinations stay. If that empties the action in the VR or desktop file while your `VPinballX.ini` has a key for it, the app notes it under `[VPTableManager.Defaults]` (see above), so that key doesn't come back in that mode.
+**Keys and buttons** lists VPX's actions, with what each one is mapped to in **Desktop**, **VR** and **Cabinet** play. Setting keys here needs VPX 10.9 or later.
 
-**Controllers and cabinet boards.** Xbox, PlayStation and other USB or Bluetooth game controllers should work, and so should cabinet boards in joystick mode (Pinscape, PinOne and the like). A board in keyboard mode sends keys, which work as keys. The app reads controllers with VPX's own SDL library, so VPX has to be installed first. Buttons and d-pad directions count; analog sticks, triggers and plungers don't, so map those in VPX's menu. A row shows a button as "PS4 Controller button 5", numbered from 1 like Windows' game controller settings. With two identical controllers, which one is "1" follows the order Windows lists them in.
+| Group | Actions |
+| --- | --- |
+| Flippers & buttons | Flippers, staged flippers, magna-saves, Launch ball (plunger), Lockbar / fire button, Start, Coin 1 and 2, Extra ball / buy-in |
+| Nudge & tilt | Nudge left, right and forward, Tilt bob, Slam tilt |
+| Game | Exit table, In-game menu, Pause, Volume down and up, Coin door, Reset |
+| VR | Align VR view |
 
-The VR controllers' buttons (the Quest's, for example) can't be set here, since VPX only sees them in the headset. Set those in VPX's own menu during VR play.
-
-**Save keys for** picks where a key goes:
+First pick where a change goes, under **Save keys for**:
 
 | Choice | Written to | Used by |
 | --- | --- | --- |
-| Desktop and VR play | Your `VPinballX.ini` | Desktop and VR play, and VPX without the app. If the VR or desktop file has a different mapping for that action, it's changed there too, so your new one is used. |
-| VR play only | `VPTableManager-VR.ini` | VR play. Your `VPinballX.ini` isn't changed. |
-| Desktop play only | `VPTableManager-Desktop.ini` | Desktop play. Your `VPinballX.ini` isn't changed. |
-| Cabinet play only | `VPTableManager-Cabinet.ini` | Cabinet play and the lobby on the cabinet. Your `VPinballX.ini` isn't changed. |
+| **Desktop, VR and cabinet play (your own VPinballX.ini)**, the default | `VPinballX.ini` | Every mode, and VPX without the app. A mode file that has a different mapping for that action is changed too. |
+| **VR play only** | `VPTableManager-VR.ini` | VR play. |
+| **Desktop play only** | `VPTableManager-Desktop.ini` | Desktop play. |
+| **Cabinet play only** | `VPTableManager-Cabinet.ini` | Cabinet play and the lobby on the cabinet. |
 
-SET only replaces the action's keyboard keys. Its bindings on VR controllers, gamepads and cabinet boards stay, and so do key combinations. The staged flipper and the in-game menu's navigation keys follow the flipper or magna-save key they share, unless you gave them a different one. If another action already uses the key, the page tells you. VPX allows it, but it's usually a mistake.
+The last three don't change your `VPinballX.ini`.
+
+Each action has three buttons:
+
+- **SET**: press a key, or a button on a game controller or cabinet board. A key replaces the action's keys. A button replaces its buttons on that controller, and its keys and other controllers' buttons stay.
+- **ADD**: press a key or button, and it works for the action as well as what's already there. ADD on Left flipper with Z gives you "Left Shift / Z".
+- **RESET**: the action goes back to VPX's default key, and its other keys and controller buttons are removed. If that leaves nothing in a mode's file while your `VPinballX.ini` has a key for the action, the app notes it under `[VPTableManager.Defaults]` (see [Editing the files](#editing-the-files)), so your key doesn't come back in that mode.
+
+While SET or ADD waits, the button reads **PRESS A KEY…**. Click it to cancel.
+
+None of the three removes VR controller bindings, analog axes or key combinations. The staged flippers and the in-game menu's navigation keys change with the flipper or magna-save key they share, unless you've given them something different. If another action already uses the key or button, the page tells you. VPX allows that, but it's usually a mistake.
+
+**Controllers and cabinet boards.** Xbox, PlayStation and other USB or Bluetooth game controllers should work, and so should cabinet boards in joystick mode (Pinscape, PinOne and the like). A board in keyboard mode sends keys, which work as keys. The app reads controllers with VPX's SDL library, so VPX has to be installed first. SET and ADD take buttons and d-pad directions, not analog sticks, triggers or plungers. Map those in VPX's menu, or use the nudge and plunger panel below. A button is shown as, for example, "PS4 Controller button 5", numbered from 1 like Windows' game controller settings. With two identical controllers, which one is which follows the order Windows lists them in.
+
+The VR controllers' buttons (the Quest's, for example) can't be set here, since VPX only sees them in the headset. Set those in VPX's menu during VR play.
+
+With **Apply VP Table Manager's VPX settings** off, only the keys in your `VPinballX.ini` are used.
+
+### Desktop controls in VR
+
+If the VR file has mappings for an action, changes to your `VPinballX.ini` don't reach it. **USE MY DESKTOP VPX CONTROLS** copies the mappings from your `VPinballX.ini` into the VR file. VR controller buttons are kept. Keyboard, gamepad and cabinet buttons are replaced.
+
+### The rest of the page
+
+- **Moving around the manager**: the same keys and buttons move around the app. See [Moving around the manager](cabinet-buttons.md#moving-around-the-manager).
+- **Button test**: lists each key or button you press, and what VPX does with it. See [Button test](cabinet-buttons.md#button-test).
+- **Nudge and plunger on a cabinet board**: points VPX at your board's sensors, for VR, cabinet or desktop play. See [Nudge and plunger](cabinet-buttons.md#nudge-and-plunger).
 
 ## Backups
 
-**BACK UP NOW** under Setup → Maintenance includes the VR and desktop files, and the settings in VPX's folder (`%APPDATA%\VPinballX`). A `VPinballX.ini` kept next to `VPinballX.exe` isn't included, so copy that one yourself.
+**BACK UP NOW** under Setup → Maintenance includes the VR, desktop and cabinet files, and the settings in VPX's folder (`%APPDATA%\VPinballX`). A `VPinballX.ini` kept next to `VPinballX.exe` isn't included, so copy that one yourself.
