@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// The Pinball FX / M Lua scripts, run in a real Lua 5.4 against a stand-in for what UEVR 1.05 gives a
@@ -969,7 +969,9 @@ static class ZenScriptChecks
                     "v(0, 4, 96), v(26, 62, 15)",
                     "'pinball_cab'"
                 );
-                return doubled.Log.Contains("VRTM check: 59 ? | mystery looks like a second cabinet\r\n")
+                return doubled.Log.Contains(
+                        "VRTM check: 59 ? | mystery looks like a second cabinet\r\n"
+                    )
                     && Near(
                         "White Water",
                         Placed(
@@ -1011,7 +1013,8 @@ static class ZenScriptChecks
                     && Near(
                         "Indiana Jones",
                         Placed(
-                            "part('SM_MERGED_cabinet_2', v(0, -2, 1), none, v(37, 67, 92)), " + walls,
+                            "part('SM_MERGED_cabinet_2', v(0, -2, 1), none, v(37, 67, 92)), "
+                                + walls,
                             "v(0, 13, 92), v(37, 75, 92)",
                             "v(0, 4, 97), v(30, 62, 15)",
                             "'SM_MERGED_cabinet_2'"
@@ -1223,10 +1226,17 @@ static class ZenScriptChecks
                     "[info] [Plugin] VRTM check: 120 BALLY_PZ | too low\r\n[info] [Plugin] VRTM check: 59 X | OK\r\n",
                     new DateTime(2026, 12, 26)
                 );
-                CabinetChecks.Keep(file, "VRTM check: 120 BALLY_PZ | bad\nVRTM check: 120 BALLY_PZ | OK\n", new DateTime(2026, 12, 27));
+                CabinetChecks.Keep(
+                    file,
+                    "VRTM check: 120 BALLY_PZ | bad\nVRTM check: 120 BALLY_PZ | OK\n",
+                    new DateTime(2026, 12, 27)
+                );
                 return none
                     && File.ReadAllLines(file)
-                        .SequenceEqual(["59 X | 2026-12-26 | OK", "120 BALLY_PZ | 2026-12-27 | OK"]);
+                        .SequenceEqual([
+                            "59 X | 2026-12-26 | OK",
+                            "120 BALLY_PZ | 2026-12-27 | OK",
+                        ]);
             }
         );
 

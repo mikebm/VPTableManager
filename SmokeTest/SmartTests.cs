@@ -1,6 +1,6 @@
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// Smart collections (SmartCollections): the ready-made ones, the ones you save from the search and filters

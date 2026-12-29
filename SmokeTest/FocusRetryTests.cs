@@ -1,4 +1,4 @@
-using VrTableManager.Lobby;
+using VPTableManager.Lobby;
 
 /// <summary>The lobby taking the keyboard back after a table (FocusRetry): every time, retried, and letting go.</summary>
 public class FocusRetryTests

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>PINemHi: which tables use it, its settings files, the script block, the table edit and its boards.</summary>
 public class PinemhiTests

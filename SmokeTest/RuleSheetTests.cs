@@ -1,5 +1,5 @@
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// Rules links (RuleSheets): reading The Pinball Primer's game list and matching catalog names to it, plus the

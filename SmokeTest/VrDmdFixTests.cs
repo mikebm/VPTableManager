@@ -1,5 +1,5 @@
 using System.Text;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>PuP DMD flasher detection, including tables with a separate VR DMD object.</summary>
 public class VrDmdFixTests

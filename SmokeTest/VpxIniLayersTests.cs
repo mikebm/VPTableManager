@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>Layered VPX settings: the player's own VPinballX.ini, the manager's VR/desktop overrides on top, and keeping in-game changes.</summary>
 public class VpxIniLayersTests

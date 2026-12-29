@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// The pure parts of recording a table's ROM sound (RomAudio): finding the trough switches in the

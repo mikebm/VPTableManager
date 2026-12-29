@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using Microsoft.Win32;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 public class FpSetupTests
 {

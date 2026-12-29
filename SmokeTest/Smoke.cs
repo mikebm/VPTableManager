@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 [assembly: AssemblyFixture(typeof(SmokeTest.SmokeCleanup))]

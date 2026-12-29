@@ -1,4 +1,4 @@
-using VrTableManager.Lobby;
+using VPTableManager.Lobby;
 
 /// <summary>Finding the player's DOF for the VR lobby (LobbyDof.Find): which folder, and which bitness of helper.</summary>
 public class LobbyDofTests

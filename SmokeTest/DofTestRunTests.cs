@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>Firing a test effect (DofTest.RunAsync), with a script standing in for DofBridge.</summary>
 public class DofTestRunTests
@@ -10,7 +10,8 @@ public class DofTestRunTests
         Directory.CreateDirectory(Path.GetDirectoryName(script)!);
         File.WriteAllText(
             script,
-            "[Console]::Out.WriteLine('ready fake')\n$null = [Console]::In.ReadLine()\n" + afterEffect
+            "[Console]::Out.WriteLine('ready fake')\n$null = [Console]::In.ReadLine()\n"
+                + afterEffect
         );
         var start = new ProcessStartInfo("powershell.exe")
         {

@@ -1,5 +1,5 @@
 using System.Text;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// VPX's VR backglass moved onto a VR cabinet's backglass panel: which tables get it (an upright panel and a PuP

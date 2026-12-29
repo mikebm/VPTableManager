@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>Getting the VR lobby media (LobbyMedia): what a table lacks, which download goes next, and one pack filling every gap.</summary>
 public class LobbyMediaTests

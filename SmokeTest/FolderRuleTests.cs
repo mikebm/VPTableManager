@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// Which folders are accepted: not a VPX install folder older than 10.9, not a table folder with loose tables.

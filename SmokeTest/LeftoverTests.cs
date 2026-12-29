@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>Copies an install leaves behind: stale work folders in Temp, and an nvram left beside the table.</summary>
 public class LeftoverTests

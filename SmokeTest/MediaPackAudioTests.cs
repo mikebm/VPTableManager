@@ -1,6 +1,6 @@
 using System.IO.Compression;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// Picking a table's attract audio out of community media packs (MediaPackAudio), with synthetic

@@ -1,4 +1,4 @@
-using VrTableManager.Lobby;
+using VPTableManager.Lobby;
 
 /// <summary>
 /// The VR lobby's ring at every cabinet size and count Setup offers (LobbyLayout): the defaults keep the old ring,

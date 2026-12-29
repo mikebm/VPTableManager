@@ -1,4 +1,4 @@
-using VrTableManager.Lobby;
+using VPTableManager.Lobby;
 
 /// <summary>Cabinet buttons in the VR lobby, read from the player's VPX controls (CabinetButtons).</summary>
 public class CabinetButtonsTests

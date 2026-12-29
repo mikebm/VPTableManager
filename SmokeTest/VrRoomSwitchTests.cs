@@ -1,5 +1,5 @@
 using System.Text;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>A table's hand-set VR room switch: which scripts have one, and setting it per launch through a .vbs beside the table.</summary>
 public class VrRoomSwitchTests
@@ -410,10 +410,13 @@ public class VrRoomSwitchTests
         VrRoomSwitch.Prepare(cryptVpx, vr: false, enabled: true);
         results.Add(
             (
-                inVr.Contains("Dim CabinetMode : CabinetMode = 0 'skews the sideblades [VR Table Manager: was a Const]")
+                inVr.Contains(
+                    "Dim CabinetMode : CabinetMode = 0 'skews the sideblades [VR Table Manager: was a Const]"
+                )
                     && inVr.Contains("Const Fixed = 1\r\n")
                     && inVr.Contains("Const Size = 2\r\n")
-                    && VrRoomSwitch.WithConsts(inVr) == crypt.Replace("VRRoom = 0 '", "VRRoom = 1 '")
+                    && VrRoomSwitch.WithConsts(inVr)
+                        == crypt.Replace("VRRoom = 0 '", "VRRoom = 1 '")
                     && !File.Exists(VrRoomSwitch.ScriptPath(cryptVpx)),
                 "VR room switch: a constant the script assigns to is a variable in VR (Tales from the Crypt)"
             )

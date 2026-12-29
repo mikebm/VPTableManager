@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>VPX install robustness: stuck downloads fail instead of hanging; hand-unzipped VPX is recognised.</summary>
 public class VpxInstallTests

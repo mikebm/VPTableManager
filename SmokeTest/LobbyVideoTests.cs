@@ -1,6 +1,6 @@
 using System.IO.Compression;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>Lobby videos (LobbyVideo): which media pack file is the playfield video, the frame folder, VPX recording settings.</summary>
 public class LobbyVideoTests

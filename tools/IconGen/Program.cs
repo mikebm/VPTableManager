@@ -6,7 +6,7 @@ using SkiaSharp;
 //  - dmd-dots.png: one cell of a dot-matrix display's dot grid, tiled behind DMD panels.
 //
 // Usage: dotnet run --project tools/IconGen [-- <output folder>] [--preview=<png>] [--concepts=<png>]
-//        (default output: VrTableManager/Assets)
+//        (default output: VPTableManager/Assets)
 
 var preview = args.FirstOrDefault(a => a.StartsWith("--preview="))?["--preview=".Length..];
 var outDir = args.FirstOrDefault(a => !a.StartsWith("--")) ?? FindAssets();
@@ -38,13 +38,13 @@ Console.WriteLine(
 static string FindAssets()
 {
     var dir = AppContext.BaseDirectory;
-    while (dir != null && !Directory.Exists(Path.Combine(dir, "VrTableManager", "Assets")))
+    while (dir != null && !Directory.Exists(Path.Combine(dir, "VPTableManager", "Assets")))
     {
         dir = Path.GetDirectoryName(dir);
     }
 
     return dir != null
-        ? Path.Combine(dir, "VrTableManager", "Assets")
+        ? Path.Combine(dir, "VPTableManager", "Assets")
         : Directory.GetCurrentDirectory();
 }
 

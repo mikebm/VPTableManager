@@ -1,5 +1,5 @@
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>My Tables → ADD A TABLE FILE…: matching a downloaded file to the catalog by its name.</summary>
 public class TableFileMatchTests

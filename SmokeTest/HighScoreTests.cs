@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// High-score decoding (HighScores) on synthetic .nv data shaped like real Pinball Memory Maps
@@ -128,7 +128,7 @@ public class HighScoreTests
         );
 
         // The lobby's two DMD lines: the champion with its label, then the rest by rank; initials-only entries skipped.
-        var lines = VrTableManager.Lobby.LobbyText.HighScoreLines([
+        var lines = VPTableManager.Lobby.LobbyText.HighScoreLines([
             new("Grand Champion", "ABC", 1234567890),
             new("Ruler of the Universe", "XYZ", 0),
             new("First Place", "DEF", 900_000_000),
@@ -142,14 +142,14 @@ public class HighScoreTests
             "high scores: lobby DMD lines"
         );
         yield return (
-            VrTableManager.Lobby.LobbyText.HighScoreLines([
+            VPTableManager.Lobby.LobbyText.HighScoreLines([
                 new("High Score #1", "RJW", 6_000_000),
                 new("High Score #2", "DAV", 5_000_000),
             ])[1] == "2 DAV 5,000,000",
             "high scores: without a champion, ranks continue from 2"
         );
         yield return (
-            VrTableManager.Lobby.LobbyText.HighScoreLines([]).Count == 0,
+            VPTableManager.Lobby.LobbyText.HighScoreLines([]).Count == 0,
             "high scores: nothing to show, no lines"
         );
 

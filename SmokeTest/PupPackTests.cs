@@ -1,6 +1,6 @@
 using System.IO.Compression;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// PuP packs (PupPacks): reading which pack a script opens, picking links from the catalog, installing
@@ -192,16 +192,25 @@ public class PupPackTests
         );
         var stMoved = PupPacks.MatchScriptName(stTable);
         yield return (
-            stMoved is { Name: "st_161h" } && Directory.Exists(Path.Combine(st, "pupvideos", "st_161h")),
+            stMoved is { Name: "st_161h" }
+                && Directory.Exists(Path.Combine(st, "pupvideos", "st_161h")),
             "PuP pack of a ROM table whose script drives no PuP: moved to the ROM's name"
         );
 
         // Game of Thrones: no ROM, no PuP in the script, and a pack with its files at the top of the archive.
         var got = Path.Combine(root, "pup-rename", "no rom");
         Directory.CreateDirectory(got);
-        File.WriteAllText(Path.Combine(got, "got.vpx"), "Const cGameName = \"gameofthrones\"\r\nLoadEM\r\n");
+        File.WriteAllText(
+            Path.Combine(got, "got.vpx"),
+            "Const cGameName = \"gameofthrones\"\r\nLoadEM\r\n"
+        );
         var gotTable = new InstalledTable(
-            new TableManifest { GameId = "got", GameName = "Game of Thrones", VpxFile = "got.vpx" },
+            new TableManifest
+            {
+                GameId = "got",
+                GameName = "Game of Thrones",
+                VpxFile = "got.vpx",
+            },
             Path.Combine(got, "got.vpx"),
             got
         );

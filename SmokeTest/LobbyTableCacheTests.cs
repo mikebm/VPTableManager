@@ -1,7 +1,7 @@
 using System.Text.Json;
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 public class LobbyTableCacheTests
 {

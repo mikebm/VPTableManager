@@ -1,0 +1,426 @@
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using VPTableManager.Models;
+
+namespace VPTableManager.Services;
+
+public sealed record PfxInstall(string Store, string InstallDir, string LaunchUri);
+
+/// <summary>
+/// A Zen Studios Unreal Engine pinball game that plays in VR through UEVR.
+/// Pinball FX and Pinball M (now sold as "Pinball FX Midnight") work the same way.
+/// </summary>
+public sealed record ZenGame(
+    string EngineId,
+    string Title,
+    string SteamAppId,
+    string[] EpicNames,
+    string DefaultProcessName,
+    string HeaderImage
+);
+
+public static class ZenGames
+{
+    public static readonly ZenGame PinballFx = new(
+        TableManifest.PinballFx,
+        "Pinball FX",
+        "2328760",
+        ["Pinball FX"],
+        "PinballFX-Win64-Shipping",
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/2328760/header.jpg"
+    );
+
+    // Steam lists app 2337640 as "Pinball FX Midnight"; it launched as Pinball M and Epic may still use that name.
+    public static readonly ZenGame PinballM = new(
+        TableManifest.PinballM,
+        "Pinball M",
+        "2337640",
+        ["Pinball M", "Pinball FX Midnight"],
+        "PinballM-Win64-Shipping",
+        "https://cdn.cloudflare.steamstatic.com/steam/apps/2337640/header.jpg"
+    );
+
+    public static readonly IReadOnlyList<ZenGame> All = [PinballFx, PinballM];
+
+    public static ZenGame? For(string engineId) => All.FirstOrDefault(g => g.EngineId == engineId);
+}
+
+/// <summary>Launches a Zen pinball game with UEVR injected. One instance per game.</summary>
+public class ZenUevrEngine(ZenGame game) : IPinballEngine
+{
+    public ZenGame Game { get; } = game;
+    public string Id => Game.EngineId;
+    public string DisplayName => $"{Game.Title} (UEVR)";
+    public bool SupportsDesktopMode => true;
+    public bool ManagesFiles => false;
+
+    public string DescribeSetup(AppSettings s) => PfxSetup.Describe(s, Game);
+
+    public IEnumerable<InstalledTable> ListExtraTables(AppSettings s)
+    {
+        if (PfxSetup.Detect(Game) is not { } found)
+        {
+            yield break;
+        }
+
+        yield return new InstalledTable(
+            new TableManifest
+            {
+                Engine = Game.EngineId,
+                GameName = Game.Title,
+                Manufacturer = "Zen Studios",
+                ImgUrl = Game.HeaderImage,
+                VpxFile = $"{found.Store} — pick your table in the game",
+            },
+            found.InstallDir,
+            found.InstallDir
+        );
+    }
+
+    public async Task<Process> LaunchAsync(
+        AppSettings s,
+        InstalledTable table,
+        PlayMode mode,
+        CancellationToken ct
+    )
+    {
+        // A cabinet plays the game flat, as desktop play does: the game has its own cabinet settings.
+        var vr = mode == PlayMode.Vr;
+        var found =
+            PfxSetup.Detect(Game)
+            ?? throw new InvalidOperationException(
+                $"{Game.Title} isn't installed (Steam or Epic)."
+            );
+        var processName = PfxSetup.ResolveProcessName(Game);
+
+        Process? injector = null;
+        var startedSteamVr = false;
+        if (vr)
+        {
+            var exe = PfxSetup.InjectorPath(s);
+            if (!File.Exists(exe))
+            {
+                throw new InvalidOperationException("UEVRInjector.exe wasn't found (Setup tab).");
+            }
+            // Pinball-tuned UEVR settings (level table, menus in front, Quest controllers on or off).
+            // Applied here so launches from the VR lobby get them too.
+            try
+            {
+                UevrPinballProfile.Apply(Game, s.ZenQuestControllers);
+            }
+            catch
+            { /* a locked or unreadable profile shouldn't stop the game */
+            }
+            try
+            {
+                ZenGraphics.Apply(Game, s);
+            }
+            catch
+            { /* picture settings shouldn't stop the game */
+            }
+            // Fixes the bug in UEVR that crashes these games as they start.
+            try
+            {
+                var fix = UevrPlugins.Shipped(UevrPlugins.StartupFix);
+                if (File.Exists(fix))
+                {
+                    UevrPlugins.Install(PfxSetup.ProfileDirFor(Game), fix);
+                }
+            }
+            catch (Exception e)
+            {
+                Note("startup crash fix not installed: " + e.Message);
+            }
+
+            // Before injecting, which starts UEVR's log afresh: a session this app didn't see end.
+            ImportCamera(s);
+            try
+            {
+                var profile = PfxSetup.ProfileDirFor(Game);
+                ZenScripts.Apply(
+                    profile,
+                    true,
+                    ZenCameraStore.Get(s, Game),
+                    true,
+                    ZenCameraStore.Tables(s, Game),
+                    ZenCameraStore.Spots(s, Game)
+                );
+                ZenScripts.ApplyFixed(profile, ZenScripts.QuestScript, s.ZenQuestControllers);
+                // The table script tells the others which table is loaded.
+                ZenScripts.ApplyFixed(profile, ZenScripts.TableScript, true);
+                ZenScripts.ApplyFixed(profile, ZenScripts.InventoryScript, s.ZenTableInventory);
+                // The body, legs and backbox the tables lack.
+                ZenScripts.ApplyFixed(profile, ZenScripts.CabinetScript, true);
+            }
+            catch
+            { /* the game plays without them */
+            }
+
+            // Set the runtime from Setup, so UEVR's own window isn't needed every launch.
+            try
+            {
+                UevrPinballProfile.SetRuntime(Game, s.ZenRuntime);
+            }
+            catch
+            { /* a locked file shouldn't stop the game; UEVR uses what it last had */
+            }
+
+            // A game on SteamVR needs it up before the game starts, or the first launch never
+            // gets going. Remember that we started it: only then do we close it afterwards.
+            if (
+                SteamVrSession.Needed(
+                    UevrPinballProfile.LastRuntime(Game),
+                    SteamVrSession.SteamVrIsActiveOpenXrRuntime()
+                ) && !SteamVrSession.IsRunning()
+            )
+            {
+                await SteamVrSession.StartAsync(TimeSpan.FromSeconds(90), ct);
+                startedSteamVr = true;
+            }
+        }
+
+        var cabinet = PinballCabinet.SettingsPath(found.InstallDir, processName);
+        if (vr)
+        {
+            try
+            {
+                PinballCabinet.SetUp(
+                    cabinet,
+                    PfxSetup.ProfileDirFor(Game),
+                    UevrPlugins.Shipped(UevrPlugins.Panels)
+                );
+            }
+            catch (Exception e)
+            {
+                Note("no DMD and backglass: " + e.Message);
+            }
+        }
+        else
+        {
+            // A desktop launch: the player's own cabinet settings again.
+            PinballCabinet.TearDown(cabinet, PfxSetup.ProfileDirFor(Game));
+        }
+
+        Process? running = null;
+        try
+        {
+            Process
+                .Start(new ProcessStartInfo(found.LaunchUri) { UseShellExecute = true })
+                ?.Dispose();
+
+            // The store launcher starts the real game process; wait for it to appear.
+            var deadline = DateTime.UtcNow.AddMinutes(3);
+            while (running == null && DateTime.UtcNow < deadline)
+            {
+                var all = Process.GetProcessesByName(processName);
+                running = all.FirstOrDefault();
+                foreach (var other in all.Skip(1))
+                {
+                    other.Dispose();
+                }
+
+                if (running == null)
+                {
+                    await Task.Delay(1000, ct);
+                }
+            }
+            if (running == null)
+            {
+                throw new TimeoutException($"{Game.Title} didn't start within 3 minutes.");
+            }
+
+            // Inject only once the game has loaded. Injecting as it starts crashed Pinball FX, or left
+            // it running flat behind a black screen that couldn't be closed.
+            if (vr)
+            {
+                Note(await GameReadiness.WaitAsync(running, Game.Title, ct));
+                KeepLastUevrLog();
+                // Attaches to the running game at once, with the runtime it has saved.
+                injector = Process.Start(
+                    new ProcessStartInfo(PfxSetup.InjectorPath(s), $"--attach={processName}")
+                    {
+                        WorkingDirectory = s.UevrDir,
+                        UseShellExecute = true,
+                        // Out of the way unless the user chose to pick the runtime in its window.
+                        WindowStyle = s.ZenRuntime is "OpenXR" or "OpenVR"
+                            ? ProcessWindowStyle.Minimized
+                            : ProcessWindowStyle.Normal,
+                    }
+                );
+            }
+
+            // UEVR's injector stays open after injecting; close it when the game exits. (Own Process handle: the
+            // caller disposes the one we return.) In --play mode a foreground thread: the launcher returns once the
+            // game exits, and its process would end before a background one closed the injector, leaving it to inject
+            // into the next start of the game, VR or not. In the manager a background one, so closing the manager
+            // closes it rather than keeping it running, with no window, until the game exits.
+            if (injector != null)
+            {
+                var watch = Process.GetProcessById(running.Id); // throws when the game has already gone
+                var closing = injector;
+                var closeSteamVr = startedSteamVr;
+                new Thread(() =>
+                {
+                    using (watch)
+                    {
+                        watch.WaitForExit();
+                    }
+
+                    ImportCamera(s);
+                    RestoreCabinet(cabinet);
+                    CloseQuietly(closing);
+                    closing.Dispose();
+                    CloseSteamVrIfStarted(s, closeSteamVr);
+                })
+                {
+                    IsBackground = !PlaySession.IsPlayCommand(
+                        Environment.GetCommandLineArgs()[1..]
+                    ),
+                    Name = "Close UEVR injector",
+                }.Start();
+                injector = null; // the thread has it now
+            }
+            return running;
+        }
+        catch
+        {
+            // Failed or cancelled, or the game closed at once: the injector mustn't keep waiting for it.
+            running?.Dispose();
+            CloseQuietly(injector);
+            injector?.Dispose();
+            RestoreCabinet(cabinet);
+            CloseSteamVrIfStarted(s, startedSteamVr);
+            throw;
+        }
+    }
+
+    /// <summary>Keeps where the player put themselves in the game, from UEVR's log.</summary>
+    void ImportCamera(AppSettings s)
+    {
+        try
+        {
+            ZenCameraStore.ImportFromLog(s, Game, PfxSetup.ProfileDirFor(Game));
+        }
+        catch
+        { /* the saved placement stays as it was */
+        }
+    }
+
+    /// <summary>Puts back the cabinet settings changed for the DMD and backglass.</summary>
+    void RestoreCabinet(string ini)
+    {
+        try
+        {
+            PinballCabinet.Restore(ini);
+        }
+        catch (Exception e)
+        { /* the kept copy stays, and the next launch tries again */
+            Note("cabinet settings not put back: " + e.Message);
+        }
+    }
+
+    /// <summary>Closes SteamVR when this launch started it and the setting allows.</summary>
+    static void CloseSteamVrIfStarted(AppSettings s, bool startedByUs)
+    {
+        if (!startedByUs || !s.CloseSteamVrOnZenExit)
+        {
+            return;
+        }
+
+        try
+        {
+            SteamVrSession.Close();
+        }
+        catch
+        { /* leave it open rather than fail the launch */
+        }
+    }
+
+    /// <summary>
+    /// UEVR overwrites its log at each injection. Keep the last few, named by when they were
+    /// written, so a launch that crashed can be compared with one that worked.
+    /// </summary>
+    void KeepLastUevrLog()
+    {
+        try
+        {
+            var dir = PfxSetup.ProfileDirFor(Game);
+            var log = Path.Combine(dir, "log.txt");
+            if (!File.Exists(log))
+            {
+                return;
+            }
+
+            if (ZenCamera.ReadLog(log) is var (text, written))
+            {
+                CabinetChecks.Keep(
+                    Path.Combine(dir, CabinetChecks.FileName),
+                    text,
+                    written.ToLocalTime()
+                );
+            }
+
+            var kept = Path.Combine(dir, "vrtm-logs");
+            Directory.CreateDirectory(kept);
+            File.Copy(
+                log,
+                Path.Combine(kept, $"{File.GetLastWriteTime(log):yyyyMMdd-HHmmss}.txt"),
+                overwrite: true
+            );
+            foreach (
+                var old in Directory.GetFiles(kept, "*.txt").OrderByDescending(f => f).Skip(10)
+            )
+            {
+                File.Delete(old);
+            }
+        }
+        catch
+        { /* a log is never worth failing a launch for */
+        }
+    }
+
+    /// <summary>Records how long the game took to be ready, so the timing can be checked and tuned.</summary>
+    void Note(string what)
+    {
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(AppSettings.DataDir, "zen-launch.log"),
+                $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {Game.Title}: {what}{Environment.NewLine}"
+            );
+        }
+        catch
+        { /* a log is never worth failing a launch for */
+        }
+    }
+
+    static void CloseQuietly(Process? p)
+    {
+        if (p == null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (p.HasExited)
+            {
+                return;
+            }
+
+            p.CloseMainWindow();
+            if (!p.WaitForExit(5000))
+            {
+                p.Kill();
+            }
+        }
+        catch
+        { /* already gone */
+        }
+    }
+}
+
+public sealed class PinballFxUevrEngine() : ZenUevrEngine(ZenGames.PinballFx);
+
+public sealed class PinballMUevrEngine() : ZenUevrEngine(ZenGames.PinballM);

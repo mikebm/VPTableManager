@@ -1,8 +1,8 @@
 using System.IO.Compression;
-using VrLobby.Tests;
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using PinballLobby.Tests;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 namespace SmokeTest;
 

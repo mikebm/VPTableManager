@@ -1,6 +1,6 @@
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>The lobby's table list (TableList): what its rows say and which tables they show.</summary>
 public class TableListTests

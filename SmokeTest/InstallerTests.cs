@@ -1,8 +1,8 @@
 using System.IO.Compression;
-using VrLobby.Tests;
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using PinballLobby.Tests;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 namespace SmokeTest;
 
@@ -162,14 +162,12 @@ public class InstallerTests : SmokeBase
         using (var cfb = OpenMcdf.RootStorage.Create(loose))
         using (var data = cfb.CreateStorage("GameStg").CreateStream("GameData"))
         {
-            data.Write(
-                [
-                    .. BitConverter.GetBytes(4),
-                    .. "CODE"u8,
-                    .. BitConverter.GetBytes(code.Length),
-                    .. code,
-                ]
-            );
+            data.Write([
+                .. BitConverter.GetBytes(4),
+                .. "CODE"u8,
+                .. BitConverter.GetBytes(code.Length),
+                .. code,
+            ]);
         }
         File.WriteAllText(Path.Combine(beside, "Mod.nix"), "nix");
         // Another table in the folder, so only what's named after this one comes.
@@ -290,7 +288,8 @@ public class InstallerTests : SmokeBase
             customName: "Versioned"
         );
         Check(
-            versioned.Manifest is { TableFileId: "t1", CustomVersion: false, GameName: "Versioned" },
+            versioned.Manifest
+                is { TableFileId: "t1", CustomVersion: false, GameName: "Versioned" },
             "a dragged table matched to a catalog version gets its update checks"
         );
 
@@ -352,7 +351,10 @@ public class InstallerTests : SmokeBase
         File.WriteAllText(Path.Combine(deep, "Top.vpx"), "x");
         Check(
             under.Select(Path.GetFileName).SequenceEqual(["Aliens.vpx"])
-                && TableInstaller.VpxIn(deep, 11).Select(Path.GetFileName).SequenceEqual(["Top.vpx"]),
+                && TableInstaller
+                    .VpxIn(deep, 11)
+                    .Select(Path.GetFileName)
+                    .SequenceEqual(["Top.vpx"]),
             "a dragged folder with no .vpx at its top offers the ones further down"
         );
 

@@ -1,8 +1,8 @@
 using System.IO.Compression;
 using System.Text.Json;
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>The VR lobby's loading video (LoadingVideo) and wheel art (WheelArt): which pack files they are, where they're kept, which wins.</summary>
 public class LoadingWheelTests

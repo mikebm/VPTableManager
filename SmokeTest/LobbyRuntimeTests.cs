@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// The .NET the VR lobby runs on (LobbyDotnet): the app's own runtime shared through a junction, and the check

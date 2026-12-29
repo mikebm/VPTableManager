@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="DofBridge/DofBridge.csproj" />
+  <Project Path="SmokeTest/SmokeTest.csproj" />
+  <Project Path="PinballLobby/PinballLobby.csproj" />
+  <Project Path="VPTableManager.Core/VPTableManager.Core.csproj" />
+  <Project Path="VPTableManager/VPTableManager.csproj" />
+</Solution>

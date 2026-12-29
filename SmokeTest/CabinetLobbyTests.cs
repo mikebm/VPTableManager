@@ -1,4 +1,4 @@
-using VrTableManager.Lobby;
+using VPTableManager.Lobby;
 
 /// <summary>The lobby on a pinball cabinet: its command line and which screens it uses (CabinetLobby).</summary>
 public class CabinetLobbyTests
@@ -27,7 +27,7 @@ public class CabinetLobbyTests
             new(0, 0, 3840, 2160, true),
             new(3840, 0, 1920, 1080, false),
         ];
-        var turns = new VrTableManager.Services.AppSettings();
+        var turns = new VPTableManager.Services.AppSettings();
         var automatic =
             CabinetLobby.Turn(turns, 1920, 1080) == 270
             && CabinetLobby.Turn(turns, 1080, 1920) == 0;

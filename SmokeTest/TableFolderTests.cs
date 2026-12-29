@@ -1,6 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// More than one table folder (AppSettings.OtherTablesDirs): tables are listed from all of them, loose .vpx files in

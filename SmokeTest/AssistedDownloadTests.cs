@@ -1,5 +1,5 @@
-using VrTableManager.Services;
-using VrTableManager.ViewModels;
+using VPTableManager.Services;
+using VPTableManager.ViewModels;
 
 /// <summary>
 /// Downloads from table sites (AssistedDownloader): the page opens in your browser and the file you save

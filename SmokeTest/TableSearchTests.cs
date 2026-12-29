@@ -1,5 +1,5 @@
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// The search boxes in Get Tables and My Tables (TableSearch) and the maker / era / type / theme filters they share

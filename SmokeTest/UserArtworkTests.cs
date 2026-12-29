@@ -1,6 +1,6 @@
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>Your own pictures for a table: where they're kept, and that they win in My Tables and the VR lobby.</summary>
 public class UserArtworkTests

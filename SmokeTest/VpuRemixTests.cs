@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// VPU Remixes: applying their .dif (JojoDiff) patch, refusing one that doesn't fit the table it's applied to,

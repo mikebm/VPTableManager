@@ -1,6 +1,6 @@
-using VrTableManager.Lobby;
-using VrTableManager.Services;
-using VrTableManager.ViewModels;
+using VPTableManager.Lobby;
+using VPTableManager.Services;
+using VPTableManager.ViewModels;
 
 /// <summary>
 /// Your collections of tables (TableCollections, collections.json shared with the VR lobby), and moving a table's

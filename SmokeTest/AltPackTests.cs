@@ -1,6 +1,6 @@
 using System.IO.Compression;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// DMD colorizations and AltSound (AltPacks): which catalog files are offered, installing synthetic packs laid

@@ -1,5 +1,5 @@
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// The cards saved for the next start (TableListCache): everything on them reads back, a saved table answers without

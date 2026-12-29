@@ -1,8 +1,8 @@
 using System.IO.Compression;
-using VrLobby.Tests;
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using PinballLobby.Tests;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 namespace SmokeTest;
 
@@ -15,7 +15,7 @@ public class LobbyRebuildTests : SmokeBase
 
         // 6c. A release's lobby (no shared library source next to it) is never rebuilt
         {
-            var relLobby = Path.Combine(root, "release", "VrLobby");
+            var relLobby = Path.Combine(root, "release", "PinballLobby");
             var dll = Path.Combine(
                 relLobby,
                 ".godot",
@@ -23,7 +23,7 @@ public class LobbyRebuildTests : SmokeBase
                 "temp",
                 "bin",
                 "Debug",
-                "VrLobby.dll"
+                "PinballLobby.dll"
             );
             Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
             File.WriteAllText(dll, "");
@@ -34,22 +34,22 @@ public class LobbyRebuildTests : SmokeBase
                 "release lobby: prebuilt code is used, not rebuilt"
             );
 
-            // An exported lobby (VrLobby.exe with its .pck) next to the app is run as it is.
+            // An exported lobby (PinballLobby.exe with its .pck) next to the app is run as it is.
             var app = Path.Combine(root, "exported-app");
-            var exe = Path.Combine(app, "VrLobby", LobbyRunner.ExportedExe);
+            var exe = Path.Combine(app, "PinballLobby", LobbyRunner.ExportedExe);
             Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
             File.WriteAllText(exe, "");
             Check(LobbyRunner.FindExported(app) == null, "exported lobby: not without its .pck");
-            File.WriteAllText(Path.Combine(app, "VrLobby", "VrLobby.pck"), "");
+            File.WriteAllText(Path.Combine(app, "PinballLobby", "PinballLobby.pck"), "");
             Check(LobbyRunner.FindExported(app) == exe, "exported lobby: found next to the app");
-            // Since 0.12 in VrLobby\bin, on the app's .NET; an install updated from an older release keeps the old copy too.
-            var binExe = Path.Combine(app, "VrLobby", "bin", LobbyRunner.ExportedExe);
+            // Since 0.12 in PinballLobby\bin, on the app's .NET; an install updated from an older release keeps the old copy too.
+            var binExe = Path.Combine(app, "PinballLobby", "bin", LobbyRunner.ExportedExe);
             Directory.CreateDirectory(Path.GetDirectoryName(binExe)!);
             File.WriteAllText(binExe, "");
             File.WriteAllText(Path.ChangeExtension(binExe, ".pck"), "");
             Check(
                 LobbyRunner.FindExported(app) == binExe,
-                "exported lobby: VrLobby\\bin is preferred to an older release's VrLobby"
+                "exported lobby: PinballLobby\\bin is preferred to an older release's PinballLobby"
             );
             Check(
                 LobbyDotnet.IsExported(exe)
@@ -61,24 +61,28 @@ public class LobbyRebuildTests : SmokeBase
             string OldInstall(string name, bool withNew)
             {
                 var dir = Path.Combine(root, name);
-                var lobby = Path.Combine(dir, "VrLobby");
+                var lobby = Path.Combine(dir, "PinballLobby");
                 foreach (
-                    var d in new[] { "data_VrLobby_windows_x86_64", Path.Combine("dof", "x64") }
+                    var d in new[]
+                    {
+                        "data_PinballLobby_windows_x86_64",
+                        Path.Combine("dof", "x64"),
+                    }
                 )
                 {
                     Directory.CreateDirectory(Path.Combine(lobby, d));
                 }
                 File.WriteAllText(
-                    Path.Combine(lobby, "data_VrLobby_windows_x86_64", "coreclr.dll"),
+                    Path.Combine(lobby, "data_PinballLobby_windows_x86_64", "coreclr.dll"),
                     ""
                 );
                 File.WriteAllText(Path.Combine(lobby, "dof", "x64", "DofBridge.exe"), "");
                 foreach (
                     var f in new[]
                     {
-                        "VrLobby.exe",
-                        "VrLobby.console.exe",
-                        "VrLobby.pck",
+                        "PinballLobby.exe",
+                        "PinballLobby.console.exe",
+                        "PinballLobby.pck",
                         "notes.txt",
                     }
                 )
@@ -91,8 +95,8 @@ public class LobbyRebuildTests : SmokeBase
                     foreach (
                         var f in new[]
                         {
-                            "VrLobby.exe",
-                            "VrLobby.pck",
+                            "PinballLobby.exe",
+                            "PinballLobby.pck",
                             Path.Combine("dof", "x64", "DofBridge.exe"),
                         }
                     )
@@ -106,22 +110,22 @@ public class LobbyRebuildTests : SmokeBase
             var onlyOld = OldInstall("old-only", withNew: false);
             Check(
                 LobbyRunner.RemoveOldExport(onlyOld).Count == 0
-                    && File.Exists(Path.Combine(onlyOld, "VrLobby", "VrLobby.exe")),
-                "old lobby: kept while there's no new one in VrLobby\\bin"
+                    && File.Exists(Path.Combine(onlyOld, "PinballLobby", "PinballLobby.exe")),
+                "old lobby: kept while there's no new one in PinballLobby\\bin"
             );
 
             var updated = OldInstall("updated", withNew: true);
             var gone = LobbyRunner.RemoveOldExport(updated);
-            var updLobby = Path.Combine(updated, "VrLobby");
+            var updLobby = Path.Combine(updated, "PinballLobby");
             Check(
                 gone.Count == 5
-                    && !File.Exists(Path.Combine(updLobby, "VrLobby.exe"))
-                    && !File.Exists(Path.Combine(updLobby, "VrLobby.console.exe"))
-                    && !File.Exists(Path.Combine(updLobby, "VrLobby.pck"))
-                    && !Directory.Exists(Path.Combine(updLobby, "data_VrLobby_windows_x86_64"))
+                    && !File.Exists(Path.Combine(updLobby, "PinballLobby.exe"))
+                    && !File.Exists(Path.Combine(updLobby, "PinballLobby.console.exe"))
+                    && !File.Exists(Path.Combine(updLobby, "PinballLobby.pck"))
+                    && !Directory.Exists(Path.Combine(updLobby, "data_PinballLobby_windows_x86_64"))
                     && !Directory.Exists(Path.Combine(updLobby, "dof"))
                     && File.Exists(Path.Combine(updLobby, "notes.txt"))
-                    && File.Exists(Path.Combine(updLobby, "bin", "VrLobby.exe"))
+                    && File.Exists(Path.Combine(updLobby, "bin", "PinballLobby.exe"))
                     && File.Exists(Path.Combine(updLobby, "bin", "dof", "x64", "DofBridge.exe")),
                 "old lobby: removed after an update, the new one and other files kept"
             );
@@ -133,7 +137,7 @@ public class LobbyRebuildTests : SmokeBase
             var running = OldInstall("running", withNew: true);
             using (
                 new FileStream(
-                    Path.Combine(running, "VrLobby", "VrLobby.exe"),
+                    Path.Combine(running, "PinballLobby", "PinballLobby.exe"),
                     FileMode.Open,
                     FileAccess.Read,
                     FileShare.None
@@ -142,9 +146,13 @@ public class LobbyRebuildTests : SmokeBase
             {
                 Check(
                     LobbyRunner.RemoveOldExport(running).Count == 0
-                        && File.Exists(Path.Combine(running, "VrLobby", "VrLobby.pck"))
+                        && File.Exists(Path.Combine(running, "PinballLobby", "PinballLobby.pck"))
                         && Directory.Exists(
-                            Path.Combine(running, "VrLobby", "data_VrLobby_windows_x86_64")
+                            Path.Combine(
+                                running,
+                                "PinballLobby",
+                                "data_PinballLobby_windows_x86_64"
+                            )
                         ),
                     "old lobby: left alone while its exe is in use (that lobby running)"
                 );

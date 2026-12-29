@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>Import tables: linking copied-in tables to their catalog game (picture, backglass, add-ons).</summary>
 public class CatalogLinkTests

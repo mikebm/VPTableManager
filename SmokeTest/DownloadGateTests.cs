@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// The download queue (DownloadGate): a few at once, the rest in line; a new "Downloads at once" applies to jobs

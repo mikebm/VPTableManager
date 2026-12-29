@@ -1,8 +1,8 @@
 using System.IO.Compression;
-using VrLobby.Tests;
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using PinballLobby.Tests;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 namespace SmokeTest;
 
@@ -45,7 +45,7 @@ public class PlaySessionTests : SmokeBase
         // Find the repo from the test's own folder, or from the current folder when built elsewhere (-o).
         string? FindRepo(string? start)
         {
-            while (start != null && !Directory.Exists(Path.Combine(start, "VrTableManager.Core")))
+            while (start != null && !Directory.Exists(Path.Combine(start, "VPTableManager.Core")))
             {
                 start = Path.GetDirectoryName(start);
             }
@@ -60,11 +60,11 @@ public class PlaySessionTests : SmokeBase
             ? builtElsewhere
             : Path.Combine(
                 repo!,
-                "VrTableManager",
+                "VPTableManager",
                 "bin",
                 "Debug",
                 "net10.0",
-                "VrTableManager.exe"
+                "VPTableManager.exe"
             );
         var logBefore = File.Exists(PlaySession.LogPath)
             ? File.ReadAllLines(PlaySession.LogPath).Length
@@ -91,7 +91,7 @@ public class PlaySessionTests : SmokeBase
         using (var play = System.Diagnostics.Process.Start(psi)!)
         {
             await play.WaitForExitAsync();
-            Check(play.ExitCode == 0, "VrTableManager.exe --play exits cleanly");
+            Check(play.ExitCode == 0, "VPTableManager.exe --play exits cleanly");
         }
         var newLog = File.ReadAllLines(PlaySession.LogPath).Skip(logBefore).ToList();
         newLog.ForEach(l => Console.WriteLine("   log: " + l));

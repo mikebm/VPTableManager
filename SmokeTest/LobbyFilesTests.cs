@@ -1,8 +1,8 @@
 using System.IO.Compression;
-using VrLobby.Tests;
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using PinballLobby.Tests;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 namespace SmokeTest;
 
@@ -40,9 +40,9 @@ public class LobbyFilesTests : SmokeBase
                     File.WriteAllText(Path.Combine(data, "img-cache", n), n);
                 }
                 File.WriteAllText(Path.Combine(data, "img-cache", "0123ABCD.img"), "web"); // a web picture: the manager's too
-                var cabinets = VrTableManager.Lobby.LobbyFiles.Cabinets; // asking for a folder moves the old caches first
-                var pictures = VrTableManager.Lobby.LobbyFiles.Pictures;
-                var audio = VrTableManager.Lobby.LobbyFiles.AttractAudio;
+                var cabinets = VPTableManager.Lobby.LobbyFiles.Cabinets; // asking for a folder moves the old caches first
+                var pictures = VPTableManager.Lobby.LobbyFiles.Pictures;
+                var audio = VPTableManager.Lobby.LobbyFiles.AttractAudio;
                 Check(
                     File.ReadAllText(Path.Combine(cabinets, "ABC.cab")) == "cab"
                         && File.Exists(Path.Combine(audio, "afm_113.wav"))
@@ -64,7 +64,7 @@ public class LobbyFilesTests : SmokeBase
                             Path.Combine(data, "vr-lobby"),
                             StringComparison.OrdinalIgnoreCase
                         )
-                        && VrTableManager.Lobby.CabinetFiles.DefaultDir == cabinets,
+                        && VPTableManager.Lobby.CabinetFiles.DefaultDir == cabinets,
                     "VR lobby caches: moved under vr-lobby once (cabinets, attract sound, the lobby's own pictures), web pictures left in img-cache"
                 );
             }

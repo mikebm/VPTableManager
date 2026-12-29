@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>Desktop VPX controls copied into the VR settings file (VpxInput).</summary>
 public class VpxInputTests

@@ -1,5 +1,5 @@
 using System.Text;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>Fitting every VR table to the player (VrFit): lengths, the VR ini values, real-size launches.</summary>
 public class VrFitTests

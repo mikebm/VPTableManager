@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>
 /// One table read again (TableInstaller.Rescan), as My Tables does after changing a table instead of reading every

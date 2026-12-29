@@ -1,5 +1,5 @@
 using System.Text;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>A table's music folder left beside the .vpx is moved into music\, where VPX plays it from.</summary>
 public class TableMusicTests

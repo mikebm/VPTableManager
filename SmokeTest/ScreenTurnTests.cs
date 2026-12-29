@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using VrTableManager.Views;
+using VPTableManager.Views;
 
 /// <summary>Turning the manager for a sideways screen (ScreenTurn).</summary>
 public class ScreenTurnTests

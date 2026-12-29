@@ -1,6 +1,6 @@
 using System.Text;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>Which installed tables the VR patch list offers, and what it says about them.</summary>
 public class VrPatchTests
@@ -16,10 +16,7 @@ public class VrPatchTests
     static byte[] PupDmd() =>
         [
             .. I32(20),
-            .. Rec(
-                "NAME",
-                [.. I32("VR_PUPDMD".Length), .. Encoding.Unicode.GetBytes("VR_PUPDMD")]
-            ),
+            .. Rec("NAME", [.. I32("VR_PUPDMD".Length), .. Encoding.Unicode.GetBytes("VR_PUPDMD")]),
             .. Rec("IDMD", I32(1)),
             .. Rec("ENDB", []),
         ];

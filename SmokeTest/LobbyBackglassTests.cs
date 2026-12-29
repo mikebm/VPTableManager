@@ -1,7 +1,7 @@
 using System.Text;
-using VrTableManager.Lobby;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Lobby;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// The VR lobby's backglass order (your picture → the installed .directb2s → the catalog's → title plate), reading

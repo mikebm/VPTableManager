@@ -1,5 +1,5 @@
 using System.IO.Compression;
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>Setup → Cabinet feedback: the board guess, the config zip, the plugin switch and the test effects.</summary>
 public class DofSetupTests
@@ -120,7 +120,7 @@ public class DofSetupTests
 
         yield return (
             DofSetup.BoardUser(["explorer", "VPinballX64"]) == "VPinballX64"
-                && DofSetup.BoardUser(["explorer", "VrTableManager"]) == null,
+                && DofSetup.BoardUser(["explorer", "VPTableManager"]) == null,
             "DOF setup: a running table holds the test back"
         );
 

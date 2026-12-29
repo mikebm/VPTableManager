@@ -1,7 +1,0 @@
-<Solution>
-  <Project Path="DofBridge/DofBridge.csproj" />
-  <Project Path="SmokeTest/SmokeTest.csproj" />
-  <Project Path="VrLobby/VrLobby.csproj" />
-  <Project Path="VrTableManager.Core/VrTableManager.Core.csproj" />
-  <Project Path="VrTableManager/VrTableManager.csproj" />
-</Solution>

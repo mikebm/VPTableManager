@@ -1,6 +1,6 @@
 using System.IO.Compression;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// The .directb2s backglass add-on (Backglasses): installed beside the table under the table's own name, from a bare

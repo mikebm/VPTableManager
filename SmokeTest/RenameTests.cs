@@ -1,6 +1,6 @@
 using System.Text.Json;
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>⋯ → Rename…: the new name is kept in vrtm.json, can go back, and isn't offered where there's no manifest.</summary>
 public class RenameTests
@@ -306,7 +306,8 @@ public class RenameTests
             return TableUpdates
                     .Find([new InstalledTable(m, Path.Combine(root, file), root)], [game])
                     .FirstOrDefault()
-                    ?.Label ?? "";
+                    ?.Label
+                ?? "";
         }
         const string sw = "Star Wars LE (Stern 2017) v0.95 VR TFC MOD PinMAME nFozzy.vpx";
         results.Add(

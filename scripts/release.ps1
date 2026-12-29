@@ -7,7 +7,7 @@
   2. Runs the tests (skip with -SkipTests).
   3. Publishes the manager for win-x64 with .NET beside it, laid out like a .NET install (host, shared), so no .NET
      install is needed to run it.
-  4. Exports the VR lobby with Godot next to the app (VrTableManager\VrLobby\bin\VrLobby.exe), running on that same
+  4. Exports the VR lobby with Godot next to the app (VrTableManager\PinballLobby\bin\PinballLobby.exe), running on that same
      .NET, so players need neither the Godot editor nor the .NET SDK, and runs its self-test from the export. Needs
      the Godot .NET editor (-Godot, else the one the app downloads) and its export templates installed.
   5. Zips it (plus a .sha256), tags v<Version>, pushes the tag and creates the GitHub release with
@@ -102,9 +102,9 @@ if (-not $SkipTests) {
 
 # One .NET for the manager and the lobby, laid out like a .NET install in the app's own folder: host\fxr\<ver>\hostfxr.dll
 # and shared\Microsoft.NETCore.App\<ver>. The manager is published framework-dependent, its exe set to look for .NET
-# there (AppHostDotNetSearch=AppRelative); the lobby finds it from VrLobby\bin (see the lobby's export below).
+# there (AppHostDotNetSearch=AppRelative); the lobby finds it from PinballLobby\bin (see the lobby's export below).
 # The files come from the same runtime pack a self-contained publish would take them from.
-$managerProj = Join-Path $root 'VrTableManager\VrTableManager.csproj'
+$managerProj = Join-Path $root 'VPTableManager\VPTableManager.csproj'
 $runtimeVersion = (& dotnet msbuild $managerProj -nologo '-getProperty:BundledNETCoreAppPackageVersion' | Out-String).Trim()
 if ($runtimeVersion -notmatch '^\d+\.\d+\.\d+') { throw "Couldn't tell the SDK's .NET runtime version (got '$runtimeVersion')" }
 $nugetRoot = ((& dotnet nuget locals global-packages --list | Out-String) -replace '^\s*global-packages:\s*', '').Trim()
@@ -124,7 +124,7 @@ function RunOnShippedDotnet($exe, [string[]] $arguments, [int] $expectedExit, $w
     Remove-Item $trace -ErrorAction SilentlyContinue
     $env:COREHOST_TRACE = '1'; $env:COREHOST_TRACEFILE = $trace
     try {
-        # Start-Process -Wait, not &: PowerShell doesn't wait for a windowed exe like VrTableManager.exe.
+        # Start-Process -Wait, not &: PowerShell doesn't wait for a windowed exe like VPTableManager.exe.
         $code = (Start-Process -FilePath $exe -ArgumentList $arguments -NoNewWindow -Wait -PassThru).ExitCode
     }
     finally { Remove-Item Env:COREHOST_TRACE, Env:COREHOST_TRACEFILE -ErrorAction SilentlyContinue }
@@ -153,15 +153,15 @@ foreach ($f in @('coreclr.dll', 'hostpolicy.dll', 'System.Private.CoreLib.dll', 
     if (-not (Test-Path (Join-Path $sharedDir $f))) { throw "The .NET runtime pack had no $f" }
 }
 # Exits 11 ("nothing to record") without its arguments: the manager's code ran, and on which .NET is in the trace.
-RunOnShippedDotnet (Join-Path $stage 'VrTableManager.exe') @('--record-rom-audio') 11 'The manager'
+RunOnShippedDotnet (Join-Path $stage 'VPTableManager.exe') @('--record-rom-audio') 11 'The manager'
 foreach ($f in 'pfx_fix.dll', 'pfx_panels.dll') {
     if (-not (Test-Path (Join-Path $stage "uevr-plugin\$f"))) { throw "The publish didn't include uevr-plugin\$f" }
 }
 
 Step "Exporting the VR lobby"
-$lobbySrc = Join-Path $root 'VrLobby'
+$lobbySrc = Join-Path $root 'PinballLobby'
 # The Godot version the lobby is built for, from the project's SDK (Godot.NET.Sdk/<version>).
-if ((Get-Content (Join-Path $lobbySrc 'VrLobby.csproj') -Raw) -notmatch 'Godot\.NET\.Sdk/(?<v>\d+\.\d+(\.\d+)?)') { throw "No Godot.NET.Sdk version in VrLobby.csproj" }
+if ((Get-Content (Join-Path $lobbySrc 'PinballLobby.csproj') -Raw) -notmatch 'Godot\.NET\.Sdk/(?<v>\d+\.\d+(\.\d+)?)') { throw "No Godot.NET.Sdk version in PinballLobby.csproj" }
 $godotVersion = $Matches.v
 if (-not $Godot) {
     # The editor VR Table Manager downloads to run the lobby from source.
@@ -173,24 +173,24 @@ $templates = Join-Path $env:APPDATA "Godot\export_templates\$godotVersion.stable
 if (-not (Test-Path (Join-Path $templates 'windows_release_x86_64.exe'))) {
     throw "Godot $godotVersion .NET export templates aren't installed ($templates). Install them from the editor (Editor > Manage Export Templates) or unzip Godot_v$godotVersion-stable_mono_export_templates.tpz's 'templates' folder there."
 }
-# Two folders down (VrLobby\bin): an exported Godot lobby loads hostfxr.dll from its data folder and, with no .NET
+# Two folders down (PinballLobby\bin): an exported Godot lobby loads hostfxr.dll from its data folder and, with no .NET
 # beside it, takes the folder two above its own for the .NET install, which here is the app's folder.
-$lobbyOut = Join-Path $stage 'VrLobby\bin'
-$lobbyData = Join-Path $lobbyOut 'data_VrLobby_windows_x86_64'
+$lobbyOut = Join-Path $stage 'PinballLobby\bin'
+$lobbyData = Join-Path $lobbyOut 'data_PinballLobby_windows_x86_64'
 New-Item -ItemType Directory -Force $lobbyOut | Out-Null
-# Builds the lobby's C# in Release (with the .NET SDK) and packs it with its assets: VrLobby.exe, VrLobby.pck, its
-# console wrapper (PREPARE TABLES reads its output) and data_VrLobby_windows_x86_64 (its code). VRTM_SHARED_DOTNET
-# makes it framework-dependent (see VrLobby.csproj): no .NET of its own.
+# Builds the lobby's C# in Release (with the .NET SDK) and packs it with its assets: PinballLobby.exe, PinballLobby.pck, its
+# console wrapper (PREPARE TABLES reads its output) and data_PinballLobby_windows_x86_64 (its code). VRTM_SHARED_DOTNET
+# makes it framework-dependent (see PinballLobby.csproj): no .NET of its own.
 $env:VRTM_SHARED_DOTNET = '1'
-try { Run $Godot @('--headless', '--path', $lobbySrc, '--export-release', 'Windows', (Join-Path $lobbyOut 'VrLobby.exe')) }
+try { Run $Godot @('--headless', '--path', $lobbySrc, '--export-release', 'Windows', (Join-Path $lobbyOut 'PinballLobby.exe')) }
 finally { Remove-Item Env:VRTM_SHARED_DOTNET -ErrorAction SilentlyContinue }
 # Godot can report success after an export that wrote nothing, so check.
-foreach ($f in @('VrLobby.exe', 'VrLobby.pck', 'VrLobby.console.exe', 'data_VrLobby_windows_x86_64\VrLobby.dll', 'data_VrLobby_windows_x86_64\VrLobby.runtimeconfig.json')) {
+foreach ($f in @('PinballLobby.exe', 'PinballLobby.pck', 'PinballLobby.console.exe', 'data_PinballLobby_windows_x86_64\PinballLobby.dll', 'data_PinballLobby_windows_x86_64\PinballLobby.runtimeconfig.json')) {
     if (-not (Test-Path (Join-Path $lobbyOut $f))) { throw "The lobby export didn't write $f" }
 }
-if (Test-Path (Join-Path $lobbyData 'coreclr.dll')) { throw "The lobby was exported with a .NET of its own (is VrLobby.csproj's SelfContained override still there?)" }
+if (Test-Path (Join-Path $lobbyData 'coreclr.dll')) { throw "The lobby was exported with a .NET of its own (is PinballLobby.csproj's SelfContained override still there?)" }
 Copy-Item (Join-Path $fxrDir 'hostfxr.dll') $lobbyData
-# The lobby's DOF helper (DofBridge), once per DOF bitness: VrLobby\bin\dof\x64 and \x86. It runs the player's own DOF,
+# The lobby's DOF helper (DofBridge), once per DOF bitness: PinballLobby\bin\dof\x64 and \x86. It runs the player's own DOF,
 # so nothing of DOF goes in the release.
 foreach ($arch in @(@{ Name = 'x64'; Platform = 'AnyCPU' }, @{ Name = 'x86'; Platform = 'x86' })) {
     $dofOut = Join-Path $lobbyOut "dof\$($arch.Name)"
@@ -202,7 +202,7 @@ foreach ($arch in @(@{ Name = 'x64'; Platform = 'AnyCPU' }, @{ Name = 'x86'; Pla
 Step "Checking the exported lobby"
 # Its in-engine self-test, run from the export itself: the default cabinet, fonts and code all come from the .pck, and
 # its .NET from the app's folder.
-RunOnShippedDotnet (Join-Path $lobbyOut 'VrLobby.console.exe') @('--headless', '--', '--selftest') 0 "The lobby's self-test"
+RunOnShippedDotnet (Join-Path $lobbyOut 'PinballLobby.console.exe') @('--headless', '--', '--selftest') 0 "The lobby's self-test"
 
 Copy-Item (Join-Path $root 'README.md') $stage
 # The MIT license and the third-party notices (MPL-2.0 OpenMcdf, ODbL maps, OFL fonts) go with every copy.
@@ -212,7 +212,7 @@ Copy-Item (Join-Path $root 'THIRD-PARTY-NOTICES.md') $stage
 VR Table Manager $Version
 =========================
 
-Run VrTableManager.exe. Keep the folders next to it: VrLobby (the VR lobby), and host and shared (the .NET the
+Run VPTableManager.exe. Keep the folders next to it: PinballLobby (the VR lobby), and host and shared (the .NET the
 app and the lobby run on).
 
 Needs: Windows 10/11 x64, a web browser (table sites are downloaded from in it), a Quest with Meta Quest Link
@@ -274,7 +274,7 @@ Step "Creating the GitHub release"
 # Read as UTF-8: Windows PowerShell 5.1 would read a file without a BOM as ANSI and mangle "→", "…".
 if ($NotesFile) { $Notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile), [Text.Encoding]::UTF8) + "`n`n" + $Notes }
 $requirements = @"
-**Download** ``$(Split-Path $zip -Leaf)``, unzip it anywhere and run ``VrTableManager.exe``.
+**Download** ``$(Split-Path $zip -Leaf)``, unzip it anywhere and run ``VPTableManager.exe``.
 
 Needs Windows 10/11 x64. No .NET install needed: the app and the VR lobby run on the .NET included in the zip.
 SHA-256: ``$hash``

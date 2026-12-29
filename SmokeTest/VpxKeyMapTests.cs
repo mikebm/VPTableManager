@@ -1,4 +1,4 @@
-using VrTableManager.Services;
+using VPTableManager.Services;
 
 /// <summary>Keys set on Setup → Controls (VpxKeyMap), into the file the player picked.</summary>
 public class VpxKeyMapTests

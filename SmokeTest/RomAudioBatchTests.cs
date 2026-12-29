@@ -1,5 +1,5 @@
-using VrTableManager.Models;
-using VrTableManager.Services;
+using VPTableManager.Models;
+using VPTableManager.Services;
 
 /// <summary>
 /// Attract music recorded ahead of time (RomAudioBatch) and the cache behind it (RomAudio), without a real ROM:
