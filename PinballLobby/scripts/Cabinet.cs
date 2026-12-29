@@ -1101,7 +1101,7 @@ public partial class Cabinet : Node3D
 }
 
 /// <summary>
-/// The "DMD & lamps" identity shared with VR Table Manager (see its App.axaml): neutral black and
+/// The "DMD & lamps" identity shared with VP Table Manager (see its App.axaml): neutral black and
 /// charcoal, DMD plasma orange for display text, incandescent lamp amber for anything lit or
 /// selected, playfield-insert colours for table types, and chrome for trim.
 /// </summary>

@@ -69,7 +69,7 @@ public sealed class BrowserDownloader : IAsyncDisposable
         {
             // Left out of releases (see SitePolicy.AutomationAllowed).
             throw new InvalidOperationException(
-                "This copy of VR Table Manager doesn't include the sign-in browser's driver (.playwright)."
+                "This copy of VP Table Manager doesn't include the sign-in browser's driver (.playwright)."
             );
         }
 
@@ -104,7 +104,7 @@ public sealed class BrowserDownloader : IAsyncDisposable
         if (_ctx == null && ProfileInUse(_profileDir))
         {
             throw new InvalidOperationException(
-                "The download browser is already open, probably from another copy of VR Table Manager. Close that window (or the other app) and try again.",
+                "The download browser is already open, probably from another copy of VP Table Manager. Close that window (or the other app) and try again.",
                 firstError
             );
         }

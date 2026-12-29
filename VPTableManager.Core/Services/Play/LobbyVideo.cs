@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace VPTableManager.Services;
 
 /// <summary>
-/// A moving playfield for the VR lobby's selected cabinet: a short loop of the table's attract mode, seen from
+/// A moving playfield for the Pinball Lobby's selected cabinet: a short loop of the table's attract mode, seen from
 /// above. Two sources, best first:
 /// <list type="number">
 /// <item>the catalog's media pack (the files PinUP Popper / PinballX use), whose playfield video is kept as

@@ -155,7 +155,7 @@ sealed class LibDof : IDisposable
         if (p == IntPtr.Zero)
         {
             throw new MissingMethodException(
-                $"VPX's DOF plugin has no {name}; it may be too old or too new for the VR lobby"
+                $"VPX's DOF plugin has no {name}; it may be too old or too new for the Pinball Lobby"
             );
         }
 

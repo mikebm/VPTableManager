@@ -3,9 +3,9 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// Everything the VR lobby can show for a table, from the catalog: the playfield video, loading video, attract audio
+// Everything the Pinball Lobby can show for a table, from the catalog: the playfield video, loading video, attract audio
 // and wheel art (LobbyMedia). Every Get… command in My Tables → MORE goes through GetLobbyMediaCoreAsync, asking for
-// one piece (plus what it can take for free from the same download) or, for Get all VR lobby media, every missing one.
+// one piece (plus what it can take for free from the same download) or, for Get all Pinball Lobby media, every missing one.
 // GET LOBBY MEDIA does the tables shown, one after another.
 public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewModel(app)
 {
@@ -55,7 +55,8 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
         }
 
         var what = wanted.Names();
-        var title = what.Count == 1 ? char.ToUpper(what[0][0]) + what[0][1..] : "VR lobby media";
+        var title =
+            what.Count == 1 ? char.ToUpper(what[0][0]) + what[0][1..] : "Pinball Lobby media";
         var job = new JobItem($"{title} for {table.Manifest.GameName}")
         {
             FileNames = [table.Manifest.MatchName],
@@ -184,7 +185,7 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
                         missing.Count > 0
                             ? $" No {LobbyMedia.JoinOr(missing)} in the catalog's downloads{detail}."
                                 + (hint != null ? " " + hint : "")
-                        : got.Count > 0 ? " The VR lobby uses it from now on."
+                        : got.Count > 0 ? " The Pinball Lobby uses it from now on."
                         : ""
                     )
                     + notes,
@@ -227,7 +228,7 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
             $"{Path.GetFileName(file)} arrived for the "
                 + (from == LobbyMedia.Kind.Pack ? "media pack" : "wheel art")
                 + $" of {table.Manifest.GameName}. Use it as the wheel art (the game's logo) or the backglass in the "
-                + "VR lobby? It replaces the one the table has.",
+                + "Pinball Lobby? It replaces the one the table has.",
             ["WHEEL ART", "BACKGLASS", "DON'T USE IT"]
         );
         return new(
@@ -281,7 +282,7 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
         }
     }
 
-    // ---- One table (MORE → Get all VR lobby media) ----
+    // ---- One table (MORE → Get all Pinball Lobby media) ----
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     async Task GetLobbyMedia(InstalledItem item)
@@ -297,7 +298,7 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
         if (!needs.Any)
         {
             App.Status.Text =
-                $"{item.Title} already has all its VR lobby media. MORE has Replace items to swap one.";
+                $"{item.Title} already has all its Pinball Lobby media. MORE has Replace items to swap one.";
             return;
         }
 
@@ -395,14 +396,14 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
             }
             App.Status.Text =
                 shown.Count == 0
-                    ? "Every table shown already has all its VR lobby media."
+                    ? "Every table shown already has all its Pinball Lobby media."
                     : "The catalog has nothing more for the tables shown, and none can be recorded (they need a ROM first).";
             return;
         }
 
         var filtered = App.Library.Installed.Count < App.Library.AllInstalled.Count ? " shown" : "";
         var message =
-            $"{shown.Count} of the tables{filtered} are missing some VR lobby media: a playfield video, loading video, "
+            $"{shown.Count} of the tables{filtered} are missing some Pinball Lobby media: a playfield video, loading video, "
             + "attract audio or wheel art. Only what's missing is added; nothing you have is replaced.\n\n"
             + (
                 fromCatalog > 0
@@ -446,7 +447,7 @@ public sealed partial class LobbyMediaViewModel(MainViewModel app) : ChildViewMo
                 : recordable > 0
                     ? ["RECORD IN VPX", "CANCEL"]
                     : ["GET ALL", "CANCEL"];
-        var pick = await Ui.ChoiceAsync("Get the VR lobby media?", message, buttons);
+        var pick = await Ui.ChoiceAsync("Get the Pinball Lobby media?", message, buttons);
         if (pick < 0 || pick == buttons.Length - 1)
         {
             return;

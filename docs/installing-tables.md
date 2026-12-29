@@ -1,6 +1,6 @@
 # Installing tables and add-ons
 
-This covers getting a table into VR Table Manager and adding its extras: the ROM, PuP pack, colour DMD, AltSound and backglass. Each part says what to click, then what the app actually does with the files, so if you already know VPX you can see where everything goes.
+This covers getting a table into VP Table Manager and adding its extras: the ROM, PuP pack, colour DMD, AltSound and backglass. Each part says what to click, then what the app actually does with the files, so if you already know VPX you can see where everything goes.
 
 ## Installing a table from the catalog
 
@@ -29,30 +29,30 @@ You can follow every install under **Setup → Downloads**. If you close the app
       altsound\<rom>\                AltSound
       serum\<rom>\, vni\<rom>\       colour DMD
       pupvideos\<pack>\              PuP pack
-      vrtm.json                      what the app installed, for updates
+      vptm.json                      what the app installed, for updates
   ```
 
   This is VPX's per-table layout, so tables play the same if you open them in VPX yourself.
 - **Only what belongs to the table is kept.** The download is unpacked, the table and its files go into the folder, and anything else in the archive is left out. Installers and `.bat` files in a download are never run.
-- **`vrtm.json`** records which catalog entry and version the table came from, and which add-ons you installed. That's how updates work. You can ignore it, but don't delete it unless you want the app to forget where the table came from.
+- **`vptm.json`** records which catalog entry and version the table came from, and which add-ons you installed. That's how updates work. You can ignore it, but don't delete it unless you want the app to forget where the table came from.
 - **Downloads are tidied up.** By default the downloaded zip is deleted once it's installed. Untick **Delete downloaded files after installing** under **Setup → Downloads** to keep them. Files from an install that failed are always kept.
 
 ## Adding a table you already have
 
 - **One table file:** **ADD A TABLE FILE** (the button on My Tables) takes a zip, `.vpx` or `.fpt`. The app guesses which catalog table it is from the file name and asks you to confirm, so it still gets its ROM, add-ons and updates. A table that isn't in the catalog is installed under its file name. If the game is already installed, you can replace that table or add this file as a new one. A `.vpx` is imported as described in the next point.
-- **A `.vpx` file:** drag it, or a folder with one in it, onto the VR Table Manager window, or pick it with **ADD A TABLE FILE**. Both work the same way. A dragged folder with no `.vpx` at the top is searched further down. Drag several at once and you're asked about all of them first, then they're copied one at a time. You pick which catalog table it is and its version. A new table also needs a name no other table has. **Custom version** is first in the version list, for a table that's been changed: it gets no update checks. Pick a catalog version to get updates, which replace the table file. **Fix table match** changes the table or version later. If the game is already installed, you're asked whether to replace that table or add a new one. Replacing keeps the table's folder, name, ROMs, high scores, settings and art. A table that isn't in a folder by itself moves to a new one. A new table goes in a separate folder, and you give it a name no other table has.
+- **A `.vpx` file:** drag it, or a folder with one in it, onto the VP Table Manager window, or pick it with **ADD A TABLE FILE**. Both work the same way. A dragged folder with no `.vpx` at the top is searched further down. Drag several at once and you're asked about all of them first, then they're copied one at a time. You pick which catalog table it is and its version. A new table also needs a name no other table has. **Custom version** is first in the version list, for a table that's been changed: it gets no update checks. Pick a catalog version to get updates, which replace the table file. **Fix table match** changes the table or version later. If the game is already installed, you're asked whether to replace that table or add a new one. Replacing keeps the table's folder, name, ROMs, high scores, settings and art. A table that isn't in a folder by itself moves to a new one. A new table goes in a separate folder, and you give it a name no other table has.
   - If it's the only `.vpx` in its folder, everything under the folder comes too. If there are several, a folder under it holds another table, or the folder is one like Downloads, `Tables` or your VPX folder, it brings only what's that table's: files named after it, its ROM, high scores, AltSound and colour DMD (by the ROM name in its script), and the music its script plays. Its PuP pack comes either way.
   - The folders for PuP videos, music and [custom artwork and videos](custom-artwork.md) (`artwork` and `medias`), and for a ROM table its ROM, NVRAM, AltSound and colour DMD, are created so you can add files yourself.
-  - A ROM and high scores in the shared VPinMAME folder are copied in. If there's a `vrtm.json` for the table beside it, its add-on records and VR settings are kept.
+  - A ROM and high scores in the shared VPinMAME folder are copied in. If there's a `vptm.json` for the table beside it, its add-on records and VR settings are kept.
 - **Where the files come from:** both ways of adding a `.vpx` you have look beside the table first, then in the shared folders of the install it came from, then in the `VPinMAME` and `Music` folders of the VPX this app uses. That includes PuP packs in shared `PUPVideos` folders and a backglass named differently from its table. Each table also gets the empty folders for its extras. A copied table only gets `pinmame` folders when its ROM was found.
 - **A whole existing VPX setup:** **Setup → Visual Pinball X → COPY TABLES FROM ANOTHER VPX INSTALL…** copies its tables, with their ROMs, NVRAM, AltSound, colour DMDs, PuP packs (also from a PinUP Player inside a VPX folder, or the one registered with Windows) and the music their scripts play from a shared Music folder, into the per-table layout above. PuP packs are found in the shared `PUPVideos` folder by the name the script opens, or by the table's ROM when the pack follows the DMD. When all tables are in one folder, a backglass named differently from its table is matched by name ("Attack from Mars (Bally 1995).directb2s" for "AttackFromMars VPW 2.0.vpx") and copied in under the table's name. Copying again from the same install adds what the tables copied earlier are still missing, without replacing anything. Anything expected but not found is listed when the copy ends. The other install isn't touched.
-- **Tables somewhere else:** **ADD TABLE FOLDER…** on the same page adds another folder, such as one on a second drive. My Tables and the VR lobby show the tables in all your folders. New installs go into the one marked **INSTALLS HERE**.
+- **Tables somewhere else:** **ADD TABLE FOLDER…** on the same page adds another folder, such as one on a second drive. My Tables and the Pinball Lobby show the tables in all your folders. New installs go into the one marked **INSTALLS HERE**.
 
 ### Coming from VPX 10.8
 
-VR Table Manager needs VPX 10.9 or later, with a separate folder for each table.
+VP Table Manager needs VPX 10.9 or later, with a separate folder for each table.
 
-- **VPX install folder:** a folder with an older VPX in it shouldn't be accepted, because installing 10.9 there would change that install. Choose an empty or new folder, then copy the tables over. A VPX that VR Table Manager installed can be updated where it is.
+- **VPX install folder:** a folder with an older VPX in it shouldn't be accepted, because installing 10.9 there would change that install. Choose an empty or new folder, then copy the tables over. A VPX that VP Table Manager installed can be updated where it is.
 - **Table folders:** a folder with `.vpx` files loose in it can't be added. The app offers to copy them into table folders instead. The originals are kept, so this needs the disk space for a second copy. The app checks there's room before it starts.
 - **Already set up this way:** your tables should still show. **Setup → Visual Pinball X** has a warning and a button to copy them. When everything in the folder has been copied, the folder comes off the list. Nothing in it is deleted.
 
@@ -88,7 +88,7 @@ From **Get Tables**, click **INSTALL** on the remix. Or, on the base table's car
 - **If it doesn't fit, nothing changes.** You get a message with the size of table the patch expects and the size of yours, and a reminder to check the remix page's **Original Table Version**.
 - **As a new table**, the remix is put in a separate folder like any other table. The original stays as it is.
 - **In place of the original**, the remix takes over the table's folder and keeps its ROM, NVRAM and add-ons. The original is kept beside it as `<table name>.vpx.original`. **⋯ → VPU Remixes → Put the original back** switches back and removes the remix's table file. Replacing is only offered when the table has a separate folder, so it never touches other tables' files.
-- **`vrtm.json`** records the remix, the table it was made from, and the kept original.
+- **`vptm.json`** records the remix, the table it was made from, and the kept original.
 
 To save space, **Setup → Maintenance → Check sizes** lists the originals kept for patched tables (VR patch, PINemHi panel and VPU Remix). Deleting one keeps the patched table. It also removes the way back: a VR patch can't be undone, and a remix's original can't be put back. A VPU Remix may then not fit the table until it's installed again.
 
@@ -127,7 +127,7 @@ Besides add-ons and updates, the **⋯** menu on a table card has:
 
 Each table card has a menu for each kind of add-on the catalog has for that table. Choose one and it downloads and installs like a table. Each menu also has **Add a … you already have**, for an archive or unpacked folder you already have. It's copied in, and the original is left where it is.
 
-Add-ons are recorded in `vrtm.json`, so when a newer version comes out you get an update for it, and updating the table keeps them.
+Add-ons are recorded in `vptm.json`, so when a newer version comes out you get an update for it, and updating the table keeps them.
 
 ### PuP packs
 
@@ -141,7 +141,7 @@ PinUP Player videos for the backglass, DMD and topper. In VR, VPX shows them on 
   - **From VR PATCH ALL TABLES on My Tables** (in VR mode), or **Setup → Visual Pinball X → CHECK ALL TABLES FOR THE VR PATCH**, for every table you have. Tables you said not to patch are listed unticked.
   - **When you play such a table in VR.**
 
-  In the lists, tick the tables to patch. A table where the patch fills the whole front of the backbox starts unticked. Turning off **Offer the VR patch for tables whose backglass or DMD won't show in VR** stops the offers. With it off, **⋯ → Add-ons** also offers **Apply the VR patch** on every VPX table. The original table file is kept, and **Undo the VR patch** puts it back. Nothing is asked when you launch from the VR lobby. Once you've used or declined it, you'll find it under the card's **PUP** and **BACKGLASS** buttons and in **⋯ → Add-ons**.
+  In the lists, tick the tables to patch. A table where the patch fills the whole front of the backbox starts unticked. Turning off **Offer the VR patch for tables whose backglass or DMD won't show in VR** stops the offers. With it off, **⋯ → Add-ons** also offers **Apply the VR patch** on every VPX table. The original table file is kept, and **Undo the VR patch** puts it back. Nothing is asked when you launch from the Pinball Lobby. Once you've used or declined it, you'll find it under the card's **PUP** and **BACKGLASS** buttons and in **⋯ → Add-ons**.
 
 ### Colour DMD
 
@@ -160,7 +160,7 @@ Remastered or re-orchestrated soundtracks that replace the ROM's original sound.
 A `.directb2s` backglass, shown beside the table on the desktop, or in VR when VPX adds a backglass to the room.
 
 - **What it does:** the file is copied beside the table as `<table name>.directb2s`, whatever the download calls it, because that's the name VPX's B2S plugin looks for. If an archive has several, the one already named like the table wins, otherwise the biggest, and the job tells you which one was used. If a table update changes the table's file name, the backglass is renamed to match.
-- **No backglass in VR:** VR Table Manager leaves VPX's added backglass off for tables tagged VR or Hybrid, since most of them come with a backbox. If a table doesn't have one, the headset shows no backglass, and on many older tables no scores either. Set **My Tables → the table's menu → Table settings → VR backglass** to **On**. **Off** removes a panel that's in your way.
+- **No backglass in VR:** VP Table Manager leaves VPX's added backglass off for tables tagged VR or Hybrid, since most of them come with a backbox. If a table doesn't have one, the headset shows no backglass, and on many older tables no scores either. Set **My Tables → the table's menu → Table settings → VR backglass** to **On**. **Off** removes a panel that's in your way.
 
 ### Rules
 
@@ -190,7 +190,7 @@ The app checks for new versions every time it starts, or when you click **CHECK 
 - **Add-ons:** a newer PuP pack, colorization, AltSound or backglass shows up the same way. **UPDATE ADD-ONS** replaces the installed one.
 - **Visual Pinball X and UEVR** are updated from their GitHub releases. Only VPX 10.9 and later is offered. To pick a particular build, use **CHOOSE A BUILD…** under **Setup → Visual Pinball X**, which also has a switch for nightly builds.
 - **BAM** updates are checked for Future Pinball.
-- **VR Table Manager** asks to update when a new release is out. It closes, updates and opens again, and your tables and settings stay as they are.
+- **VP Table Manager** asks to update when a new release is out. It closes, updates and opens again, and your tables and settings stay as they are.
 
 **Update all** does VPX and UEVR first, then every table with an update, one at a time.
 

@@ -1,6 +1,6 @@
-# VR lobby: playfield depth, cabinet art and 3D toys
+# Pinball Lobby: playfield depth, cabinet art and 3D toys
 
-How the VR lobby turns a `.vpx` into what you see: a playfield with depth, and a cabinet with the table's art on it. VPX has no field that says "this picture is the side art" or "this part is the back board", so all of this is worked out from names, shapes and where things stand. The code is in `VrTableManager.Core/Services/Vpx/VpxCabinet.cs` and `VpxImages.cs` (reading the table) and `VrLobby/scripts/` (showing it).
+How the Pinball Lobby turns a `.vpx` into what you see: a playfield with depth, and a cabinet with the table's art on it. VPX has no field that says "this picture is the side art" or "this part is the back board", so all of this is worked out from names, shapes and where things stand. The code is in `VPTableManager.Core/Services/Vpx/VpxCabinet.cs` and `VpxImages.cs` (reading the table) and `PinballLobby/scripts/` (showing it).
 
 Units: VPX measures in VPX units (50 units = 1 1/16 inch, about 0.54 mm each). VPX space has x to the right, y towards the player and z up, with the playfield's back edge at `Top` and its front at `Bottom`. The lobby's space has x right, y up and z towards the player.
 
@@ -87,13 +87,13 @@ The lobby plays a flat top-down video of each playfield. To make ramps and toys 
   - The cabinet is tipped forward until its front and back legs stand on the same floor.
   - The playfield is sloped at the table's `SLOP`/`SLPX` (falling back to the legs' slope).
   - The result is moved so the feet are at y = 0, it's centred across, and its front is at the lobby's front line.
-- **Cache**: `VrLobby/scripts/CabinetCache.cs`, under `%APPDATA%\VrTableManager\vr-lobby\cabinets`. Its `Version` goes up whenever any of these rules changes, so every table is read again.
+- **Cache**: `PinballLobby/scripts/CabinetCache.cs`, under `%APPDATA%\VPTableManager\pinball-lobby\cabinets`. Its `Version` goes up whenever any of these rules changes, so every table is read again.
 
 **Walls only.** A "cabinet" whose playfield isn't at least 40 cm off the floor (`RealCabinet.Stands`) isn't shown as one: JP's Ghostbusters Slimer has only side and back walls. The table gets the default cabinet, with those walls on it.
 
 ## 4. Dressing the default cabinet with a table's art
 
-A table that doesn't come with a VR cabinet, or with **Generic cabinet** chosen, is shown on the default cabinet: Medieval Madness's VR cabinet, shipped as `VrLobby/cabinet/default.cab` with its pictures blanked. `Cabinet.ShowReal(template, borrowed: true, artFrom: the table's cabinet)` puts the table's art on it.
+A table that doesn't come with a VR cabinet, or with **Generic cabinet** chosen, is shown on the default cabinet: Medieval Madness's VR cabinet, shipped as `PinballLobby/cabinet/default.cab` with its pictures blanked. `Cabinet.ShowReal(template, borrowed: true, artFrom: the table's cabinet)` puts the table's art on it.
 
 ### Backbox and backglass
 
@@ -194,11 +194,11 @@ An alternative to the height map (section 2), on by default (`AppSettings.LobbyT
 
 ## Caches
 
-Everything slow is read once and cached under `%APPDATA%\VrTableManager\vr-lobby\`:
+Everything slow is read once and cached under `%APPDATA%\VPTableManager\pinball-lobby\`:
 
 - `cabinets\` holds the parsed cabinets;
 - `pictures\` holds the pictures extracted from table files;
 - `attract-audio\` holds attract-mode sound;
 - `toys\` holds each table's 3D toys (`ToyCache`, `.toys` files named like the cabinets'). Each file is stamped with the table file's size and date and with the budget verdict, so a raised budget reads an over-budget table again. A table that can't be read is kept as having none. The folder is kept within **Space for 3D toys** (`AppSettings.LobbyToyCacheGb`, 0 = unlimited) by `ToyFiles.Prune`: the files used longest ago go first (a file's date is set when it's used). Setup's **CLEAR SAVED 3D TOYS** and the storage page's **Lobby 3D toys** clear it all, and My Tables' **MORE → My artwork → Clear saved 3D toys** clears one table's. PREPARE TABLES first deletes toys saved by an older version, then reads only while there's room.
 
-**PREPARE TABLES** fills all of them ahead of time (`VrLobby/scripts/PrepareTables.cs`), the toys only when 3D toys is chosen (then without height maps) and up to their space. Height maps sit with each table's lobby video, as above.
+**PREPARE TABLES** fills all of them ahead of time (`PinballLobby/scripts/PrepareTables.cs`), the toys only when 3D toys is chosen (then without height maps) and up to their space. Height maps sit with each table's lobby video, as above.

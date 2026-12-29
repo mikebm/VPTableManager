@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace PinballLobby.Tests;
 
 /// <summary>
-/// A fake VR Table Manager install with 100 VPX tables, 2 Future Pinball tables, a hand-installed
+/// A fake VP Table Manager install with 100 VPX tables, 2 Future Pinball tables, a hand-installed
 /// table and an empty folder. Plain .NET (no Godot), shared by the lobby's self-test and SmokeTest.
 /// </summary>
 public static class LobbyFixture

@@ -817,7 +817,7 @@ public sealed partial class DofViewModel(MainViewModel app) : ChildViewModel(app
         if (exe == null)
         {
             TestStatus =
-                "The test needs the VR lobby, which isn't here or hasn't been built. Start the lobby once, then try again.";
+                "The test needs the Pinball Lobby, which isn't here or hasn't been built. Start the lobby once, then try again.";
             return;
         }
 

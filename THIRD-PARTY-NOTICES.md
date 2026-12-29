@@ -1,6 +1,6 @@
 # Third-party notices
 
-VR Table Manager is MIT licensed (see [LICENSE](LICENSE)). It is built with, includes or downloads the following
+VP Table Manager is MIT licensed (see [LICENSE](LICENSE)). It is built with, includes or downloads the following
 third-party work, each under a separate license.
 
 ## Libraries included in the release
@@ -31,7 +31,7 @@ re-create the RAR compression algorithm.
 ## Fonts
 
 Archivo, Big Shoulders Display, Doto and JetBrains Mono are under the SIL Open Font License 1.1. Their license texts
-ship beside the fonts in `VrTableManager/Assets/Fonts/` and `VrLobby/fonts/`. Inter (through Avalonia.Fonts.Inter) is
+ship beside the fonts in `VPTableManager/Assets/Fonts/` and `PinballLobby/fonts/`. Inter (through Avalonia.Fonts.Inter) is
 also under the SIL Open Font License 1.1.
 
 ## Data downloaded at run time
@@ -50,7 +50,7 @@ also under the SIL Open Font License 1.1.
 
 Visual Pinball X (GPL-3.0), PinMAME and its plugins, UEVR (MIT) and the Godot engine (MIT) are downloaded from their
 official releases or found on your PC, and run as separate programs. They aren't included in this repository or the
-release, and their licenses apply. DirectOutput (DOF, MIT) is used the same way: when the VR lobby's cabinet
+release, and their licenses apply. DirectOutput (DOF, MIT) is used the same way: when the Pinball Lobby's cabinet
 feedback is on, the lobby's DofBridge helper loads the copy installed on your PC.
 
 PINemHi (https://www.pinemhi.com/) is only downloaded if you click **INSTALL PINEMHI**. It runs as a separate program

@@ -5,7 +5,7 @@ namespace VPTableManager.Services;
 
 /// <summary>
 /// Turns AAC audio (the sound track of a media pack's .mp4/.f4v videos, or .m4a files) into a short
-/// MP3 the VR lobby can play: Godot plays MP3, Ogg and WAV but not AAC. Uses Windows' own Media
+/// MP3 the Pinball Lobby can play: Godot plays MP3, Ogg and WAV but not AAC. Uses Windows' own Media
 /// Foundation decoder and MP3 encoder, so nothing extra is installed; elsewhere it does nothing.
 /// </summary>
 public static class CompressedAudio

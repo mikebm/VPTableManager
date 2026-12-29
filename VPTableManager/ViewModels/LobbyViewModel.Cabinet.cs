@@ -11,12 +11,12 @@ public sealed partial class LobbyViewModel
     bool CabinetPlay => App.Play.Mode == PlayMode.Cabinet;
 
     public string LaunchLobbyText =>
-        !CabinetPlay ? "◉  LAUNCH VR LOBBY"
+        !CabinetPlay ? "◉  LAUNCH PINBALL LOBBY"
         : Settings.CabinetUsesVpxFrontend ? "◉  LAUNCH VPX FRONTEND"
         : "◉  LAUNCH CABINET LOBBY";
 
     public IReadOnlyList<string> CabinetLobbyChoices { get; } =
-    ["VR Table Manager's lobby", "Visual Pinball's own frontend"];
+    ["VP Table Manager's lobby", "Visual Pinball's own frontend"];
 
     [ObservableProperty]
     public partial int CabinetLobbyIndex { get; set; }

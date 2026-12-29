@@ -1508,7 +1508,7 @@ static class ZenScriptChecks
         ZenGraphics.ApplyTo(graphics, 0, "off", "");
         yield return (
             withScale.SequenceEqual(["OpenXR_ResolutionScale=1.200000", "VR_EnableGUI=true"])
-                && commands[0].StartsWith("# Written by VR Table Manager")
+                && commands[0].StartsWith("# Written by VP Table Manager")
                 && commands.Contains("r.NGX.DLAA.Enable 1")
                 && commands.Contains("r.ScreenPercentage 100")
                 && commands.Contains("r.Tonemapper.Sharpen 0.5")

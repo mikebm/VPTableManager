@@ -11,7 +11,7 @@ public sealed class TableStats
 }
 
 /// <summary>
-/// Favourites and play history, shared by VR Table Manager and the VR lobby (play-stats.json in
+/// Favourites and play history, shared by VP Table Manager and the Pinball Lobby (play-stats.json in
 /// the app's data folder). Keys are full table paths. Several processes write it (the manager, the
 /// lobby, and the "--play" launcher that counts plays), so every change re-reads the file under a
 /// lock and writes it back atomically.
@@ -128,7 +128,7 @@ public sealed class PlayStats
     }
 
     /// <summary>
-    /// A file the manager and the VR lobby share, or null when there's none. Opened so the other program can still
+    /// A file the manager and the Pinball Lobby share, or null when there's none. Opened so the other program can still
     /// swap in a new copy (File.Move over it), and tried again for a moment while it's doing so.
     /// </summary>
     internal static string? ReadShared(string path)

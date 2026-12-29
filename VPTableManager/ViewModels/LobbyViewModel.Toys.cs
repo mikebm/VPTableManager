@@ -4,7 +4,7 @@ using VPTableManager.Lobby;
 
 namespace VPTableManager.ViewModels;
 
-// Setup → VR lobby: the saved 3D toys (ToyFiles), their size limit and clearing them.
+// Setup → Pinball Lobby: the saved 3D toys (ToyFiles), their size limit and clearing them.
 public sealed partial class LobbyViewModel
 {
     /// <summary>The sizes Setup offers for the saved toys, as shown: "Unlimited", "1 GB"…</summary>
@@ -66,7 +66,7 @@ public sealed partial class LobbyViewModel
         RefreshToyCacheText();
         App.Status.Text =
             freed > 0
-                ? $"Cleared the saved 3D toys ({freed / (1024.0 * 1024 * 1024):0.0} GB). The VR lobby reads a table's again when you pick it, or PREPARE TABLES does them all."
+                ? $"Cleared the saved 3D toys ({freed / (1024.0 * 1024 * 1024):0.0} GB). The Pinball Lobby reads a table's again when you pick it, or PREPARE TABLES does them all."
                 : "There were no saved 3D toys to clear.";
     }
 }

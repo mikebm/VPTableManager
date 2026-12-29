@@ -19,7 +19,7 @@ public sealed partial class LetterChoice(string letter) : ObservableObject
 }
 
 /// <summary>
-/// The A–Z rails beside My Tables and Get Tables, like the VR lobby's letter rail: a letter jumps to the first table
+/// The A–Z rails beside My Tables and Get Tables, like the Pinball Lobby's letter rail: a letter jumps to the first table
 /// filed under it (<see cref="LobbyNav.LetterOf"/>: "The Addams Family" under A, digits under #). They show only
 /// while a list is in A–Z order, where each letter is one run of cards. Each list's rail is on its view model
 /// (<see cref="LibraryViewModel.InstalledLetters"/>, <see cref="CatalogViewModel.CatalogLetters"/>).

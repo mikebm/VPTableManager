@@ -103,7 +103,7 @@ public static class PinballCabinet
                     "dmd=0.36,0.37,0.28,0.12",
                     "# Where the DMD goes when there is no backglass.",
                     "dmd_alone=0.36,0.12,0.28,0.12",
-                    "# The sizes VR Table Manager gives the game's cabinet windows.",
+                    "# The sizes VP Table Manager gives the game's cabinet windows.",
                     $"backglass_window={BackglassWidth}x{BackglassHeight}",
                     $"dmd_window={DmdWidth}x{DmdHeight}",
                     "# test=1 draws two coloured blocks instead, to see where the panels land.",
@@ -118,7 +118,7 @@ public static class PinballCabinet
         if (!File.Exists(shipped))
         {
             throw new InvalidOperationException(
-                "this build of VR Table Manager doesn't include the panel plugin"
+                "this build of VP Table Manager doesn't include the panel plugin"
             );
         }
 
@@ -171,7 +171,7 @@ public static class PinballCabinet
     {
         if (!File.Exists(UevrPlugins.Shipped(UevrPlugins.Panels)))
         {
-            return "This build of VR Table Manager doesn't include the panel plugin, so nothing will be shown.";
+            return "This build of VP Table Manager doesn't include the panel plugin, so nothing will be shown.";
         }
 
         var problems = new List<string>();

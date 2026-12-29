@@ -6,7 +6,7 @@ namespace VPTableManager.Services;
 /// <summary>
 /// Helper processes that must not outlive the one that started them (attract music recordings,
 /// <see cref="RomAudioBatch"/>). Each is put in a Windows job object that ends its processes when this process exits,
-/// however it exits: closing the manager mid-batch, or the VR lobby quitting while it records. Elsewhere, or if Windows
+/// however it exits: closing the manager mid-batch, or the Pinball Lobby quitting while it records. Elsewhere, or if Windows
 /// refuses, nothing happens and the caller's own kill on cancel is all there is.
 /// </summary>
 public static class ChildProcesses

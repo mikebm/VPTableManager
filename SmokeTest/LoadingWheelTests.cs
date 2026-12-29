@@ -4,7 +4,7 @@ using VPTableManager.Lobby;
 using VPTableManager.Models;
 using VPTableManager.Services;
 
-/// <summary>The VR lobby's loading video (LoadingVideo) and wheel art (WheelArt): which pack files they are, where they're kept, which wins.</summary>
+/// <summary>The Pinball Lobby's loading video (LoadingVideo) and wheel art (WheelArt): which pack files they are, where they're kept, which wins.</summary>
 public class LoadingWheelTests
 {
     [Fact]

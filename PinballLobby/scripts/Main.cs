@@ -5,7 +5,7 @@ using VPTableManager.Services;
 namespace PinballLobby;
 
 /// <summary>
-/// VR Pinball Lobby: your tables as 3D pinball cabinets standing in a ring around you, in a dark
+/// Pinball Lobby: your tables as 3D pinball cabinets standing in a ring around you, in a dark
 /// room with neon trim. The selected cabinet steps in front of you under a spotlight; the rest
 /// wait around the ring, facing you and dimmed. An A–Z rail (or manufacturer / decade rail) at
 /// knee height jumps between groups. Without a headset it runs in a window with the keyboard.
@@ -226,7 +226,7 @@ public partial class Main : Node3D
         _layout = LobbyLayout.Ring(Settings.LobbyCabinetCount, Settings.LobbyCabinetScalePercent);
         // Which build this is (the manager's version, from the shared Core library), so a log says what ran.
         GD.Print(
-            "VR lobby "
+            "Pinball Lobby "
                 + (
                     typeof(AppSettings)
                         .Assembly.GetCustomAttributes(
@@ -423,7 +423,7 @@ public partial class Main : Node3D
     }
 
     /// <summary>
-    /// The desktop window's icon: the manager's "VR" dot-matrix tile. Read from the raw file, like the
+    /// The desktop window's icon: the manager's "VP" dot-matrix tile. Read from the raw file, like the
     /// fonts, so it works without the editor's import step (project.godot also names it for exports).
     /// </summary>
     static void SetWindowIcon()
@@ -1397,7 +1397,7 @@ public partial class Main : Node3D
             lines.Add(
                 "Needs ROM: "
                     + string.Join(", ", t.MissingRoms)
-                    + ".zip (add it in VR Table Manager)"
+                    + ".zip (add it in VP Table Manager)"
             );
         }
 

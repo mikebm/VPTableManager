@@ -88,17 +88,17 @@ public sealed partial class InstalledItem : ObservableObject
     /// <summary>A VPX table in its own folder: a lobby video is kept per folder, and loose .vpx files share one.</summary>
     public bool CanHaveLobbyVideo => Table.HasOwnFolder;
 
-    /// <summary>MORE → Get all VR lobby media: the playfield video, loading video, attract audio and wheel in one go.</summary>
+    /// <summary>MORE → Get all Pinball Lobby media: the playfield video, loading video, attract audio and wheel in one go.</summary>
     public bool CanGetLobbyMedia => Table.HasOwnFolder;
 
-    /// <summary>The VR lobby shows this table on the generic cabinet rather than the one built into its file.</summary>
+    /// <summary>The Pinball Lobby shows this table on the generic cabinet rather than the one built into its file.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(GenericCabinetMenuHeader))]
     public partial bool LobbyGenericCabinet { get; set; }
 
     public string GenericCabinetMenuHeader =>
         LobbyGenericCabinet
-            ? "Use the table's VR cabinet in the VR lobby"
-            : "Use the generic cabinet in the VR lobby";
+            ? "Use the table's VR cabinet in the Pinball Lobby"
+            : "Use the generic cabinet in the Pinball Lobby";
 
     // ---- Disk use and per-table render scale ----
 
@@ -189,7 +189,7 @@ public sealed partial class InstalledItem : ObservableObject
     /// <summary>
     /// The card picture: yours (<see cref="UserArtwork"/>) when you chose one, else the catalog's picture of the
     /// game, else the one saved with the table (usually its version's), else any version's. The game's is looked up
-    /// rather than saved: the VR lobby puts the saved picture on a playfield. A VPU remix skips the game's, so it
+    /// rather than saved: the Pinball Lobby puts the saved picture on a playfield. A VPU remix skips the game's, so it
     /// doesn't look like the original.
     /// </summary>
     public string? ImgUrl =>
@@ -406,14 +406,14 @@ public sealed partial class InstalledItem : ObservableObject
     partial void OnAttractAudioSourcesChanged(IReadOnlyList<MediaPackAudio.Source> value) =>
         HasMediaPack = value.Any(s => !s.IsDirect);
 
-    /// <summary>A music\attract.* is in the table folder (the VR lobby plays it when the cabinet is selected).</summary>
+    /// <summary>A music\attract.* is in the table folder (the Pinball Lobby plays it when the cabinet is selected).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(AttractAudioMenuHeader))]
     public partial bool HasAttractAudio { get; set; }
 
     public string AttractAudioMenuHeader =>
         HasAttractAudio
             ? "Replace attract audio (from media pack)"
-            : "Get attract audio for the VR lobby";
+            : "Get attract audio for the Pinball Lobby";
 
     /// <summary>The catalog has a media pack for this table (its playfield video is the lobby video's first choice).</summary>
     [
@@ -425,7 +425,7 @@ public sealed partial class InstalledItem : ObservableObject
     /// <summary>A loading video can be kept in this table's own folder (VPX tables in a folder of their own).</summary>
     public bool CanHaveLoadingVideo => Table.HasOwnFolder;
 
-    /// <summary>medias\loading-video is in the table folder (the VR lobby plays it while the table starts).</summary>
+    /// <summary>medias\loading-video is in the table folder (the Pinball Lobby plays it while the table starts).</summary>
     [
         ObservableProperty,
         NotifyPropertyChangedFor(nameof(LoadingVideoMenuHeader), nameof(OwnLoadingVideoMenuHeader))
@@ -437,7 +437,7 @@ public sealed partial class InstalledItem : ObservableObject
     public string LoadingVideoMenuHeader =>
         HasLoadingVideo
             ? "Replace loading video (media pack)"
-            : "Get a loading video for the VR lobby (media pack)";
+            : "Get a loading video for the Pinball Lobby (media pack)";
 
     public string OwnLoadingVideoMenuHeader =>
         HasLoadingVideo ? "Use my own loading video instead…" : "Use my own loading video…";
@@ -451,14 +451,16 @@ public sealed partial class InstalledItem : ObservableObject
 
     public bool CanGetWheelArt => Table.HasOwnFolder && WheelArtSources.Count > 0;
 
-    /// <summary>A medias\(Wheel) picture is in the table folder (the VR lobby shows it over the cabinet).</summary>
+    /// <summary>A medias\(Wheel) picture is in the table folder (the Pinball Lobby shows it over the cabinet).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(WheelArtMenuHeader))]
     public partial bool HasWheelArt { get; set; }
 
     public string WheelArtMenuHeader =>
-        HasWheelArt ? "Replace wheel art (from the catalog)" : "Get wheel art for the VR lobby";
+        HasWheelArt
+            ? "Replace wheel art (from the catalog)"
+            : "Get wheel art for the Pinball Lobby";
 
-    /// <summary>medias\lobby-video is in the table folder (the VR lobby plays it on the table's cabinet while it's in view).</summary>
+    /// <summary>medias\lobby-video is in the table folder (the Pinball Lobby plays it on the table's cabinet while it's in view).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(LobbyVideoMenuHeader))]
     public partial bool HasLobbyVideo { get; set; }
 
@@ -500,7 +502,7 @@ public sealed partial class InstalledItem : ObservableObject
             : "";
 
     public string LobbyVideoMenuHeader =>
-        (HasLobbyVideo ? "Replace lobby video" : "Get a playfield video for the VR lobby")
+        (HasLobbyVideo ? "Replace lobby video" : "Get a playfield video for the Pinball Lobby")
         + (HasMediaPack ? " (media pack)" : " (record in VPX)");
 
     // ---- Add-ons: PuP pack, DMD colours, AltSound (each in its own folder of the table folder) ----
@@ -527,7 +529,7 @@ public sealed partial class InstalledItem : ObservableObject
     public partial bool IsBusy { get; set; }
     public bool CanPlay => !IsIncomplete;
 
-    // ---- Favourites and play history (shared with the VR lobby through PlayStats) ----
+    // ---- Favourites and play history (shared with the Pinball Lobby through PlayStats) ----
 
     [ObservableProperty]
     public partial bool IsFavourite { get; set; }

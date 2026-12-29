@@ -17,7 +17,7 @@ public class CabinetLobbyTests
             CabinetLobby.Args(null, cabinet: false).Count == 0
                 && string.Join(" ", CabinetLobby.Args("dir", cabinet: false, "--select=a"))
                     == "--path dir -- --select=a",
-            "cabinet lobby: the VR lobby's command line is unchanged"
+            "cabinet lobby: the Pinball Lobby's command line is unchanged"
         );
 
         // A DMD screen left of the main (playfield) screen, the backbox right of it.

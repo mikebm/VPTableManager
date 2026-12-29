@@ -62,7 +62,7 @@
                 </Style>
               </Grid.Styles>
 
-              <TextBlock Grid.Row="0" Classes="k" Text="VR TABLE MANAGER" />
+              <TextBlock Grid.Row="0" Classes="k" Text="VP TABLE MANAGER" />
               <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4" VerticalAlignment="Center" Margin="0,0,12,0">
                 <TextBlock Classes="v" Margin="0" Inlines="{Binding AppUpdateText, Converter={x:Static v:Converters.VersionChange}}" />
                 <ProgressBar Value="{Binding AppUpdateProgress}" IsVisible="{Binding IsUpdatingApp}" />
@@ -128,7 +128,7 @@
         <Border Classes="panel" BorderBrush="{StaticResource Line}">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="4" VerticalAlignment="Center">
-              <TextBlock Classes="h2" Text="Enjoying VR Table Manager?" />
+              <TextBlock Classes="h2" Text="Enjoying VP Table Manager?" />
               <TextBlock Classes="body" Text="Support development by buying me a coffee." />
             </StackPanel>
             <Button Grid.Column="1" Classes="small" Content="BUY ME A COFFEE" Margin="16,0,0,0"

@@ -16,7 +16,7 @@ public partial class BackboxScreen : Node
     readonly ArtLoader _art = new() { KeepTextures = 8 };
     readonly Window _window = new()
     {
-        Title = "VR Pinball Lobby backbox",
+        Title = "Pinball Lobby backbox",
         Borderless = true,
         Unfocusable = true,
         AlwaysOnTop = true, // over the taskbar; hidden while a table has the screen

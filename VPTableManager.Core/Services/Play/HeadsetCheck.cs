@@ -208,7 +208,7 @@ public static class HeadsetCheck
                 Type = XR_TYPE_INSTANCE_CREATE_INFO,
                 ApplicationInfo = new XrApplicationInfo
                 {
-                    ApplicationName = Name("VR Table Manager headset check"),
+                    ApplicationName = Name("VP Table Manager headset check"),
                     ApplicationVersion = 1,
                     EngineName = Name("none"),
                     ApiVersion = XR_API_VERSION_1_0,

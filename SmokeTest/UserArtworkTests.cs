@@ -2,7 +2,7 @@ using VPTableManager.Lobby;
 using VPTableManager.Models;
 using VPTableManager.Services;
 
-/// <summary>Your own pictures for a table: where they're kept, and that they win in My Tables and the VR lobby.</summary>
+/// <summary>Your own pictures for a table: where they're kept, and that they win in My Tables and the Pinball Lobby.</summary>
 public class UserArtworkTests
 {
     [Fact]
@@ -84,7 +84,7 @@ public class UserArtworkTests
                     && UserArtwork.PathOf(backglass!)
                         == Path.Combine(folder, "artwork", "backglass.png")
                     && UserArtwork.Find(t, UserArtwork.Kind.Card) == null,
-                "my artwork: the VR lobby uses my playfield and backglass over the table file's and the catalog's"
+                "my artwork: the Pinball Lobby uses my playfield and backglass over the table file's and the catalog's"
             )
         );
 

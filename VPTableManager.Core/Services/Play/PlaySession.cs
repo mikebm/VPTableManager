@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace VPTableManager.Services;
 
 /// <summary>
-/// Headless "play a table, then go back" mode, used by the VR lobby:
+/// Headless "play a table, then go back" mode, used by the Pinball Lobby:
 /// <c>VPTableManager.exe --play &lt;table&gt; [--vr | --cabinet] [--settings &lt;json&gt;] [--status &lt;json&gt;] [--lobby-pid &lt;pid&gt;]
 /// [--return &lt;exe&gt; [--return-arg &lt;a&gt;]...]</c>.
 /// This launches the table through the same engine the manager's Play button uses, waits for it to exit,

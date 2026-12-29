@@ -1,4 +1,4 @@
--- VR Table Manager: gives a Pinball FX table a cabinet in a headset. Installed by the app before each VR launch.
+-- VP Table Manager: gives a Pinball FX table a cabinet in a headset. Installed by the app before each VR launch.
 --
 -- First choice is the game's own intro room cabinet, with the table's artwork: its mesh and materials are loaded
 -- through the game's asset loader and put on new objects round the table. If that fails, a frame is built to the

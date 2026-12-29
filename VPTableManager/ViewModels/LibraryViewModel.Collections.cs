@@ -51,7 +51,7 @@ public sealed record CollectionOption(
 
 /// <summary>
 /// My Tables: your own collections of tables and smart collections (<see cref="TableCollections"/>, shared with the
-/// VR lobby, where each is a filter). A card's ⋯ → Collections puts the table in one of yours or starts a new one.
+/// Pinball Lobby, where each is a filter). A card's ⋯ → Collections puts the table in one of yours or starts a new one.
 /// The Collection filter lists yours, then the smart ones in a section of their own: ready-made ones (Never played,
 /// New this month …) and ones you saved from the search and filters with SAVE AS SMART.
 /// </summary>
@@ -368,7 +368,7 @@ public sealed partial class LibraryViewModel
             await AskCollectionNameAsync(
                 "New collection",
                 "",
-                $"Name the new collection. {choice.Item.Title} goes in it, and the VR lobby shows it as a filter (B / Tab)."
+                $"Name the new collection. {choice.Item.Title} goes in it, and the Pinball Lobby shows it as a filter (B / Tab)."
             )
             is not { } name
         )
@@ -425,7 +425,7 @@ public sealed partial class LibraryViewModel
             await AskCollectionNameAsync(
                 "Save as smart collection",
                 "",
-                $"A smart collection keeps these filters and stays up to date as your tables change: {rule.Describe()}.\n\nThe VR lobby shows it as a filter (B / Tab) too."
+                $"A smart collection keeps these filters and stays up to date as your tables change: {rule.Describe()}.\n\nThe Pinball Lobby shows it as a filter (B / Tab) too."
             )
             is not { } name
         )

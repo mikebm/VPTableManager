@@ -1,4 +1,4 @@
-// VR Table Manager's UEVR plugin that stops Pinball FX crashing as it starts (fix.h) and as it
+// VP Table Manager's UEVR plugin that stops Pinball FX crashing as it starts (fix.h) and as it
 // closes (quit.h).
 // UEVR loads plugins a couple of seconds before the code it corrects first runs. It uses UEVR's C
 // interface directly: the C++ wrapper registers every callback, including ones that run that code.

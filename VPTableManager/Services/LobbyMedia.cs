@@ -1,7 +1,7 @@
 namespace VPTableManager.Services;
 
 /// <summary>
-/// Everything the VR lobby can show for a table: its playfield video, loading video, attract audio and wheel art.
+/// Everything the Pinball Lobby can show for a table: its playfield video, loading video, attract audio and wheel art.
 /// A media pack usually has all four, so one download can fill every missing piece (<see cref="TakeFrom"/>); the
 /// catalog's wheel art and sound files fill what packs lack. The manager's Get… commands all go through this.
 /// </summary>
@@ -294,7 +294,7 @@ public static class LobbyMedia
     )
     {
         static string Tables(int n) => $"{n} table{(n == 1 ? "" : "s")}";
-        var s = $"Added VR lobby media to {Tables(filled)}";
+        var s = $"Added Pinball Lobby media to {Tables(filled)}";
         s += recorded > 0 ? $" ({recorded} recorded in VPX)." : ".";
         if (stillMissing > 0)
         {

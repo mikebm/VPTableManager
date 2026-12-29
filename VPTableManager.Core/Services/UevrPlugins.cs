@@ -1,7 +1,7 @@
 namespace VPTableManager.Services;
 
 /// <summary>
-/// VR Table Manager's own UEVR plugins (Plugins/), which ship in uevr-plugin beside the app and go into a game's
+/// VP Table Manager's own UEVR plugins (Plugins/), which ship in uevr-plugin beside the app and go into a game's
 /// UEVR profile. A build made without the C++ tools has none.
 /// </summary>
 public static class UevrPlugins

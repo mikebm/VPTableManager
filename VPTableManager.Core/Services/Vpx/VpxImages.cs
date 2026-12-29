@@ -12,7 +12,7 @@ public sealed record VpxImageInfo(int Index, string Name, int Width, int Height)
 /// the table's settings (including the name of the playfield image), and GameStg/Image0..N each hold
 /// one picture as the original PNG/JPEG/WebP bytes. Both use VPX's "BIFF" records:
 /// [int32 length][4-char tag][length-4 bytes of data]. The playfield picture is usually 2048–4096 px,
-/// far sharper than the small screenshots on VPS, so the VR lobby prefers it.
+/// far sharper than the small screenshots on VPS, so the Pinball Lobby prefers it.
 /// </summary>
 public static class VpxImages
 {

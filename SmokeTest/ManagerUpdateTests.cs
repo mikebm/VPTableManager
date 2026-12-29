@@ -11,7 +11,7 @@ public class ManagerUpdateTests : SmokeBase
     [Fact]
     public void ManagerOwnUpdates()
     {
-        // 6a. VR Table Manager's own updates
+        // 6a. VP Table Manager's own updates
         {
             Check(
                 AppUpdater.IsNewer("1.2.0", "1.1.9")

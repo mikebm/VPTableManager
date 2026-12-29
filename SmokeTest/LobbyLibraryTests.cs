@@ -14,7 +14,7 @@ public class LobbyLibraryTests : SmokeBase
         var root = Smoke.NewRoot();
         var games = Smoke.Games;
 
-        // 8. VR lobby: library, A–Z navigation, filters, saved state (shared Core code the Godot lobby uses)
+        // 8. Pinball Lobby: library, A–Z navigation, filters, saved state (shared Core code the Godot lobby uses)
         var fx = LobbyFixture.Create(Path.Combine(root, "lobby"));
         var lobbySettings = AppSettings.LoadFrom(fx.Settings);
 
@@ -374,7 +374,7 @@ public class LobbyLibraryTests : SmokeBase
         var mmT = lib.Single(t => t.Id == fx.MedievalMadness);
         var lobbyState = LobbyState.Load(Path.Combine(root, "lobby-state.json"));
 
-        // Cabinet art for the VR lobby: backglass from VPS, playfield from the table image, attract sound from the table folder
+        // Cabinet art for the Pinball Lobby: backglass from VPS, playfield from the table image, attract sound from the table folder
         VpsGame G(string id, string? img, params string?[] b2s) =>
             new()
             {

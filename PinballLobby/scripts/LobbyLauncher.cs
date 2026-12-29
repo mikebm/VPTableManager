@@ -7,7 +7,7 @@ using VPTableManager.Services;
 namespace PinballLobby;
 
 /// <summary>
-/// Hands a table to VR Table Manager's headless play mode (<c>VPTableManager.exe --play</c>), which
+/// Hands a table to VP Table Manager's headless play mode (<c>VPTableManager.exe --play</c>), which
 /// launches it with the same engine code as the manager's Play button, waits for it to exit and starts
 /// this lobby again. The lobby then quits, ending its OpenXR session so the table gets the headset.
 /// </summary>
@@ -131,7 +131,7 @@ public static class LobbyLauncher
         var manager = FindManagerExe(s);
         if (manager == null)
         {
-            return "VR Table Manager wasn't found. Open it once so the lobby can find it.";
+            return "VP Table Manager wasn't found. Open it once so the lobby can find it.";
         }
 
         var (retExe, retArgs) = ReturnCommand(t.Id, settingsPath, statePath);
@@ -168,7 +168,7 @@ public static class LobbyLauncher
         }
         catch (Exception e)
         {
-            return "Couldn't start VR Table Manager: " + e.Message;
+            return "Couldn't start VP Table Manager: " + e.Message;
         }
     }
 }

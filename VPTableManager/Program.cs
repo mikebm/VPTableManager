@@ -8,13 +8,13 @@ static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // Launched by the VR lobby: play one table headless, then start the lobby again.
+        // Launched by the Pinball Lobby: play one table headless, then start the lobby again.
         if (PlaySession.IsPlayCommand(args))
         {
             return PlaySession.RunAsync(args).GetAwaiter().GetResult();
         }
 
-        // One ROM's attract music, recorded for GENERATE ATTRACT MUSIC (several of these run at once) or the VR lobby.
+        // One ROM's attract music, recorded for GENERATE ATTRACT MUSIC (several of these run at once) or the Pinball Lobby.
         if (RomAudioBatch.IsCommand(args))
         {
             RomAudio.ToMp3 = CompressedAudio.WavToMp3;
@@ -74,7 +74,7 @@ static class Program
             log = AppSettings.ErrorLogPath;
             File.AppendAllText(
                 log,
-                $"{DateTime.Now:s} VR Table Manager couldn't start: {e}{Environment.NewLine}{Environment.NewLine}"
+                $"{DateTime.Now:s} VP Table Manager couldn't start: {e}{Environment.NewLine}{Environment.NewLine}"
             );
         }
         catch
@@ -88,11 +88,11 @@ static class Program
                 : e;
             MessageBoxW(
                 IntPtr.Zero,
-                $"VR Table Manager couldn't start:\n\n{inner.GetType().Name}: {inner.Message}\n\n"
-                    + "If you've just unzipped an update or patch over it, close VR Table Manager and the VR lobby "
+                $"VP Table Manager couldn't start:\n\n{inner.GetType().Name}: {inner.Message}\n\n"
+                    + "If you've just unzipped an update or patch over it, close VP Table Manager and the Pinball Lobby "
                     + "(check Task Manager) and unzip it again: a file that was in use may not have been replaced.\n\n"
                     + $"The details are saved in {log}.",
-                "VR Table Manager",
+                "VP Table Manager",
                 0x10 // MB_ICONERROR
             );
         }
@@ -122,11 +122,11 @@ static class Program
                     }
                 }
             }
-            // No window to show: it's hidden while a table or the VR lobby runs (or it's another user's).
+            // No window to show: it's hidden while a table or the Pinball Lobby runs (or it's another user's).
             MessageBoxW(
                 IntPtr.Zero,
-                "VR Table Manager is already open. It comes back when the table or the VR lobby closes.",
-                "VR Table Manager",
+                "VP Table Manager is already open. It comes back when the table or the Pinball Lobby closes.",
+                "VP Table Manager",
                 0x40 // MB_ICONINFORMATION
             );
         }
@@ -147,7 +147,7 @@ static class Program
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool SetForegroundWindow(IntPtr hWnd);
 
-    /// <summary>Lets the VR lobby find this exe (it launches tables through it).</summary>
+    /// <summary>Lets the Pinball Lobby find this exe (it launches tables through it).</summary>
     static void RecordExePath()
     {
         try

@@ -1,7 +1,7 @@
 namespace VPTableManager.Lobby;
 
 /// <summary>
-/// Where the VR lobby keeps each table's 3D toys once read (PinballLobby's ToyCache, one ".toys" file per table under
+/// Where the Pinball Lobby keeps each table's 3D toys once read (PinballLobby's ToyCache, one ".toys" file per table under
 /// pinball-lobby\toys), and keeping that folder within the size chosen on Setup (<see cref="Services.AppSettings.LobbyToyCacheGb"/>):
 /// the tables used longest ago go first, and are read again from their table the next time they're picked.
 /// </summary>
@@ -33,7 +33,7 @@ public static class ToyFiles
         }
     }
 
-    /// <summary>Deletes every table's saved toys (Setup → VR lobby); returns how many bytes that freed.</summary>
+    /// <summary>Deletes every table's saved toys (Setup → Pinball Lobby); returns how many bytes that freed.</summary>
     public static long ClearAll(string? dir = null)
     {
         long freed = 0;

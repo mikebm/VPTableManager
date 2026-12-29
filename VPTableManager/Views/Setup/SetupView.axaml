@@ -83,7 +83,7 @@
             <Grid ColumnDefinitions="30,*">
               <TextBlock Classes="navNum" Text="06" />
               <StackPanel Grid.Column="1">
-                <TextBlock Classes="navTitle" Text="VR lobby" />
+                <TextBlock Classes="navTitle" Text="Pinball Lobby" />
                 <TextBlock Classes="navSub" Text="Cabinets, loading, music" />
               </StackPanel>
             </Grid>
@@ -202,7 +202,7 @@
       <setup:HeadsetSection DataContext="{Binding Headset}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=headset}" />
       <!-- 05 Fit & position -->
       <setup:FitSection DataContext="{Binding Fit}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=fit}" />
-      <!-- 06 VR lobby -->
+      <!-- 06 Pinball Lobby -->
       <setup:LobbySection DataContext="{Binding Lobby}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=lobby}" />
 
       <setup:CabinetSection DataContext="{Binding Lobby}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=cabinet}" />

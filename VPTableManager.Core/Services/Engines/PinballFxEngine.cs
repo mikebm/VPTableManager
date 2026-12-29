@@ -104,7 +104,7 @@ public class ZenUevrEngine(ZenGame game) : IPinballEngine
                 throw new InvalidOperationException("UEVRInjector.exe wasn't found (Setup tab).");
             }
             // Pinball-tuned UEVR settings (level table, menus in front, Quest controllers on or off).
-            // Applied here so launches from the VR lobby get them too.
+            // Applied here so launches from the Pinball Lobby get them too.
             try
             {
                 UevrPinballProfile.Apply(Game, s.ZenQuestControllers);

@@ -17,7 +17,7 @@ public sealed record AppRelease(
 );
 
 /// <summary>
-/// Keeps VR Table Manager itself up to date from its GitHub releases (the zip scripts\release.ps1 publishes).
+/// Keeps VP Table Manager itself up to date from its GitHub releases (the zip scripts\release.ps1 publishes).
 /// Updating downloads the zip, checks its SHA-256, unpacks it, and hands over to a small script that waits
 /// for this app to close, copies the new files over the install folder and starts the app again.
 /// Settings, favourites and stats live in %APPDATA%, so they're untouched.
@@ -198,7 +198,7 @@ public static class AppUpdater
         Directory.CreateDirectory(work);
         var zip = Path.Combine(work, "update.zip");
 
-        status($"Downloading VR Table Manager {rel.Version}…");
+        status($"Downloading VP Table Manager {rel.Version}…");
         await Http.DownloadFileAsync(rel.Url, zip, progress, ct);
 
         if (rel.Sha256Url != null)
@@ -239,7 +239,7 @@ public static class AppUpdater
             Wait-Process -Id {{Environment.ProcessId}} -Timeout 120
             # Still running: copying now would replace some files and not the ones in use, a mix of two versions.
             if (Get-Process -Id {{Environment.ProcessId}} -ErrorAction SilentlyContinue) {
-                (New-Object -ComObject WScript.Shell).Popup("VR Table Manager didn't close, so the update to {{rel.Version}} wasn't installed. Nothing was changed. Close the app and update again from Setup > Updates.", 0, "VR Table Manager", 48) | Out-Null
+                (New-Object -ComObject WScript.Shell).Popup("VP Table Manager didn't close, so the update to {{rel.Version}} wasn't installed. Nothing was changed. Close the app and update again from Setup > Updates.", 0, "VP Table Manager", 48) | Out-Null
                 Remove-Item -LiteralPath '{{Esc(work)}}' -Recurse -Force
                 exit
             }

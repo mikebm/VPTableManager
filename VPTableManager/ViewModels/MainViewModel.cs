@@ -130,10 +130,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         await Ui.ChoiceAsync(
             "Your settings couldn't be read",
-            $"VR Table Manager couldn't read {Settings.SourcePath ?? AppSettings.DefaultPath} (another program may have it open, "
+            $"VP Table Manager couldn't read {Settings.SourcePath ?? AppSettings.DefaultPath} (another program may have it open, "
                 + "or Windows won't let this app read it). It's running on default settings, and changes you make won't be saved "
                 + "until the file can be read again, so your own settings aren't written over. Close the other program, or check "
-                + "the file's permissions, then restart VR Table Manager.",
+                + "the file's permissions, then restart VP Table Manager.",
             ["OK"]
         );
     }
@@ -272,7 +272,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             + (items.Count > 8 ? $"\n• …and {items.Count - 8} more" : "");
         var pick = await Ui.ChoiceAsync(
             items.Count == 1 ? "Resume 1 download?" : $"Resume {items.Count} downloads?",
-            $"These hadn't finished when VR Table Manager last closed:\n\n{list}\n\nThey'll start again from the beginning.",
+            $"These hadn't finished when VP Table Manager last closed:\n\n{list}\n\nThey'll start again from the beginning.",
             ["RESUME", "DISCARD"]
         );
         // Resumed jobs add themselves back. Only last time's entries go: ones for downloads started since stay.

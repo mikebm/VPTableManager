@@ -44,7 +44,31 @@ public static class Smoke
         // player's. Tests that need another one set it themselves.
         if (Environment.GetEnvironmentVariable("VPTM_DATA_DIR") is null or "")
         {
-            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", NewRoot());
+            var data = NewRoot();
+            CopyPlayerFiles(data);
+            Environment.SetEnvironmentVariable("VPTM_DATA_DIR", data);
+        }
+    }
+
+    /// <summary>
+    /// The player's settings (where their tables and VPX are, for the optional checks) and saved catalog, copied so
+    /// a run has them without touching the originals.
+    /// </summary>
+    static void CopyPlayerFiles(string to)
+    {
+        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        const string Name = "VPTableManager";
+        foreach (var file in new[] { "settings.json", "vpsdb.json" })
+        {
+            foreach (var folder in new[] { Name, LegacyNames.Old(Name) })
+            {
+                var from = Path.Combine(roaming, folder, file);
+                if (File.Exists(from))
+                {
+                    File.Copy(from, Path.Combine(to, file)); // keeps its date
+                    break;
+                }
+            }
         }
     }
 

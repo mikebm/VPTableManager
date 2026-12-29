@@ -57,7 +57,7 @@ public static partial class ExciterBoost
     {
         var text = new List<string>
         {
-            "# Written by VR Table Manager (Setup, Cabinet feedback).",
+            "# Written by VP Table Manager (Setup, Cabinet feedback).",
             string.Create(
                 CultureInfo.InvariantCulture,
                 $"# boost exciters={boost.Exciters} front={boost.Front} shaker={boost.Shaker}"

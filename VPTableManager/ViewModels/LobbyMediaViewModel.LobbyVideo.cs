@@ -4,7 +4,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// A moving playfield for the VR lobby (My Tables → MORE): the playfield video from the catalog's media pack
+// A moving playfield for the Pinball Lobby (My Tables → MORE): the playfield video from the catalog's media pack
 // first; when there's none (or it has no playfield video), VPX's own recording of the table's attract mode.
 public sealed partial class LobbyMediaViewModel
 {
@@ -12,7 +12,7 @@ public sealed partial class LobbyMediaViewModel
     readonly SemaphoreSlim _recording = new(1, 1);
 
     /// <summary>
-    /// On LAUNCH VR LOBBY, while some tables have no lobby video: says that videos bring the cabinets to life,
+    /// On LAUNCH PINBALL LOBBY, while some tables have no lobby video: says that videos bring the cabinets to life,
     /// and how to get them. Only lobby users see it, every launch until they tick it off. Returns false to stop
     /// the launch (they chose to record first, or closed the window).
     /// </summary>
@@ -33,19 +33,19 @@ public sealed partial class LobbyMediaViewModel
 
         string[] buttons =
         [
-            "LAUNCH VR LOBBY",
+            "LAUNCH PINBALL LOBBY",
             "LAUNCH, DON'T SHOW AGAIN",
             "RECORD LOBBY VIDEOS FIRST",
         ];
         var pick = await Ui.ChoiceAsync(
-            "Bring the VR lobby to life",
+            "Bring the Pinball Lobby to life",
             $"{without} of your tables {(without == 1 ? "has" : "have")} no lobby video yet. With one, a table's cabinet "
                 + "shows its playfield moving, with ramps and toys standing up, instead of a still picture.\n\n"
                 + "• RECORD LOBBY VIDEOS FIRST (below) records every table that has none, one after another "
                 + "(about 40 s each, in a small VPX window).\n\n"
                 + "• GET LOBBY MEDIA on My Tables takes them from the catalog's media packs instead, with each table's "
                 + "loading video, music and logo, and records the rest.\n\n"
-                + "• Or one table at a time: its ⋯ menu → Get all VR lobby media.",
+                + "• Or one table at a time: its ⋯ menu → Get all Pinball Lobby media.",
             buttons
         );
         if (pick == 1)
@@ -166,7 +166,7 @@ public sealed partial class LobbyMediaViewModel
                     VideoFrames.FromCapture(frames, table.Folder, job.Cts.Token)
                 );
                 job.Finish(
-                    $"✓ Recorded a {info.Frames / (double)info.Fps:0.#} s attract loop. The VR lobby plays it on the cabinet when you pick this table. "
+                    $"✓ Recorded a {info.Frames / (double)info.Fps:0.#} s attract loop. The Pinball Lobby plays it on the cabinet when you pick this table. "
                         + "Tables built only for VR may show their VR room instead of the playfield; remove it then."
                 );
                 SetHasLobbyVideo(table.TablePath, true);
@@ -208,7 +208,7 @@ public sealed partial class LobbyMediaViewModel
     JobItem? _batchJob;
     bool _batchStop;
 
-    /// <summary>The running batch records tables in VPX: the VR lobby can't start until it's done.</summary>
+    /// <summary>The running batch records tables in VPX: the Pinball Lobby can't start until it's done.</summary>
     internal bool BatchUsesVpx { get; private set; }
 
     /// <summary>
@@ -270,7 +270,7 @@ public sealed partial class LobbyMediaViewModel
 
     /// <summary>
     /// Records <paramref name="todo"/> in VPX one after another, with the toolbar's STOP, and says how it went.
-    /// The caller has asked and checked the VR lobby isn't running. Cancelling a recording, or STOP, ends the batch.
+    /// The caller has asked and checked the Pinball Lobby isn't running. Cancelling a recording, or STOP, ends the batch.
     /// </summary>
     async Task RecordLobbyVideosAsync(List<InstalledItem> todo)
     {

@@ -5,8 +5,8 @@ using VPTableManager.Services;
 namespace VPTableManager.ViewModels;
 
 // Attract music recorded from ROMs, ahead of time (RomAudioBatch). One routine, GenerateAttractMusicAsync, does it for
-// every way in: Setup → VR lobby → Music → GENERATE ATTRACT MUSIC, GET LOBBY MEDIA and MORE → Get all VR lobby media
-// on My Tables, PREPARE TABLES (as a second step you choose), and the question on LAUNCH VR LOBBY. Its settings sit
+// every way in: Setup → Pinball Lobby → Music → GENERATE ATTRACT MUSIC, GET LOBBY MEDIA and MORE → Get all Pinball Lobby media
+// on My Tables, PREPARE TABLES (as a second step you choose), and the question on LAUNCH PINBALL LOBBY. Its settings sit
 // together under Music: the clip length and the lobby's own fallback.
 public sealed partial class LobbyViewModel
 {
@@ -56,7 +56,7 @@ public sealed partial class LobbyViewModel
         + (count > 1 && MusicParallel > 1 ? $", {MusicParallel} at a time" : "")
         + ", in the background.";
 
-    /// <summary>Setup → VR lobby → Music → GENERATE ATTRACT MUSIC: every table.</summary>
+    /// <summary>Setup → Pinball Lobby → Music → GENERATE ATTRACT MUSIC: every table.</summary>
     [RelayCommand]
     Task GenerateAttractMusic() =>
         GenerateAttractMusicAsync(App.Library.AllInstalled.Select(i => i.Table).ToList());
@@ -71,7 +71,7 @@ public sealed partial class LobbyViewModel
 
         if (IsLobbyRunning)
         {
-            return "Close the VR lobby first: recording music runs the ROMs on this PC.";
+            return "Close the Pinball Lobby first: recording music runs the ROMs on this PC.";
         }
 
         if (!File.Exists(RomAudio.PinmameDll(Settings)))
@@ -120,7 +120,7 @@ public sealed partial class LobbyViewModel
                 return 0;
             }
 
-            job = new JobItem("Attract music for the VR lobby");
+            job = new JobItem("Attract music for the Pinball Lobby");
             App.Downloads.Jobs.Insert(0, job);
             job.Report("Turning older recordings into MP3s…");
             var converted = await Task.Run(() =>
@@ -171,7 +171,11 @@ public sealed partial class LobbyViewModel
                             ? $" {failed} couldn't be recorded this time; a ROM is skipped after two failed attempts with the same ROM files."
                             : ""
                     )
-                    + (recorded > 0 ? " The VR lobby plays them when you stop on the table." : ""),
+                    + (
+                        recorded > 0
+                            ? " The Pinball Lobby plays them when you stop on the table."
+                            : ""
+                    ),
                 error: recorded == 0 && failed > 0
             );
             return recorded;

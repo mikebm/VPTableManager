@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace VPTableManager.Lobby;
 
-/// <summary>The background colours offered for the VR lobby's passthrough.</summary>
+/// <summary>The background colours offered for the Pinball Lobby's passthrough.</summary>
 public static class PassthroughColours
 {
     public const string Default = "#FF00FF";

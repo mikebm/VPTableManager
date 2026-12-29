@@ -10,7 +10,7 @@ using System.Threading;
 namespace DofBridge;
 
 /// <summary>
-/// Runs the player's DirectOutput (DOF) for the VR lobby, the way a front end does: DOF is set up with the player's
+/// Runs the player's DirectOutput (DOF) for the Pinball Lobby, the way a front end does: DOF is set up with the player's
 /// global config (GlobalConfig_B2SServer.xml, the one their tables use) and a front-end "ROM" (pinupmenu by default,
 /// PinUP Popper's, so effects already set up for Popper's menu in the DOF Config Tool work in the lobby too).
 ///
@@ -246,7 +246,7 @@ static class Program
     static MethodInfo Method(Type type, string name, params Type[] args) =>
         type.GetMethod(name, args)
         ?? throw new MissingMethodException(
-            $"This DOF has no {type.Name}.{name}({string.Join(", ", args.Select(a => a.Name))}); it may be too old or too new for the VR lobby"
+            $"This DOF has no {type.Name}.{name}({string.Join(", ", args.Select(a => a.Name))}); it may be too old or too new for the Pinball Lobby"
         );
 
     static bool Send(char type, int number, int value)

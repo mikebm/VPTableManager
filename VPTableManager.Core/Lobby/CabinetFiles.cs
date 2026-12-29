@@ -6,7 +6,7 @@ using VPTableManager.Services;
 namespace VPTableManager.Lobby;
 
 /// <summary>
-/// Where the VR lobby keeps each table's cabinet once it has read it from the .vpx (PinballLobby's CabinetCache, which
+/// Where the Pinball Lobby keeps each table's cabinet once it has read it from the .vpx (PinballLobby's CabinetCache, which
 /// uses these names), so the manager can tell which tables the lobby hasn't read yet (PREPARE TABLES).
 /// </summary>
 public static class CabinetFiles

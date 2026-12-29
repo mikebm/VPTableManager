@@ -41,7 +41,7 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
         VpxDirWarning =
             old == null
                 ? ""
-                : $"{dir} has VPX {old}. VR Table Manager needs 10.9 or later. Choose an empty or new folder, so that install stays as it is.";
+                : $"{dir} has VPX {old}. VP Table Manager needs 10.9 or later. Choose an empty or new folder, so that install stays as it is.";
         return old;
     }
 
@@ -348,12 +348,12 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
                 + e switch
                 {
                     UnauthorizedAccessException =>
-                        $" Windows didn't allow writing to {Settings.VpxDir}. Pick a folder you own (Browse), or allow VR Table Manager in Windows Security → Ransomware protection → Controlled folder access.",
+                        $" Windows didn't allow writing to {Settings.VpxDir}. Pick a folder you own (Browse), or allow VP Table Manager in Windows Security → Ransomware protection → Controlled folder access.",
                     IOException
                         when e.HResult
                             is unchecked((int)0x80070020)
                                 or unchecked((int)0x80070021) =>
-                        " A VPX file is in use: close VPX (and the VR lobby) and try again.",
+                        " A VPX file is in use: close VPX (and the Pinball Lobby) and try again.",
                     HttpRequestException or TimeoutException =>
                         " If it keeps failing, download the Windows BGFX zip yourself from github.com/vpinball/vpinball/releases, unzip it into a folder and choose that folder above.",
                     _ => "",
@@ -399,7 +399,7 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
     [ObservableProperty]
     public partial string TableFoldersStatus { get; set; } = "";
 
-    /// <summary>Adds a table folder. Its tables show up in My Tables and the VR lobby; new installs still go where they did.</summary>
+    /// <summary>Adds a table folder. Its tables show up in My Tables and the Pinball Lobby; new installs still go where they did.</summary>
     [RelayCommand]
     async Task AddTableFolderAsync()
     {
@@ -429,7 +429,7 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
             if (
                 await Ui.ConfirmAsync(
                     "One folder per table",
-                    $"These tables are loose in {tables}:\n\n{names}\n\nVR Table Manager needs a separate folder for each table. It can copy them into {s.TablesDir}, one folder each. {tables} isn't changed.\n\nOr move each table into a folder yourself and add this folder again.",
+                    $"These tables are loose in {tables}:\n\n{names}\n\nVP Table Manager needs a separate folder for each table. It can copy them into {s.TablesDir}, one folder each. {tables} isn't changed.\n\nOr move each table into a folder yourself and add this folder again.",
                     "Copy tables"
                 )
             )
@@ -850,7 +850,7 @@ public sealed record TableFolderRow(
 
     public string LooseWarning =>
         (Loose == 1 ? "1 table is" : $"{Loose} tables are")
-        + " loose in this folder. VR Table Manager needs a folder for each table.";
+        + " loose in this folder. VP Table Manager needs a folder for each table.";
 
     /// <summary>The install folder is made on the first install, so only another missing folder says NOT FOUND.</summary>
     public bool ShowNotFound => !IsInstallFolder && Missing;

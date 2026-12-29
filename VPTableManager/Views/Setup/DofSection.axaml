@@ -216,9 +216,9 @@
 
         <Border Classes="panel">
           <StackPanel Spacing="10">
-            <TextBlock Classes="h2" Text="6. The VR lobby" />
-            <CheckBox IsChecked="{Binding App.Lobby.LobbyDof}" Content="Fire the cabinet's DOF effects in the VR lobby" />
-            <Button Classes="small" Content="MORE VR LOBBY SETTINGS" HorizontalAlignment="Left" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="lobby" />
+            <TextBlock Classes="h2" Text="6. The Pinball Lobby" />
+            <CheckBox IsChecked="{Binding App.Lobby.LobbyDof}" Content="Fire the cabinet's DOF effects in the Pinball Lobby" />
+            <Button Classes="small" Content="MORE PINBALL LOBBY SETTINGS" HorizontalAlignment="Left" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="lobby" />
           </StackPanel>
         </Border>
 

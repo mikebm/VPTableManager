@@ -1,7 +1,7 @@
 namespace VPTableManager.Services;
 
 /// <summary>
-/// A video the VR lobby plays on a big screen while the table you picked starts, like the "loading" videos
+/// A video the Pinball Lobby plays on a big screen while the table you picked starts, like the "loading" videos
 /// PinUP Popper shows on a cabinet. Kept as numbered JPEG frames plus <c>video.json</c> (the lobby video's format,
 /// <see cref="LobbyVideo"/>) at the video's own shape, and its sound as <c>audio.mp3</c> (or .wav) beside them:
 /// <list type="bullet">

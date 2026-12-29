@@ -1,7 +1,7 @@
 using VPTableManager.Services;
 
 /// <summary>
-/// The .NET the VR lobby runs on (LobbyDotnet): the app's own runtime shared through a junction, and the check
+/// The .NET the Pinball Lobby runs on (LobbyDotnet): the app's own runtime shared through a junction, and the check
 /// for an installed one when that can't be used.
 /// </summary>
 public class LobbyRuntimeTests
@@ -121,7 +121,7 @@ public class LobbyRuntimeTests
             "bundled .NET: not used without the framework deps file (running from source)"
         );
 
-        var app1 = App(Path.Combine(root, "VR Table Manager 1"));
+        var app1 = App(Path.Combine(root, "VP Table Manager 1"));
         var got = LobbyDotnet.Prepare(app1, dotnet, "10.0.13", out why);
         var link = Path.Combine(dotnet, "shared", "Microsoft.NETCore.App", "10.0.13");
         var fxr = Path.Combine(dotnet, "host", "fxr", "10.0.13", "hostfxr.dll");
@@ -144,7 +144,7 @@ public class LobbyRuntimeTests
         );
 
         // The app updated and moved: new version, new folder. The old link goes, the old app folder stays.
-        var app2 = App(Path.Combine(root, "VR Table Manager 2"));
+        var app2 = App(Path.Combine(root, "VP Table Manager 2"));
         got = LobbyDotnet.Prepare(app2, dotnet, "10.0.14", out why);
         var shared = Directory.GetDirectories(
             Path.Combine(dotnet, "shared", "Microsoft.NETCore.App")

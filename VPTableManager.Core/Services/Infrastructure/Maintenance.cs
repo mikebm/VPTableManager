@@ -155,24 +155,24 @@ public static class AppFolders
             ),
             E(
                 "Lobby cabinet cache",
-                "Cabinets and pictures the VR lobby read from your tables. Rebuilt when needed, or by PREPARE TABLES.",
+                "Cabinets and pictures the Pinball Lobby read from your tables. Rebuilt when needed, or by PREPARE TABLES.",
                 true,
                 CabinetCache,
                 Lobby.LobbyFiles.Pictures
             ),
             E(
                 "Lobby 3D toys",
-                "Each table's 3D toys, read from its file for the VR lobby's 3D toys option. Read again when a table is next picked, or by PREPARE TABLES. Setup → VR lobby sets how much space they may take.",
+                "Each table's 3D toys, read from its file for the Pinball Lobby's 3D toys option. Read again when a table is next picked, or by PREPARE TABLES. Setup → Pinball Lobby sets how much space they may take.",
                 true,
                 Lobby.ToyFiles.Dir
             ),
             E(
                 "Lobby attract sound",
-                "Each ROM table's attract music, recorded from its ROM for the VR lobby. Setup → VR lobby → GENERATE ATTRACT MUSIC records it again, several at a time (about half a minute a table).",
+                "Each ROM table's attract music, recorded from its ROM for the Pinball Lobby. Setup → Pinball Lobby → GENERATE ATTRACT MUSIC records it again, several at a time (about half a minute a table).",
                 true,
                 Lobby.LobbyFiles.AttractAudio
             ),
-            E("Godot (lobby engine)", "The engine the VR lobby runs on.", false, Godot),
+            E("Godot (lobby engine)", "The engine the Pinball Lobby runs on.", false, Godot),
         ];
     }
 
@@ -620,7 +620,7 @@ public static class Backup
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            // Swapped in whole: the VR lobby may be reading the shared files (stats, collections) right now.
+            // Swapped in whole: the Pinball Lobby may be reading the shared files (stats, collections) right now.
             var tmp = dest + ".vptm-restore";
             try
             {
@@ -703,5 +703,5 @@ public static class Backup
     }
 
     public static string DefaultFileName =>
-        $"VR Table Manager backup {DateTime.Now:yyyy-MM-dd HHmm}.zip";
+        $"VP Table Manager backup {DateTime.Now:yyyy-MM-dd HHmm}.zip";
 }

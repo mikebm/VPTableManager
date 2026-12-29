@@ -5,7 +5,7 @@ using VPTableManager.Services;
 namespace PinballLobby;
 
 /// <summary>
-/// The lobby's fallback for attract music (Setup → VR lobby → Music, <see cref="AppSettings.LobbyRecordsRomAudio"/>):
+/// The lobby's fallback for attract music (Setup → Pinball Lobby → Music, <see cref="AppSettings.LobbyRecordsRomAudio"/>):
 /// the manager records it ahead of time (<see cref="RomAudioBatch"/>), and this records it for a ROM table you've
 /// stopped on that still has none, through the same routine (<c>VPTableManager.exe --record-rom-audio</c>, below normal
 /// priority). One at a time, and only the table you're on: moving on replaces what waits instead of piling up a queue,

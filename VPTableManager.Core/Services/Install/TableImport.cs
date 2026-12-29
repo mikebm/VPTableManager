@@ -640,7 +640,7 @@ public static class TableImport
         AltPacks.FixLayout(folder);
 
         var manifestPath = TableInstaller.ManifestIn(folder);
-        // Copied from another VR Table Manager: its manifest already says what the table is. This folder is one
+        // Copied from another VP Table Manager: its manifest already says what the table is. This folder is one
         // the import made, though, even if the source was a folder of yours there: Remove may delete it whole.
         if (File.Exists(manifestPath))
         {

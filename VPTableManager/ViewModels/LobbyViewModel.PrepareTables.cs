@@ -4,7 +4,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// Setup → VR lobby → PREPARE TABLES: the lobby, run without a window, reads every table's file once now (its
+// Setup → Pinball Lobby → PREPARE TABLES: the lobby, run without a window, reads every table's file once now (its
 // cabinet, playfield picture and depth map) instead of the first time the table comes round the ring.
 public sealed partial class LobbyViewModel
 {
@@ -30,7 +30,7 @@ public sealed partial class LobbyViewModel
 
         if (IsLobbyRunning)
         {
-            App.Status.Text = "Close the VR lobby first, then prepare its tables.";
+            App.Status.Text = "Close the Pinball Lobby first, then prepare its tables.";
             return;
         }
 
@@ -47,7 +47,7 @@ public sealed partial class LobbyViewModel
             App.Status.Text = "Couldn't find the PinballLobby folder next to this app.";
             return;
         }
-        // As for LAUNCH VR LOBBY: an exported lobby finds its .NET itself; a project runs on this app's own, else the
+        // As for LAUNCH PINBALL LOBBY: an exported lobby finds its .NET itself; a project runs on this app's own, else the
         // installed one (off the UI thread: mklink, copies).
         var dotnetRoot =
             LobbyRunner.FindExported() != null
@@ -72,7 +72,7 @@ public sealed partial class LobbyViewModel
                 "Record attract music too?",
                 AttractMusicSummary(noMusic)
                     + "\n\nIt runs after the tables are prepared, as a separate job under Downloads, and you can "
-                    + "cancel it there. Setup → VR lobby → Music → GENERATE ATTRACT MUSIC does it on its own any time.",
+                    + "cancel it there. Setup → Pinball Lobby → Music → GENERATE ATTRACT MUSIC does it on its own any time.",
                 ["PREPARE AND RECORD MUSIC", "PREPARE ONLY"]
             );
             if (pick < 0)
@@ -83,7 +83,7 @@ public sealed partial class LobbyViewModel
         }
 
         IsPreparingLobbyTables = true;
-        var job = new JobItem("Preparing tables for the VR lobby");
+        var job = new JobItem("Preparing tables for the Pinball Lobby");
         App.Downloads.Jobs.Insert(0, job);
         var progress = job.ProgressReporter;
         var started = DateTime.UtcNow;
@@ -184,7 +184,7 @@ public sealed partial class LobbyViewModel
     const int AskToPrepareFrom = 20;
 
     /// <summary>
-    /// On LAUNCH VR LOBBY, while many tables haven't been read for the lobby (no cabinet file yet), or many ROM tables
+    /// On LAUNCH PINBALL LOBBY, while many tables haven't been read for the lobby (no cabinet file yet), or many ROM tables
     /// have no attract music yet: offers PREPARE TABLES and/or recording the music first, until ticked off. Shown says
     /// whether it asked (then the lobby video tip waits for another launch: one question at a time); Launch is false
     /// when the launch stops (preparing instead, or closed).
@@ -219,7 +219,7 @@ public sealed partial class LobbyViewModel
         const string PrepareFirst = "PREPARE TABLES FIRST",
             PrepareAndMusic = "PREPARE AND RECORD MUSIC",
             MusicFirst = "RECORD MUSIC FIRST",
-            Launch = "LAUNCH VR LOBBY",
+            Launch = "LAUNCH PINBALL LOBBY",
             LaunchDontAsk = "LAUNCH, DON'T ASK AGAIN";
         var music =
             noMusic > 0
@@ -234,12 +234,12 @@ public sealed partial class LobbyViewModel
             title =
                 outdated > 0
                     ? "Prepare your tables again?"
-                    : "Prepare your tables for the VR lobby?";
+                    : "Prepare your tables for the Pinball Lobby?";
             var why =
                 outdated > 0
-                    ? $"This update changed how the VR lobby reads tables, so {outdated} of yours need preparing again"
+                    ? $"This update changed how the Pinball Lobby reads tables, so {outdated} of yours need preparing again"
                         + (never > 0 ? $" ({never} more were never prepared)" : "")
-                    : $"{unprepared} of your tables haven't been prepared for the VR lobby yet";
+                    : $"{unprepared} of your tables haven't been prepared for the Pinball Lobby yet";
             text =
                 $"{why}. The first time each one comes round the ring, the lobby reads its table file for its "
                 + "cabinet and playfield: a few seconds a table, longer on a hard drive, and it waits behind the "
@@ -252,7 +252,7 @@ public sealed partial class LobbyViewModel
                         ? "• PREPARE AND RECORD MUSIC records the missing music once the tables are read.\n\n"
                         : ""
                 )
-                + "• Later, Setup → VR lobby → PREPARE TABLES does the same, and only reads tables that need it.";
+                + "• Later, Setup → Pinball Lobby → PREPARE TABLES does the same, and only reads tables that need it.";
             buttons =
                 noMusic > 0
                     ? [PrepareFirst, PrepareAndMusic, Launch, LaunchDontAsk]
@@ -264,7 +264,7 @@ public sealed partial class LobbyViewModel
             text =
                 music
                 + "• RECORD MUSIC FIRST records it now: follow it under Downloads, then launch the lobby when it's done.\n\n"
-                + "• Later, Setup → VR lobby → Music → GENERATE ATTRACT MUSIC does the same.";
+                + "• Later, Setup → Pinball Lobby → Music → GENERATE ATTRACT MUSIC does the same.";
             buttons = [MusicFirst, Launch, LaunchDontAsk];
         }
 
@@ -279,7 +279,7 @@ public sealed partial class LobbyViewModel
         switch (picked)
         {
             case PrepareFirst or PrepareAndMusic:
-                // An hour, maybe: not holding LAUNCH VR LOBBY meanwhile.
+                // An hour, maybe: not holding LAUNCH PINBALL LOBBY meanwhile.
                 _ = PrepareLobbyTablesCoreAsync(music: picked == PrepareAndMusic);
                 return (true, false);
             case MusicFirst:
@@ -300,25 +300,25 @@ public sealed partial class LobbyViewModel
         var (never, outdated) = await Task.Run(() => Lobby.CabinetFiles.Unprepared(tables));
         return never + outdated < AskToPrepareFrom
             ? ""
-            : $" {never + outdated} tables need preparing for the VR lobby: Setup → VR lobby → PREPARE TABLES reads them now, so they all come round the ring at once.";
+            : $" {never + outdated} tables need preparing for the Pinball Lobby: Setup → Pinball Lobby → PREPARE TABLES reads them now, so they all come round the ring at once.";
     }
 
     /// <summary>
-    /// Recording runs the tables in VPX: not while the VR lobby runs, nor while PREPARE TABLES is reading them (a
+    /// Recording runs the tables in VPX: not while the Pinball Lobby runs, nor while PREPARE TABLES is reading them (a
     /// table it can't read while VPX has it is kept as having no cabinet). Says why; true when it can't.
     /// </summary>
     internal bool CantRecordNow()
     {
         if (IsLobbyRunning)
         {
-            App.Status.Text = "Close the VR lobby first: recording runs the tables in VPX.";
+            App.Status.Text = "Close the Pinball Lobby first: recording runs the tables in VPX.";
             return true;
         }
 
         if (IsPreparingLobbyTables)
         {
             App.Status.Text =
-                "Tables are being prepared for the VR lobby: wait for it, or cancel it under Downloads, then record.";
+                "Tables are being prepared for the Pinball Lobby: wait for it, or cancel it under Downloads, then record.";
             return true;
         }
         return false;

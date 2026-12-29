@@ -29,7 +29,7 @@ public static class VpsCatalog
 
     /// <summary>
     /// Every game in the already-downloaded catalog, with no network access and no filtering
-    /// (the VR lobby uses it for backglass art). Null when there's no cache yet or it can't be read.
+    /// (the Pinball Lobby uses it for backglass art). Null when there's no cache yet or it can't be read.
     /// </summary>
     public static List<VpsGame>? LoadCached(string? path = null)
     {

@@ -1,4 +1,4 @@
-<!-- Setup → 06 General VR lobby. -->
+<!-- Setup → 06 General Pinball Lobby. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:VPTableManager.ViewModels"
@@ -14,8 +14,8 @@
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
           <TextBlock Classes="eyebrow" Text="06 · GENERAL" />
-          <TextBlock Classes="display" FontSize="42" Text="VR lobby" />
-          <TextBlock Classes="body" Text="Your tables as pinball cabinets standing round you in an arcade, started with LAUNCH VR LOBBY on My Tables. Pick one in the headset and it plays." />
+          <TextBlock Classes="display" FontSize="42" Text="Pinball Lobby" />
+          <TextBlock Classes="body" Text="Your tables as pinball cabinets standing round you in an arcade, started with LAUNCH PINBALL LOBBY on My Tables. Pick one in the headset and it plays." />
         </StackPanel>
 
         <!-- How big the cabinets are and how many stand in the ring (LobbyLayout); the lobby reads them when it starts. -->
@@ -64,7 +64,7 @@
             <TextBlock Classes="h2" Text="Passthrough" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
                        Text="Shows the cabinets in your real room. Tick the box, or in the lobby hold the left grip and press Y (Ctrl+P on the keyboard). The arcade is hidden and the background turns one solid colour, which your headset software replaces with the camera view. In Virtual Desktop, turn on colour-keyed passthrough and pick the same colour." />
-            <CheckBox IsChecked="{Binding LobbyPassthrough}" Content="Start the VR lobby in passthrough"
+            <CheckBox IsChecked="{Binding LobbyPassthrough}" Content="Start the Pinball Lobby in passthrough"
                       ToolTip.Tip="The same switch as left grip + Y in the lobby: the lobby remembers it either way." />
             <Grid ColumnDefinitions="210,Auto,*" ColumnSpacing="12">
               <TextBlock Text="Background colour" VerticalAlignment="Center" FontWeight="SemiBold" />
@@ -90,10 +90,10 @@
           <StackPanel Spacing="10">
             <TextBlock Classes="h2" Text="Starting tables" />
             <CheckBox IsChecked="{Binding LobbyWaitsForTable}"
-                      Content="Show a loading screen in the VR lobby while a table starts"
+                      Content="Show a loading screen in the Pinball Lobby while a table starts"
                       ToolTip.Tip="The lobby stays in the headset until the table takes it over, and says so if the table fails to start. Turn it off if tables won't open in VR while the lobby is waiting (some OpenXR runtimes allow only one VR app at a time)." />
             <CheckBox IsChecked="{Binding LobbyStaysOpen}" IsEnabled="{Binding LobbyWaitsForTable}"
-                      Content="Keep the VR lobby open behind the table, for a quick return"
+                      Content="Keep the Pinball Lobby open behind the table, for a quick return"
                       ToolTip.Tip="The lobby waits, hidden, while you play, and is back the moment the table closes instead of starting up again. It keeps its cabinets in memory meanwhile. Turn it off if a big table runs short of graphics memory." />
             <CheckBox IsChecked="{Binding LobbyLoadingVideos}" IsEnabled="{Binding LobbyWaitsForTable}"
                       Content="Play a loading video on the loading screen"
@@ -146,7 +146,7 @@
             <TextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding LobbyToyCacheText}" />
             <WrapPanel>
               <Button Classes="small" Content="CLEAR SAVED 3D TOYS" Margin="0,0,8,0" Command="{Binding ClearLobbyToysCommand}"
-                      ToolTip.Tip="Deletes every table's saved toys. The VR lobby reads a table's again when you pick it, or PREPARE TABLES does them all. For one table: MORE → My artwork on My Tables." />
+                      ToolTip.Tip="Deletes every table's saved toys. The Pinball Lobby reads a table's again when you pick it, or PREPARE TABLES does them all. For one table: MORE → My artwork on My Tables." />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -174,7 +174,7 @@
                       ToolTip.Tip="Records the music of every ROM table that has none yet, several at a time, in the background: follow it under Downloads. Each takes about half a minute plus the music length. GET LOBBY MEDIA and PREPARE TABLES can do this too." />
             </WrapPanel>
             <CheckBox IsChecked="{Binding LobbyRecordsRomAudio}"
-                      Content="Let the VR lobby record a table's music when it has none yet"
+                      Content="Let the Pinball Lobby record a table's music when it has none yet"
                       ToolTip.Tip="For a table you stop on that wasn't recorded ahead of time: one table at a time, in the background, and it plays after about half a minute if you're still there. Off: the lobby only plays music that's already there." />
           </StackPanel>
         </Border>
@@ -183,7 +183,7 @@
           <StackPanel Spacing="10">
             <TextBlock Classes="h2" Text="Cabinet feedback (DOF)" />
             <CheckBox IsChecked="{Binding LobbyDof}"
-                      Content="Fire the cabinet's DOF effects in the VR lobby"
+                      Content="Fire the cabinet's DOF effects in the Pinball Lobby"
                       ToolTip.Tip="The lobby runs your DOF the way PinUP Popper's menu does, with your usual DOF config: VPX's DOF plugin when VPX has it switched on, else an installed DirectOutput, else VPX's plugin anyway. It lets go of DOF before a table starts, so the table's DOF works as normal." />
             <StackPanel Spacing="4">
               <TextBlock Text="Effects" FontWeight="SemiBold" />

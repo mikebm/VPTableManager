@@ -101,7 +101,7 @@ public sealed record SmartTable(
 
 /// <summary>
 /// Smart collections: ready-made ones (<see cref="BuiltIn"/>) and the ones you save (<see cref="SmartRule"/>, kept in
-/// collections.json). Shared by My Tables and the VR lobby, which both work them out from the same facts.
+/// collections.json). Shared by My Tables and the Pinball Lobby, which both work them out from the same facts.
 /// </summary>
 public static class SmartCollections
 {

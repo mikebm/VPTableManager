@@ -17,7 +17,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Same table scanning, engines and lobby logic as VR Table Manager. -->
+    <!-- Same table scanning, engines and lobby logic as VP Table Manager. -->
     <ProjectReference Include="..\VPTableManager.Core\VPTableManager.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -8,7 +8,7 @@ namespace VPTableManager.Services;
 public static class ZenGraphics
 {
     const string Header =
-        "# Written by VR Table Manager before each VR launch (Setup, Pinball FX & M).";
+        "# Written by VP Table Manager before each VR launch (Setup, Pinball FX & M).";
     const string ResolutionKey = "OpenXR_ResolutionScale";
 
     public static void Apply(ZenGame g, AppSettings s) =>

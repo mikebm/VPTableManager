@@ -276,7 +276,7 @@ public sealed partial class MaintenanceViewModel(MainViewModel app) : ChildViewM
     [RelayCommand]
     async Task RestoreBackupAsync()
     {
-        var path = await Ui.PickFileAsync("Choose a VR Table Manager backup", "*.zip");
+        var path = await Ui.PickFileAsync("Choose a VP Table Manager backup", "*.zip");
         if (path == null)
         {
             return;

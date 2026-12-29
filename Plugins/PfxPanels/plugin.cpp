@@ -1,4 +1,4 @@
-// VR Table Manager's UEVR plugin: shows Pinball FX / M's cabinet-mode DMD and backglass windows in
+// VP Table Manager's UEVR plugin: shows Pinball FX / M's cabinet-mode DMD and backglass windows in
 // the headset, by copying their picture into the texture UEVR shows the game's menus on. In the menus
 // it also lets a VR controller work the mouse, by pointing at that screen.
 //

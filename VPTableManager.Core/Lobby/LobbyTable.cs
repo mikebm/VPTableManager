@@ -3,7 +3,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.Lobby;
 
-/// <summary>One installed table as the VR lobby shows it.</summary>
+/// <summary>One installed table as the Pinball Lobby shows it.</summary>
 public sealed record LobbyTable(
     string Id,
     string Engine,

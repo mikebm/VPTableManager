@@ -15,8 +15,8 @@ public sealed class TableCollection
 }
 
 /// <summary>
-/// Your collections of tables, shared by VR Table Manager (My Tables → Collection, and each card's ⋯ menu) and the
-/// VR lobby (each collection is a filter after the built-in ones). Kept in collections.json in the app's data
+/// Your collections of tables, shared by VP Table Manager (My Tables → Collection, and each card's ⋯ menu) and the
+/// Pinball Lobby (each collection is a filter after the built-in ones). Kept in collections.json in the app's data
 /// folder, keyed by full table path like <see cref="PlayStats"/>, and written the same way: re-read under a lock
 /// and replaced atomically, since the manager and the lobby can both have it open.
 /// </summary>

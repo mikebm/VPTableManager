@@ -1,6 +1,6 @@
-# The VR lobby
+# The Pinball Lobby
 
-The lobby is where you pick a table from your collection shown as pinball cabinets in an arcade, each with its playfield and backglass. It's called the VR lobby because it was made for the headset, but it runs three ways:
+The lobby is where you pick a table from your collection shown as pinball cabinets in an arcade, each with its playfield and backglass. It runs three ways:
 
 - **In a headset:** the cabinets stand around you and the one you've picked moves in front of you under a spotlight. Pull the trigger to play it, and you never take the headset off.
 - **In a window on your desktop:** the same arcade on your monitor, with keyboard or game controller controls. It opens this way when no headset is running.
@@ -8,7 +8,7 @@ The lobby is where you pick a table from your collection shown as pinball cabine
 
 When you quit a table, you're back in the lobby on the same table.
 
-Start it with **LAUNCH VR LOBBY** on My Tables. With **Cabinet** picked at the top of My Tables, the button says **LAUNCH CABINET LOBBY** instead. The controls below name the VR controller buttons; the keyboard column does the same on the desktop.
+Start it with **LAUNCH PINBALL LOBBY** on My Tables. With **Cabinet** picked at the top of My Tables, the button says **LAUNCH CABINET LOBBY** instead. The controls below name the VR controller buttons; the keyboard column does the same on the desktop.
 
 ## On a pinball cabinet
 
@@ -19,7 +19,7 @@ Pick **Cabinet** at the top of My Tables, or press Ctrl+3. Then:
 - **LAUNCH CABINET LOBBY** opens the lobby on the cabinet's screens, and each card says **PLAY ON CABINET**. Pick **VR** (Ctrl+1) for the lobby in your headset.
 - **Playfield screen** and **Backbox screen**, under **Lobby screens**, are picked for you (the main screen, and the largest other one). Change them if that's wrong.
 - **Turn the picture** is **Automatic**: a playfield screen that Windows shows as landscape gets a quarter turn counterclockwise, and a portrait one none. Pick a turn yourself if the lobby lies on its side or upside down.
-- **The lobby button opens** VR Table Manager's lobby, or Visual Pinball's own frontend. The frontend is VPX's table list, in newer versions of VPX. It lists your table folders and uses the [cabinet settings](vpx-settings.md). With the app's VPX settings turned off, it starts with VPX's own settings and your folders aren't added. Tables started there don't get what the app does at launch, so plays and scores aren't recorded; PuP packs are put on their desktop layout first. The lobby screen settings don't apply to it.
+- **The lobby button opens** VP Table Manager's lobby, or Visual Pinball's own frontend. The frontend is VPX's table list, in newer versions of VPX. It lists your table folders and uses the [cabinet settings](vpx-settings.md). With the app's VPX settings turned off, it starts with VPX's own settings and your folders aren't added. Tables started there don't get what the app does at launch, so plays and scores aren't recorded; PuP packs are put on their desktop layout first. The lobby screen settings don't apply to it.
 - **CREATE DESKTOP SHORTCUTS** makes one shortcut for the cabinet and one for VR. Put the cabinet one in your Startup folder (Win+R, `shell:startup`) to boot into the lobby.
 
 A table you pick plays the way VPX is set up for your cabinet, using the backglass that comes with the table. The app doesn't set your screens. Changes you make in VPX's menu are kept in the [cabinet settings](vpx-settings.md). The lobby stays open behind it and is back when the table closes. If a table never comes to the front, the lobby minimizes itself after 30 seconds. Should it ever be left waiting with no table on screen, press Exit.
@@ -74,23 +74,23 @@ Empty letters are greyed out and skipped. Tables starting with "The" go under th
 
 ## Filters
 
-Press **B** (Tab on the keyboard) to go through them: All, VPX, Future Pinball, Pinball FX, Pinball M, Recently played, Most played, Favourites, Manufacturer and Decade. After those come your collections and smart collections from VR Table Manager.
+Press **B** (Tab on the keyboard) to go through them: All, VPX, Future Pinball, Pinball FX, Pinball M, Recently played, Most played, Favourites, Manufacturer and Decade. After those come your collections and smart collections from VP Table Manager.
 
 - **Manufacturer** and **Decade** group the tables, and the rail shows Bally, Gottlieb, Stern… or 1970s, 1980s… instead of letters.
 - **Recently played** is the last 30 tables you launched. **Most played** is your top 30.
 - **Pinball FX** and **Pinball M** each show up as one cabinet when the game's installed. You pick the table inside the game.
-- Collections you add or change in VR Table Manager show up in the lobby while it's open.
+- Collections you add or change in VP Table Manager show up in the lobby while it's open.
 - An empty filter tells you why, like "No plays counted yet".
 
-Favourites, play counts and play time are shared with VR Table Manager. Star a table in one and it's starred in the other.
+Favourites, play counts and play time are shared with VP Table Manager. Star a table in one and it's starred in the other.
 
 ## The cabinets
 
 A VR-ready table usually comes with a VR cabinet built into the file, with the side art, backbox, lockdown bar, legs and coin door. The lobby shows the table in that cabinet. Tables without one (desktop-only tables, Future Pinball, Pinball FX and M) are shown on a generic cabinet with the table's art on it: cabinet art, side walls, back panel and backglass where the table file has them.
 
-**Setup → VR lobby** has the options:
+**Setup → Pinball Lobby** has the options:
 
-- **Cabinet style:** the cabinet that comes with the table when there is one, or always the generic cabinet. If the cabinet for just one table looks wrong, its **⋯** menu → **My artwork** → **Use the generic cabinet in the VR lobby** does it for that table alone.
+- **Cabinet style:** the cabinet that comes with the table when there is one, or always the generic cabinet. If the cabinet for just one table looks wrong, its **⋯** menu → **My artwork** → **Use the generic cabinet in the Pinball Lobby** does it for that table alone.
 - **Cabinet size:** 100% is a real machine. Smaller cabinets leave you more room.
 - **Cabinets in the ring:** the one you've picked and as many either side. More cabinets stand closer together round a bigger ring, and each one costs the headset a little frame rate.
 
@@ -98,18 +98,18 @@ The lobby reads these when it starts.
 
 ### Prepare tables
 
-The first time the lobby shows a table, it reads the table's file for its cabinet, playfield and pictures. That takes a few seconds a table, longer on a hard drive, so cabinets can pop in as you turn the ring. **Setup → VR lobby → PREPARE TABLES** reads them all ahead of time, in the background, and you can follow it under Downloads. A big collection on a hard drive can take an hour or more the first time. After that, only new or updated tables need reading. With **3D toys** chosen, it reads each table's toys too (and skips the parallax height maps, which that mode doesn't use), up to the space set for them. If some ROM tables have no music yet, it first asks whether to record that too, afterwards (see [Attract music](#attract-music)).
+The first time the lobby shows a table, it reads the table's file for its cabinet, playfield and pictures. That takes a few seconds a table, longer on a hard drive, so cabinets can pop in as you turn the ring. **Setup → Pinball Lobby → PREPARE TABLES** reads them all ahead of time, in the background, and you can follow it under Downloads. A big collection on a hard drive can take an hour or more the first time. After that, only new or updated tables need reading. With **3D toys** chosen, it reads each table's toys too (and skips the parallax height maps, which that mode doesn't use), up to the space set for them. If some ROM tables have no music yet, it first asks whether to record that too, afterwards (see [Attract music](#attract-music)).
 
 ## Videos and music
 
-- **Playfield videos:** with a lobby video, a cabinet's playfield moves, ramps and all. Every cabinet you can see plays its video, so the ones you turn towards are already moving. Get them from a table's **⋯** menu, or for everything at once with **GET LOBBY MEDIA** on My Tables. Turn them off under **Setup → VR lobby** if your PC or drive struggles.
-- **Playfield depth:** **Setup → VR lobby → Playfield depth** picks how the playfield you've picked stands up. See [Parallax or 3D toys](#parallax-or-3d-toys) below.
+- **Playfield videos:** with a lobby video, a cabinet's playfield moves, ramps and all. Every cabinet you can see plays its video, so the ones you turn towards are already moving. Get them from a table's **⋯** menu, or for everything at once with **GET LOBBY MEDIA** on My Tables. Turn them off under **Setup → Pinball Lobby** if your PC or drive struggles.
+- **Playfield depth:** **Setup → Pinball Lobby → Playfield depth** picks how the playfield you've picked stands up. See [Parallax or 3D toys](#parallax-or-3d-toys) below.
 - **Wheel art:** the game's logo floats over the selected cabinet's title.
-- **Music:** when you stop on a table, its music plays from the backbox, for 10 seconds unless you change **Music length** under **Setup → VR lobby → Music**. It comes from the table's media pack or a music file in its folder. A ROM table with neither gets its start-up music recorded from its ROM. See [Attract music](#attract-music) below.
+- **Music:** when you stop on a table, its music plays from the backbox, for 10 seconds unless you change **Music length** under **Setup → Pinball Lobby → Music**. It comes from the table's media pack or a music file in its folder. A ROM table with neither gets its start-up music recorded from its ROM. See [Attract music](#attract-music) below.
 
 ### Parallax or 3D toys
 
-Under **Setup → VR lobby → Playfield depth** you choose one of two ways for the playfield you've picked to stand up. The playfield videos keep playing either way.
+Under **Setup → Pinball Lobby → Playfield depth** you choose one of two ways for the playfield you've picked to stand up. The playfield videos keep playing either way.
 
 - **Parallax:** the lobby video's ramps and toys rise as you move your head, worked out from a height map of the table's file. It works for every table with a lobby video, and the glass stays on.
 - **3D toys** (the default): every cabinet in view shows the table's ramps, plastics and toys, taken from its file, standing on its playfield. The lobby video lies flat under them, and those cabinets' glass is off, since some toys stand taller than it. No table gets parallax in this mode. A table whose toys are too heavy (over 1.7 million vertices), or that has none, shows a flat playfield. Toys look best on newer tables with baked lighting (VPW's); older tables' toys can look flat. Ramps, walls and rubbers that a table builds from curves rather than 3D models aren't shown.
@@ -120,14 +120,14 @@ The first time a table comes into view its toys are read from its file, which ta
 
 Recording a ROM's music runs the ROM in real time, about half a minute a table, so it's best done before you put the headset on. Your scores and settings aren't touched. There are four ways in, and they all do the same recording, as one job you can follow and cancel under Downloads:
 
-- **Setup → VR lobby → Music → GENERATE ATTRACT MUSIC** records every ROM table that has no music yet.
-- **GET LOBBY MEDIA** on My Tables, and **Get all VR lobby media** in a table's **⋯** menu, record it for the tables still without music once the downloads are done.
+- **Setup → Pinball Lobby → Music → GENERATE ATTRACT MUSIC** records every ROM table that has no music yet.
+- **GET LOBBY MEDIA** on My Tables, and **Get all Pinball Lobby media** in a table's **⋯** menu, record it for the tables still without music once the downloads are done.
 - **PREPARE TABLES** asks whether to record the music too, and says how long it would take. It records after the tables are read.
-- **LAUNCH VR LOBBY** asks once there are 20 or more tables without music, along with the prepare question. **LAUNCH, DON'T ASK AGAIN** stops it.
+- **LAUNCH PINBALL LOBBY** asks once there are 20 or more tables without music, along with the prepare question. **LAUNCH, DON'T ASK AGAIN** stops it.
 
 Several ROMs are recorded at once, depending on how many processor cores your PC has. Each ROM is recorded once. A ROM that gives no music is skipped from then on, unless you add a ROM file to its table. After you change **Music length**, GENERATE ATTRACT MUSIC records them all again at the new length. The old clips keep playing until then.
 
-**Let the VR lobby record a table's music when it has none yet** is the fallback for tables you haven't recorded. When you stop on one, the lobby records it in the background, one table at a time, and plays it after about half a minute if you're still there. If you move on, it finishes the one it started and keeps it for next time. Turn it off if you only want music that's already there.
+**Let the Pinball Lobby record a table's music when it has none yet** is the fallback for tables you haven't recorded. When you stop on one, the lobby records it in the background, one table at a time, and plays it after about half a minute if you're still there. If you move on, it finishes the one it started and keeps it for next time. Turn it off if you only want music that's already there.
 
 [Custom artwork, videos and sounds](custom-artwork.md) explains how to get these and how to change them.
 
@@ -137,10 +137,10 @@ When you pick a table, the lobby stays in the headset while it loads, showing th
 
 While you play, the lobby waits hidden behind the table, so when you quit, it comes back right away on the table you just played.
 
-**Setup → VR lobby → Starting tables** has the switches:
+**Setup → Pinball Lobby → Starting tables** has the switches:
 
-- **Show a loading screen in the VR lobby while a table starts.** Turn it off if tables won't open in VR while the lobby is waiting. Some OpenXR runtimes only allow one VR app at a time.
-- **Keep the VR lobby open behind the table, for a quick return.** Turn it off if a big table runs short of graphics memory.
+- **Show a loading screen in the Pinball Lobby while a table starts.** Turn it off if tables won't open in VR while the lobby is waiting. Some OpenXR runtimes only allow one VR app at a time.
+- **Keep the Pinball Lobby open behind the table, for a quick return.** Turn it off if a big table runs short of graphics memory.
 - **Play a loading video on the loading screen**, and a loading video for every table that doesn't have one.
 
 ## If your height looks wrong
@@ -153,7 +153,7 @@ If you start facing the wrong way or inside a cabinet, face where you want and r
 
 Some players using Virtual Desktop find that the right flipper sometimes fires on its own. Virtual Desktop's hand tracking can be the cause: when it's on, the headset may read a hand gesture, such as a pinch, as a controller button press.
 
-Turn hand tracking off in Virtual Desktop's settings in the headset, usually in its controller or hands options, before you play. Turn it back on afterwards if you use it in other apps. VR Table Manager can't switch this setting for you, because Virtual Desktop keeps it in the headset app and gives other programs no way to change it.
+Turn hand tracking off in Virtual Desktop's settings in the headset, usually in its controller or hands options, before you play. Turn it back on afterwards if you use it in other apps. VP Table Manager can't switch this setting for you, because Virtual Desktop keeps it in the headset app and gives other programs no way to change it.
 
 ## Passthrough
 
@@ -161,7 +161,7 @@ Passthrough shows the cabinets in your real room instead of the arcade. It works
 
 ### Turn it on
 
-1. In VR Table Manager, tick **Setup → VR lobby → Passthrough → Start the VR lobby in passthrough**. In the lobby, you can also hold the **left grip** and press **Y** (**Ctrl+P** on the keyboard). The lobby remembers your choice.
+1. In VP Table Manager, tick **Setup → Pinball Lobby → Passthrough → Start the Pinball Lobby in passthrough**. In the lobby, you can also hold the **left grip** and press **Y** (**Ctrl+P** on the keyboard). The lobby remembers your choice.
 2. In Virtual Desktop, turn on colour-keyed passthrough (chroma key).
 3. Set Virtual Desktop to the same colour as the lobby. The lobby starts with magenta: red 255, green 0, blue 255.
 
@@ -177,7 +177,7 @@ You can change Virtual Desktop's settings while you're in the lobby. Hold **Menu
 - **Smoothing:** start at 0.
 - **Coloured rim:** you may see a thin rim of the colour round cabinets and text. **Dark blue** (red 0, green 0, blue 80) makes it harder to see. Black and navy parts of the cabinets are more likely to disappear with it.
 
-Change the colour under **Setup → VR lobby → Passthrough**. Pick one from the list, or enter red, green and blue values.
+Change the colour under **Setup → Pinball Lobby → Passthrough**. Pick one from the list, or enter red, green and blue values.
 
 Edges look a little more jagged in passthrough, because edge smoothing is turned off to keep the rim small.
 
@@ -185,4 +185,4 @@ This setting only changes the lobby. Virtual Desktop's passthrough setting may s
 
 ## Cabinet feedback (DOF)
 
-If your cabinet has DOF set up (VPX's DOF plugin or DirectOutput), the lobby can fire its effects as you browse, the same way PinUP Popper's menu does. Turn it on under **Setup → VR lobby → Cabinet feedback (DOF)**. See [Cabinet buttons and game controllers](cabinet-buttons.md#cabinet-feedback-dof) for the details.
+If your cabinet has DOF set up (VPX's DOF plugin or DirectOutput), the lobby can fire its effects as you browse, the same way PinUP Popper's menu does. Turn it on under **Setup → Pinball Lobby → Cabinet feedback (DOF)**. See [Cabinet buttons and game controllers](cabinet-buttons.md#cabinet-feedback-dof) for the details.

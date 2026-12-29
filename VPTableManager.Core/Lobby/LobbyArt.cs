@@ -4,7 +4,7 @@ using VPTableManager.Services;
 namespace VPTableManager.Lobby;
 
 /// <summary>
-/// Which pictures and sounds the VR lobby's cabinets use. Pure lookups (no Godot), so they're
+/// Which pictures and sounds the Pinball Lobby's cabinets use. Pure lookups (no Godot), so they're
 /// tested with plain dotnet.
 /// </summary>
 public static class LobbyArt

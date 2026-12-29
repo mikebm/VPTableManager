@@ -102,7 +102,7 @@
           </StackPanel>
         </Border>
 
-        <Button Classes="small setupNext" Content="NEXT: VR LOBBY  ›" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="lobby" />
+        <Button Classes="small setupNext" Content="NEXT: PINBALL LOBBY  ›" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="lobby" />
       </StackPanel>
     </Grid>
   </ScrollViewer>

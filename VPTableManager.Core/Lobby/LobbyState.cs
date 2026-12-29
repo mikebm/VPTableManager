@@ -6,7 +6,7 @@ using VPTableManager.Services;
 namespace VPTableManager.Lobby;
 
 /// <summary>
-/// What the VR lobby remembers between runs (it restarts after every game): the chosen filter,
+/// What the Pinball Lobby remembers between runs (it restarts after every game): the chosen filter,
 /// the ring/wall view, your height adjustment and passthrough. Favourites and play history live in the shared
 /// <see cref="PlayStats"/> file (play-stats.json beside this one), so the manager shows the same ones.
 /// </summary>

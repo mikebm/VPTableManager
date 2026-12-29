@@ -12,7 +12,7 @@ Desktop play uses `BAM\FPLoader.exe`. VR play uses `BAM-OpenVR\FPLoader.exe` and
 
 **Run FPLoader as administrator** is optional. Windows shows a UAC prompt on every launch with it on.
 
-The desktop resolution and table view are set in Future Pinball. VR Table Manager doesn't change them.
+The desktop resolution and table view are set in Future Pinball. VP Table Manager doesn't change them.
 
 Cabinet play uses `BAM\FPLoader.exe` too. With the recommended settings on, it leaves your screen settings as they were: the second screen, rotation, arcade mode, full screen, aspect ratio and camera. If VR or desktop play changed them, they're put back before a cabinet launch.
 
@@ -30,7 +30,7 @@ Press **F12** in BAM to recenter. If you're still too high afterwards, check the
 
 **Setup → Future Pinball → Controls** sets the buttons, plunger, nudge and test roller for each controller. Virtual Desktop can show the Quest controllers to Future Pinball as an Xbox gamepad when its gamepad support is on.
 
-Editing a profile only saves it in VR Table Manager. Select each controller profile you use and click **APPLY FUTURE PINBALL SETTINGS** to write it to Future Pinball. Apply again after making changes.
+Editing a profile only saves it in VP Table Manager. Select each controller profile you use and click **APPLY FUTURE PINBALL SETTINGS** to write it to Future Pinball. Apply again after making changes.
 
 ## PuP packs
 
@@ -38,4 +38,4 @@ Future Pinball PuP packs need PinUP Player. The PinUP Popper front end isn't nee
 
 ## What doesn't apply
 
-The VPX settings, FIT VR TO ME, VPU Remixes and PINemHi leaderboards are VPX only. Future Pinball tables can still be installed from **Get Tables**, added by hand, put in collections and picked in the VR lobby.
+The VPX settings, FIT VR TO ME, VPU Remixes and PINemHi leaderboards are VPX only. Future Pinball tables can still be installed from **Get Tables**, added by hand, put in collections and picked in the Pinball Lobby.

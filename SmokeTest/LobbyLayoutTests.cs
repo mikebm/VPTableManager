@@ -1,7 +1,7 @@
 using VPTableManager.Lobby;
 
 /// <summary>
-/// The VR lobby's ring at every cabinet size and count Setup offers (LobbyLayout): the defaults keep the old ring,
+/// The Pinball Lobby's ring at every cabinet size and count Setup offers (LobbyLayout): the defaults keep the old ring,
 /// and placed as the lobby places them, no two cabinets overlap and none reaches the wall.
 /// </summary>
 public class LobbyLayoutTests

@@ -4,7 +4,7 @@ using VPTableManager.Lobby;
 
 namespace VPTableManager.ViewModels;
 
-// Setup → VR lobby → Cabinets: how big the lobby's cabinets are and how many stand in its ring (LobbyLayout).
+// Setup → Pinball Lobby → Cabinets: how big the lobby's cabinets are and how many stand in its ring (LobbyLayout).
 // The lobby reads them from the settings file when it starts, like its other settings.
 public sealed partial class LobbyViewModel
 {

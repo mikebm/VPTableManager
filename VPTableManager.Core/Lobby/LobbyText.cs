@@ -131,22 +131,22 @@ public static class LobbyText
         bool isSmart = false
     ) =>
         libraryCount == 0
-            ? "Install tables with VR Table Manager, then open the lobby again."
+            ? "Install tables with VP Table Manager, then open the lobby again."
             : filter switch
             {
                 _ when isCollection =>
-                    $"Nothing in “{filter}” yet. Add tables to it from a table's ⋯ menu → Collections in VR Table Manager.",
+                    $"Nothing in “{filter}” yet. Add tables to it from a table's ⋯ menu → Collections in VP Table Manager.",
                 _ when isSmart =>
                     $"Nothing in “{filter}” right now. It fills itself as your tables and plays change.",
                 "Favourites" =>
-                    "No favourites yet. Right grip (F on the keyboard) on a table, or ★ in VR Table Manager.",
+                    "No favourites yet. Right grip (F on the keyboard) on a table, or ★ in VP Table Manager.",
                 "Recently played" => "Nothing played yet. Tables you launch show up here.",
                 "Most played" =>
                     "No plays counted yet. A play counts once the table actually starts.",
                 "Pinball FX" => "Pinball FX isn't installed (Steam or Epic).",
                 "Pinball M" => "Pinball M isn't installed (Steam).",
                 "Future Pinball" =>
-                    "No Future Pinball tables. Set the Future Pinball folder in VR Table Manager.",
+                    "No Future Pinball tables. Set the Future Pinball folder in VP Table Manager.",
                 _ => $"Nothing in “{filter}”.",
             } + "  Press B / Tab to change the filter.";
 }

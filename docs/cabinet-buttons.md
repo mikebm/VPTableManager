@@ -1,6 +1,6 @@
-# Cabinet buttons and game controllers in the VR lobby
+# Cabinet buttons and game controllers in the Pinball Lobby
 
-You don't need the VR controllers to pick a table in the VR lobby. A pinball cabinet controller (PinOne, PinOne mini, Pinscape, Zeb's, DragonFly and the like) or an ordinary game controller (Xbox, PlayStation, Switch Pro) works too.
+You don't need the VR controllers to pick a table in the Pinball Lobby. A pinball cabinet controller (PinOne, PinOne mini, Pinscape, Zeb's, DragonFly and the like) or an ordinary game controller (Xbox, PlayStation, Switch Pro) works too.
 
 ## Cabinet controllers
 
@@ -18,7 +18,7 @@ On a cabinet, the lobby and cabinet play use the cabinet's keys. **Setup → VPX
 | Coin | 5 | Next filter (All, VPX, Favourites…) |
 | Extra ball / Buy-in | B | Random table |
 | Align VR view (recenter) | Keypad 5 | Recenter: you stand where the lobby expects you, facing the selected cabinet. Turn to face the way you want first. |
-| Exit Game | Esc | **Hold 1 second** to leave the lobby. A short press opens or closes the [table list](vr-lobby.md#the-table-list), so leaving a table with Exit can't close the lobby too. |
+| Exit Game | Esc | **Hold 1 second** to leave the lobby. A short press opens or closes the [table list](pinball-lobby.md#the-table-list), so leaving a table with Exit can't close the lobby too. |
 
 Favourites still need the VR controller's right grip (or a game controller's X / Square).
 
@@ -30,7 +30,7 @@ The lobby reads the buttons from the settings VR play uses, or the cabinet's whe
 
 Cabinet boards send their buttons either as **keyboard keys** or as **joystick buttons**. Many, PinOne included, can do either. Both work in the lobby, with one difference:
 
-- **Keyboard mode:** key presses only reach the window that has focus. The lobby brings itself to the front when it starts and when you come back from a table, but Windows doesn't always allow that. If the buttons do nothing, click the **VR Pinball Lobby** window on the desktop once.
+- **Keyboard mode:** key presses only reach the window that has focus. The lobby brings itself to the front when it starts and when you come back from a table, but Windows doesn't always allow that. If the buttons do nothing, click the **Pinball Lobby** window on the desktop once.
 - **Joystick mode:** works whether or not the lobby window has focus.
 
 ## Game controllers (Xbox, PlayStation…)
@@ -48,7 +48,7 @@ Plug one in (USB or Bluetooth) and it works in the lobby, whatever VPX has set:
 | Y | Triangle | Random table |
 | Back (View) | Share | Press for the table list; hold 1 second to leave the lobby |
 
-With the [table list](vr-lobby.md#the-table-list) up, the d-pad and left stick up and down move a row at a time, and the left stick left and right jumps a letter.
+With the [table list](pinball-lobby.md#the-table-list) up, the d-pad and left stick up and down move a row at a time, and the left stick left and right jumps a letter.
 
 In a table, the controller does what you set up in VPX.
 
@@ -103,7 +103,7 @@ The mouse pointer still moves as Windows sees the screen. This setting doesn't c
 ## If a button does nothing
 
 1. **Close the lobby and open it again.** A controller plugged in while the lobby is open is picked up too, but this rules out anything left over.
-2. **Look at the lobby's log.** It's the newest `godot*.log` in `%APPDATA%\Godot\app_userdata\VR Pinball Lobby\logs`. Near the top you'll find:
+2. **Look at the lobby's log.** It's the newest `godot*.log` in `%APPDATA%\Godot\app_userdata\Pinball Lobby\logs`. Near the top you'll find:
    - `Cabinet buttons: PrevTable: key 225, button 0; …; joysticks: 03008a6d…`: the buttons read from VPX. Keys are SDL key numbers (225 is Left Shift, 229 Right Shift, 30 the 1 key, 40 Enter, 41 Esc); `button 3` is a joystick button. `joysticks:` lists the boards VPX has buttons for, by their ID (the code after `SDLJoy_` in VPX's settings). If there are no `button` entries, VPX has no joystick buttons mapped.
    - `Joystick 0: mjrnet Pinscape Controller, GUID 03008a6d… (uses the VPX joystick mapping)`: every controller the lobby can see, with its ID. **Uses the VPX joystick mapping** means a cabinet board in joystick mode. **Game controller** means the layout above.
    - Each button you press: `Joystick 0 button 3`.
@@ -122,16 +122,16 @@ Joystick buttons only count on the board VPX has them mapped for, so a game pad 
 1. **Your board.** Pick it from the list. The page lists what to set on it before anything is tested. For a PinOne, **DOWNLOAD THE LATEST SETTINGS TOOL** gets it from the maker's GitHub releases, and **OPEN THE TOOL** runs it.
 2. **VPX.** Turn on VPX's DOF plugin for every play mode. **UNDO** puts the setting back.
 3. **Your DOF config.** **OPEN THE DOF CONFIG TOOL** opens it in your browser. Register, add your board, assign its outputs and click **Generate Config**. The app picks the zip up from your Downloads folder (or the folder chosen under **Setup → Downloads**) and asks before installing it. **CHOOSE A ZIP OR INI…** installs one you already have. The config it replaces is backed up, and `Cabinet.xml` is left alone. For a PinOne, pick your solenoid kit to see Cleveland's suggested Combine Toys and output layout. The DOF Config Tool is run by volunteers and takes donations.
-4. **Test.** A button for each effect in the config's `dof_test` table. It needs the VR lobby installed.
+4. **Test.** A button for each effect in the config's `dof_test` table. It needs the Pinball Lobby installed.
 5. **Exciters and bass shaker.** These run on sound, not DOF. **OPEN WINDOWS SPEAKER SETUP** opens the window where you set it to 7.1 or 5.1. Pick the output your amplifier is on, then play a tone on each speaker channel.
    You can also save the playfield output mode and haptic sound device to VPX here.
-   With [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installed on the amplifier, sliders boost the exciters, the backbox speakers and the bass shaker by up to 12 dB. Moving a slider saves it. It also plays a short sound, unless you untick the box. The app writes `vrtm-exciters.txt` in Equalizer APO's config folder and includes it from `config.txt`. **REMOVE BOOST** takes both out. To find the bass shaker, tick a channel and press **PLAY LOW TONE**. The shaker boost goes to the channels you leave ticked.
+   With [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installed on the amplifier, sliders boost the exciters, the backbox speakers and the bass shaker by up to 12 dB. Moving a slider saves it. It also plays a short sound, unless you untick the box. The app writes `vptm-exciters.txt` in Equalizer APO's config folder and includes it from `config.txt`. **REMOVE BOOST** takes both out. To find the bass shaker, tick a channel and press **PLAY LOW TONE**. The shaker boost goes to the channels you leave ticked.
    **Controller vibration** turns VPX's rumble off for VR play while a cabinet board is plugged in. It doesn't change DOF. It's on by default.
-6. **The VR lobby.** Turn its DOF effects on or off.
+6. **The Pinball Lobby.** Turn its DOF effects on or off.
 
-### In the VR lobby
+### In the Pinball Lobby
 
-With **Setup → VR lobby → Cabinet feedback (DOF)** on, the lobby fires your cabinet's DOF effects as you browse: flipper pulses, lights, shaker and so on. It's off by default.
+With **Setup → Pinball Lobby → Cabinet feedback (DOF)** on, the lobby fires your cabinet's DOF effects as you browse: flipper pulses, lights, shaker and so on. It's off by default.
 
 You don't have to install DOF separately. VPX comes with a DOF plugin (libdof, in VPX's `plugins\dof` folder), and the lobby can use it. It picks the DOF your tables use:
 

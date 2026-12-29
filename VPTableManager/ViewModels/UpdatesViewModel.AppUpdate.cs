@@ -5,12 +5,12 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// Setup → Updates: VR Table Manager's own updates from its GitHub releases.
+// Setup → Updates: VP Table Manager's own updates from its GitHub releases.
 public sealed partial class UpdatesViewModel
 {
     AppRelease? _appLatest;
 
-    public string AppVersionText => $"VR Table Manager {AppUpdater.CurrentVersion}";
+    public string AppVersionText => $"VP Table Manager {AppUpdater.CurrentVersion}";
 
     [ObservableProperty]
     public partial string AppUpdateText { get; set; } = "";
@@ -35,7 +35,7 @@ public sealed partial class UpdatesViewModel
         {
             await Ui.ChoiceAsync(
                 "Updated",
-                $"VR Table Manager is now version {AppUpdater.CurrentVersion}.",
+                $"VP Table Manager is now version {AppUpdater.CurrentVersion}.",
                 ["OK"]
             );
         }
@@ -63,7 +63,7 @@ public sealed partial class UpdatesViewModel
         }
 
         var pick = await Ui.ChoiceAsync(
-            $"VR Table Manager {rel.Version} is out",
+            $"VP Table Manager {rel.Version} is out",
             $"You have {AppUpdater.CurrentVersion}. Update now? The app closes, updates and opens again; your tables and settings stay as they are.",
             ["UPDATE NOW", "SKIP THIS VERSION", "LATER"],
             notes == "" ? null : notes
@@ -119,7 +119,7 @@ public sealed partial class UpdatesViewModel
 
         if (App.Lobby.IsLobbyRunning)
         {
-            AppUpdateText = "Quit the VR lobby first, then update.";
+            AppUpdateText = "Quit the Pinball Lobby first, then update.";
             return;
         }
         if (!AppUpdater.CanWriteInstallDir())

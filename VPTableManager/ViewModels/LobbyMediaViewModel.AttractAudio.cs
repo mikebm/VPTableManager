@@ -3,7 +3,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// Attract audio for the VR lobby from the catalog's sound files and media packs (My Tables → MORE).
+// Attract audio for the Pinball Lobby from the catalog's sound files and media packs (My Tables → MORE).
 // Only on request: packs are mostly videos and can be hundreds of MB, of which one .mp3 is kept
 // (a pack's own audio file, or else a minute of a video's sound track converted to MP3).
 public sealed partial class LobbyMediaViewModel

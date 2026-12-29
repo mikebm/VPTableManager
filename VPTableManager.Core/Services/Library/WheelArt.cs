@@ -5,7 +5,7 @@ namespace VPTableManager.Services;
 
 /// <summary>
 /// A table's wheel art: the game's logo on a transparent background, which front ends (PinUP Popper, PinballX,
-/// VPX Launcher) show on their selection wheel. The VR lobby shows it over the selected cabinet. From, best first:
+/// VPX Launcher) show on their selection wheel. The Pinball Lobby shows it over the selected cabinet. From, best first:
 /// <list type="number">
 /// <item>a picture you chose (<see cref="UserArtwork.Kind.Wheel"/>, <c>artwork\wheel.png</c>);</item>
 /// <item>one saved from the catalog's wheel art or media pack, as <c>medias\(Wheel) &lt;table&gt;.png</c>.</item>

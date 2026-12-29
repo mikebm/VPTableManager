@@ -3,7 +3,7 @@ using System.Text.Json;
 using VPTableManager.Models;
 using VPTableManager.Services;
 
-/// <summary>Getting the VR lobby media (LobbyMedia): what a table lacks, which download goes next, and one pack filling every gap.</summary>
+/// <summary>Getting the Pinball Lobby media (LobbyMedia): what a table lacks, which download goes next, and one pack filling every gap.</summary>
 public class LobbyMediaTests
 {
     [Fact]
@@ -124,14 +124,14 @@ public class LobbyMediaTests
         );
         var summary = LobbyMedia.BatchSummary(3, 1, 2, 1, 0, 1, stopped: false);
         yield return (
-            summary.StartsWith("Added VR lobby media to 3 tables (1 recorded in VPX).")
+            summary.StartsWith("Added Pinball Lobby media to 3 tables (1 recorded in VPX).")
                 && summary.Contains(
                     "2 tables still miss something (1 need a ROM before VPX can record them)"
                 )
                 && summary.Contains("Skipped 1 table.")
                 && !summary.Contains("catalog")
                 && LobbyMedia.BatchSummary(1, 0, 0, 0, 0, 0, true)
-                    == "Added VR lobby media to 1 table. Stopped before the end.",
+                    == "Added Pinball Lobby media to 1 table. Stopped before the end.",
             "GET LOBBY MEDIA's summary counts what was added, recorded, still missing (and why) and skipped"
         );
 

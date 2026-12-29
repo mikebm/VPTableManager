@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace VPTableManager.Services;
 
 /// <summary>
-/// How a lobby launch is going, written by <see cref="PlaySession"/> for the VR lobby, which stays in the
+/// How a lobby launch is going, written by <see cref="PlaySession"/> for the Pinball Lobby, which stays in the
 /// headset on a loading screen while the table starts. The lobby reads it to know when the table failed or
 /// closed before it ever reached the headset, so it can say so instead of leaving you in an empty view.
 /// </summary>

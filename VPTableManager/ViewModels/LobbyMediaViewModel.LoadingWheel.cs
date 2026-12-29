@@ -6,7 +6,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// The VR lobby's loading video (played on a big screen while a table starts) and wheel art (the game's logo over
+// The Pinball Lobby's loading video (played on a big screen while a table starts) and wheel art (the game's logo over
 // the selected cabinet) for one table: My Tables → MORE.
 public sealed partial class LobbyMediaViewModel
 {
@@ -262,7 +262,7 @@ public sealed partial class LobbyMediaViewModel
             }
             var sound = LoadingVideo.AudioIn(folder) != null ? ", with its sound" : "";
             job.Finish(
-                $"✓ Saved a {info.Frames / (double)info.Fps:0.#} s loading video{sound}. The VR lobby plays it {when}."
+                $"✓ Saved a {info.Frames / (double)info.Fps:0.#} s loading video{sound}. The Pinball Lobby plays it {when}."
             );
             return true;
         }
@@ -303,7 +303,7 @@ public sealed partial class LobbyMediaViewModel
             await GetLobbyMediaCoreAsync(
                 table,
                 new() { Wheel = true },
-                hint: "MORE → My artwork → VR lobby wheel art… uses a picture you have."
+                hint: "MORE → My artwork → Pinball Lobby wheel art… uses a picture you have."
             );
         }
         finally

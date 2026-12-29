@@ -13,7 +13,7 @@ public class LobbyFilesTests : SmokeBase
     {
         var root = Smoke.NewRoot();
 
-        // The VR lobby's caches move under pinball-lobby: cabinets, attract sound, and only the lobby's own files from img-cache
+        // The Pinball Lobby's caches move under pinball-lobby: cabinets, attract sound, and only the lobby's own files from img-cache
         // (pictures from the web, which the manager shares, stay). In a data folder of its own.
         {
             var data = Path.Combine(root, "lobby-files-data");
@@ -65,7 +65,7 @@ public class LobbyFilesTests : SmokeBase
                             StringComparison.OrdinalIgnoreCase
                         )
                         && VPTableManager.Lobby.CabinetFiles.DefaultDir == cabinets,
-                    "VR lobby caches: moved under pinball-lobby once (cabinets, attract sound, the lobby's own pictures), web pictures left in img-cache"
+                    "Pinball Lobby caches: moved under pinball-lobby once (cabinets, attract sound, the lobby's own pictures), web pictures left in img-cache"
                 );
             }
             finally

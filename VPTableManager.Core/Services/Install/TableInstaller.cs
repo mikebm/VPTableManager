@@ -888,8 +888,8 @@ public static class TableInstaller
     /// Never fails the install.
     /// </summary>
     /// <summary>
-    /// A table's own settings that are yours, not the author's: its render scale (VR Table Manager's per-table scale)
-    /// and where you placed it in VR (VR Table Manager's per-table height, and VPX's own saved table position).
+    /// A table's own settings that are yours, not the author's: its render scale (VP Table Manager's per-table scale)
+    /// and where you placed it in VR (VP Table Manager's per-table height, and VPX's own saved table position).
     /// </summary>
     static readonly HashSet<(string Section, string Key)> YourTableSettings = new(
         [

@@ -83,7 +83,7 @@ public partial class App : Application
                     : ex;
                 await window.ChoiceAsync(
                     "Something went wrong",
-                    $"{inner.Message}\n\nVR Table Manager keeps running; what you were doing may not have finished. "
+                    $"{inner.Message}\n\nVP Table Manager keeps running; what you were doing may not have finished. "
                         + $"The details are saved in {ErrorLog}.",
                     ["OK"],
                     ex.ToString()

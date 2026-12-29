@@ -6,7 +6,7 @@ using VPTableManager.Services;
 namespace PinballLobby;
 
 /// <summary>
-/// Loads table artwork. Uses VR Table Manager's image cache (same file names: SHA1 of the url + ".img"),
+/// Loads table artwork. Uses VP Table Manager's image cache (same file names: SHA1 of the url + ".img"),
 /// downloading into it when missing, a few at a time. Decoding happens off the main thread; only the
 /// GPU upload happens on it. Textures are capped at 1024 px on the longest side, and only the most
 /// recently used ones are kept (cabinets still showing a texture keep it alive themselves).

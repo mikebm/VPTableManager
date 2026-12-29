@@ -92,7 +92,7 @@ public sealed partial class PlayViewModel
         );
     }
 
-    /// <summary>A table or the VR lobby is starting or running.</summary>
+    /// <summary>A table or the Pinball Lobby is starting or running.</summary>
     bool TableInUse => _starting || TableRunning || App.Lobby.IsLobbyRunning;
 
     /// <summary>Setup's button: every table, including ones you said not to ask about (unticked).</summary>
@@ -106,7 +106,7 @@ public sealed partial class PlayViewModel
 
         if (TableInUse)
         {
-            VrPatchStatus = "Close the table or the VR lobby first.";
+            VrPatchStatus = "Close the table or the Pinball Lobby first.";
             return;
         }
 
@@ -278,7 +278,7 @@ public sealed partial class PlayViewModel
             if (TableInUse || !App.Status.TryBeginBusy(table.TablePath))
             {
                 failed.Add(
-                    $"{name}: {(TableInUse ? "a table or the VR lobby is running" : "it has another job running")}"
+                    $"{name}: {(TableInUse ? "a table or the Pinball Lobby is running" : "it has another job running")}"
                 );
                 // Listed again once it's free.
                 QueueVrPatchCheck(table.TablePath);

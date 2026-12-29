@@ -98,7 +98,7 @@ public class DownloadResumeTests : SmokeBase
             );
             Check(
                 !LobbyLibrary.Load(hs).Any(t => t.Id.Contains("Cut ")),
-                "the VR lobby leaves half-installed tables out"
+                "the Pinball Lobby leaves half-installed tables out"
             );
             TableInstaller.Remove(early!);
             Check(

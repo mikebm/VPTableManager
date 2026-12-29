@@ -4,7 +4,7 @@ using VPTableManager.Models;
 using VPTableManager.Services;
 
 /// <summary>
-/// The VR lobby's backglass order (your picture → the installed .directb2s → the catalog's → title plate), reading
+/// The Pinball Lobby's backglass order (your picture → the installed .directb2s → the catalog's → title plate), reading
 /// the picture out of a .directb2s, and the generic-cabinet setting.
 /// </summary>
 public class LobbyBackglassTests

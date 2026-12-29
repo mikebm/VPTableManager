@@ -1,6 +1,6 @@
 # Pinball FX and Pinball M
 
-Zen's Pinball FX and Pinball M (now sold as Pinball FX Midnight) aren't VR games, but [UEVR](https://github.com/praydog/UEVR) can put them in your headset. VR Table Manager sets that up and launches them for you. Future Pinball has a separate Setup section and plays in VR through BAM.
+Zen's Pinball FX and Pinball M (now sold as Pinball FX Midnight) aren't VR games, but [UEVR](https://github.com/praydog/UEVR) can put them in your headset. VP Table Manager sets that up and launches them for you. Future Pinball has a separate Setup section and plays in VR through BAM.
 
 **Picture in VR.** Setup also has VR resolution, anti-aliasing (including DLAA and DLSS on NVIDIA RTX cards) and sharpening for these games. Each is left as the game or UEVR has it until you choose something.
 
@@ -71,7 +71,7 @@ A gamepad, the number pad and a cabinet board keep working. UEVR ignores the gam
 
 ## The camera
 
-The game flies its camera about, which in a headset moves the whole room and the menus with it. When a VR game launches, the app installs a small script, `vrtm_camera.lua`, in the game's UEVR profile. It holds the view still and level, and lets you place yourself. Other scripts in the profile are left alone, and an edited copy of this one is kept as `vrtm_camera.lua.bak`.
+The game flies its camera about, which in a headset moves the whole room and the menus with it. When a VR game launches, the app installs a small script, `vptm_camera.lua`, in the game's UEVR profile. It holds the view still and level, and lets you place yourself. Other scripts in the profile are left alone, and an edited copy of this one is kept as `vptm_camera.lua.bak`.
 
 Hold **Back** on a gamepad and press the buttons below. They are named as on an Xbox pad: on a PlayStation pad, Back is **Share**, X is **Square**, Y is **Triangle**, B is **Circle**, LB and RB are **L1** and **R1**, and LT and RT are **L2** and **R2**.
 
@@ -106,25 +106,25 @@ UEVR 1.05 gives scripts no key presses, so the script asks the game which keys a
 
 ### Per-table positions
 
-A second script, `vrtm_table.lua`, asks the game a few times a second which table is active and writes it to UEVR's log. What you change with Back held while a table is loaded is saved for that table; the main menu is seen from one fixed place, which nothing you press moves (recentering your head still works there). It also keeps one view for as long as you stay in the menus (taken after about 3 seconds) or on a table (the first place its camera sits still for a second and a half). The first view on each table is saved; from then on that place is used at once, however the game moves its camera. **Back + X** takes the game's current view again. Detection only chooses the camera position and the cabinet; it does not change the table. **Setup** lists the saved tables, with **FORGET TABLE POSITIONS** to drop them.
+A second script, `vptm_table.lua`, asks the game a few times a second which table is active and writes it to UEVR's log. What you change with Back held while a table is loaded is saved for that table; the main menu is seen from one fixed place, which nothing you press moves (recentering your head still works there). It also keeps one view for as long as you stay in the menus (taken after about 3 seconds) or on a table (the first place its camera sits still for a second and a half). The first view on each table is saved; from then on that place is used at once, however the game moves its camera. **Back + X** takes the game's current view again. Detection only chooses the camera position and the cabinet; it does not change the table. **Setup** lists the saved tables, with **FORGET TABLE POSITIONS** to drop them.
 
 The script looks inside the game's objects, which can bring on the startup crash below on a UEVR the fix does not know.
 
 ## Missing legs, cabinet and backbox
 
-Tables in these games are built to be seen by their own camera, and in a headset parts are missing. `vrtm_cabinet.lua` is installed for each VR launch. A moment after a table loads it puts the intro room's cabinet for that table round it, or builds a frame the same size if that does not load. It hides the table's own rails and cabinet body, which would double it, and puts the DMD in the backbox. Everyone then stands in the same place at the table. On a table, Y (Triangle) starts adjusting the score display in the backbox: the right stick moves it, the left stick up and down sizes it. Any button stops it, and so do 10 seconds without moving a stick.
+Tables in these games are built to be seen by their own camera, and in a headset parts are missing. `vptm_cabinet.lua` is installed for each VR launch. A moment after a table loads it puts the intro room's cabinet for that table round it, or builds a frame the same size if that does not load. It hides the table's own rails and cabinet body, which would double it, and puts the DMD in the backbox. Everyone then stands in the same place at the table. On a table, Y (Triangle) starts adjusting the score display in the backbox: the right stick moves it, the left stick up and down sizes it. Any button stops it, and so do 10 seconds without moving a stick.
 
-A few seconds after the cabinet is placed, the script checks it: whether a second cabinet still shows, whether it lines up with the table's walls, whether the playfield sticks out, and whether there is a score display. The result is one line in UEVR's log (`VRTM check:`). At the next launch from the app, the latest result for each table is added to `vrtm-table-checks.txt` in the game's UEVR profile folder.
+A few seconds after the cabinet is placed, the script checks it: whether a second cabinet still shows, whether it lines up with the table's walls, whether the playfield sticks out, and whether there is a score display. The result is one line in UEVR's log (`VPTM check:`). At the next launch from the app, the latest result for each table is added to `vptm-table-checks.txt` in the game's UEVR profile folder.
 
-**Diagnostics: list what the game has loaded** installs `vrtm_inventory.lua`, to find out what a table is made of. It lists each new screen by itself after 10 seconds there, up to 4 a session. It can also be asked: hold **Back** on a gamepad and press:
+**Diagnostics: list what the game has loaded** installs `vptm_inventory.lua`, to find out what a table is made of. It lists each new screen by itself after 10 seconds there, up to 4 a session. It can also be asked: hold **Back** on a gamepad and press:
 
 | Button | What it does |
 |---|---|
-| Start | Write the list of loaded meshes and cabinet objects to UEVR's log (lines starting `VRTM inventory:`) |
+| Start | Write the list of loaded meshes and cabinet objects to UEVR's log (lines starting `VPTM inventory:`) |
 | Right stick click | Show the next hidden part, and hide the one before |
 | Left stick click | Show every hidden part, or hide them all again |
 
-The log is `log.txt` in the game's UEVR profile folder (**OPEN PROFILE FOLDER**); the next launch moves a copy into `vrtm-logs`. It can bring on the startup crash. Untick it when you're done.
+The log is `log.txt` in the game's UEVR profile folder (**OPEN PROFILE FOLDER**); the next launch moves a copy into `vptm-logs`. It can bring on the startup crash. Untick it when you're done.
 
 ## The DMD and backglass
 
@@ -134,13 +134,13 @@ The game has a cabinet mode that draws the DMD and backglass in windows of their
 
 The game has no backglass pictures of its own for this mode. It shows ones you put beside `Settings.ini`: `PFX.png` for all tables, or `Table_<id>.png` for one. With no `.png` there, the app turns on the DMD only.
 
-Your own `Settings.ini`, including a real cabinet's setup, is kept as `Settings.ini.vrtm-original` and put back when the game exits. If the app was closed first, it is put back at the next launch from the app, or when you untick the option. Until then, starting the game from Steam shows the cabinet windows.
+Your own `Settings.ini`, including a real cabinet's setup, is kept as `Settings.ini.vptm-original` and put back when the game exits. If the app was closed first, it is put back at the next launch from the app, or when you untick the option. Until then, starting the game from Steam shows the cabinet windows.
 
-If something doesn't show, UEVR's log (`log.txt` in the profile folder) lists the windows the game opened, on lines starting `VRTM panels:`. `plugins\pfx_panels.ini` in the same folder sets where each panel sits.
+If something doesn't show, UEVR's log (`log.txt` in the profile folder) lists the windows the game opened, on lines starting `VPTM panels:`. `plugins\pfx_panels.ini` in the same folder sets where each panel sits.
 
 ## The startup crash
 
-UEVR 1.05 has a bug that crashed Pinball FX a few seconds after injection, about half the time. Before each VR launch the app puts a small plugin, `pfx_fix.dll`, in the game's UEVR profile, which corrects that one step while the game runs. UEVR's own files are not changed. In testing without a headset, the game crashed in 3 of 6 launches without it and in none of 12 with it. A different version of UEVR is left alone, and its log then says so (`VRTM fix:`).
+UEVR 1.05 has a bug that crashed Pinball FX a few seconds after injection, about half the time. Before each VR launch the app puts a small plugin, `pfx_fix.dll`, in the game's UEVR profile, which corrects that one step while the game runs. UEVR's own files are not changed. In testing without a headset, the game crashed in 3 of 6 launches without it and in none of 12 with it. A different version of UEVR is left alone, and its log then says so (`VPTM fix:`).
 
 ## The mouse cursor
 
@@ -150,11 +150,11 @@ For a VR launch, `pfx_panels.dll` draws an arrow on the menu screen where the mo
 
 With Meta's OpenXR runtime, Pinball FX crashed as it closed, inside Meta's `RuntimeIPCServiceClient_64.dll`, after it had saved. The same plugin should stop that: when the game asks Windows to end it, it is ended at once, before anything unloads. Each time, a line goes into `pfx_quit.log` in the game's UEVR profile folder. This is tested on a small stand-in program, not yet in the game.
 
-The app keeps UEVR's last few logs in `vrtm-logs` in the game's UEVR profile folder (**OPEN PROFILE FOLDER**), to compare a launch that crashed with one that worked.
+The app keeps UEVR's last few logs in `vptm-logs` in the game's UEVR profile folder (**OPEN PROFILE FOLDER**), to compare a launch that crashed with one that worked.
 
 ## Pinball settings for UEVR
 
-Before each VR launch, from the app or the VR lobby, the app writes a handful of pinball-friendly settings into the game's UEVR profile:
+Before each VR launch, from the app or the Pinball Lobby, the app writes a handful of pinball-friendly settings into the game's UEVR profile:
 
 - the table stays level instead of tilting with your head;
 - menus stay put in the room, 3.5 m away and sized to be readable;

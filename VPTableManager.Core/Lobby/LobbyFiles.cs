@@ -4,7 +4,7 @@ using VPTableManager.Services;
 namespace VPTableManager.Lobby;
 
 /// <summary>
-/// The VR lobby's own caches, together under %APPDATA%\VPTableManager\pinball-lobby, so they're one folder to find or clear:
+/// The Pinball Lobby's own caches, together under %APPDATA%\VPTableManager\pinball-lobby, so they're one folder to find or clear:
 /// <list type="bullet">
 /// <item><see cref="Cabinets"/>: each table's VR cabinet as read from its .vpx (PinballLobby's CabinetCache);</item>
 /// <item><see cref="Pictures"/>: pictures read out of table files and .directb2s files (the playfield, the table's own
@@ -23,7 +23,7 @@ public static class LobbyFiles
     public static string Pictures => Ready(Path.Combine(Root, "pictures"));
     public static string AttractAudio => Ready(Path.Combine(Root, "attract-audio"));
 
-    /// <summary>Deletes the VR lobby's caches that belong only to this table.</summary>
+    /// <summary>Deletes the Pinball Lobby's caches that belong only to this table.</summary>
     public static void RemoveTableCaches(InstalledTable table)
     {
         if (!table.IsVpx || !table.TablePath.EndsWith(".vpx", StringComparison.OrdinalIgnoreCase))

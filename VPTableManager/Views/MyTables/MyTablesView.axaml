@@ -88,7 +88,7 @@
         <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding App.Catalog.MachineTypes}" SelectedItem="{Binding InstalledTypeFilter}" MinWidth="150" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="Solid state (1977 on), electro-mechanical, or original designs. From the catalog, so tables not linked to it only show under Any type" />
         <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding InstalledThemes}" SelectedItem="{Binding InstalledThemeFilter}" MinWidth="150" MaxDropDownHeight="420" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="What the machine is about, from the catalog" />
         <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding InstalledCollections}" SelectedItem="{Binding InstalledCollectionChoice}" MinWidth="190" MaxDropDownHeight="520" Margin="0,0,8,8" VerticalAlignment="Center"
-                  ToolTip.Tip="Your own collections, then smart ones that fill themselves (Never played, New this month … and ones you save). All are filters in the VR lobby too (B / Tab)">
+                  ToolTip.Tip="Your own collections, then smart ones that fill themselves (Never played, New this month … and ones you save). All are filters in the Pinball Lobby too (B / Tab)">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:CollectionOption">
               <DockPanel>
@@ -130,7 +130,7 @@
                    ToolTip.Tip="How many tables the search and filters show, of all you have installed" />
         <TextBlock Classes="mono" VerticalAlignment="Center" Margin="0,0,0,8"
                    Text="{Binding InstalledSizeText, StringFormat='{}{0} on disk'}"
-                   ToolTip.Tip="Favourites and plays are shared with the VR lobby" />
+                   ToolTip.Tip="Favourites and plays are shared with the Pinball Lobby" />
       </WrapPanel>
       <TextBlock Classes="body" Text="{Binding InstalledEmptyText}"
                  IsVisible="{Binding InstalledEmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -151,7 +151,7 @@
       </Border>
     </StackPanel>
 
-    <!-- A–Z rail: a letter jumps to its first table, as in the VR lobby (only while the list is A–Z). -->
+    <!-- A–Z rail: a letter jumps to its first table, as in the Pinball Lobby (only while the list is A–Z). -->
     <ItemsControl DockPanel.Dock="Right" Classes="letterRail" Margin="0,8,6,8"
                   x:Name="InstalledLetterRail" ItemsSource="{Binding InstalledLetters}" IsVisible="{Binding ShowInstalledLetters}" />
     <!-- Cards in rows (CardRows, set in code: as many across as fit), and only the rows on screen are built. -->

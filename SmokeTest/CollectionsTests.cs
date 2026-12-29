@@ -3,7 +3,7 @@ using VPTableManager.Services;
 using VPTableManager.ViewModels;
 
 /// <summary>
-/// Your collections of tables (TableCollections, collections.json shared with the VR lobby), and moving a table's
+/// Your collections of tables (TableCollections, collections.json shared with the Pinball Lobby), and moving a table's
 /// favourite and plays to its new file name when an update renames it (PlayStats.MoveTable).
 /// </summary>
 public class CollectionsTests

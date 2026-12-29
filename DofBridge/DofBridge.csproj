@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The VR lobby's link to DOF: a small .NET Framework program that loads the player's DOF and passes the lobby's menu
+    The Pinball Lobby's link to DOF: a small .NET Framework program that loads the player's DOF and passes the lobby's menu
     events to it. Either VPX's own DOF plugin (libdof's dof64.dll, called through its exports, see LibDof.cs) or an
     installed DirectOutput.dll (a .NET Framework assembly the .NET 10 lobby can't load itself, called by reflection).
     Nothing of DOF is built in or shipped: it's found on the PC at run time.

@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Builds VR Table Manager for Windows and publishes it as a GitHub release.
+  Builds VP Table Manager for Windows and publishes it as a GitHub release.
 
 .DESCRIPTION
   1. Checks the working tree is clean, HEAD is pushed and the tag is new.
   2. Runs the tests (skip with -SkipTests).
   3. Publishes the manager for win-x64 with .NET beside it, laid out like a .NET install (host, shared), so no .NET
      install is needed to run it.
-  4. Exports the VR lobby with Godot next to the app (VPTableManager\PinballLobby\bin\PinballLobby.exe), running on that same
+  4. Exports the Pinball Lobby with Godot next to the app (VPTableManager\PinballLobby\bin\PinballLobby.exe), running on that same
      .NET, so players need neither the Godot editor nor the .NET SDK, and runs its self-test from the export. Needs
      the Godot .NET editor (-Godot, else the one the app downloads) and its export templates installed.
   5. Zips it (plus a .sha256), tags v<Version>, pushes the tag and creates the GitHub release with
@@ -166,17 +166,19 @@ foreach ($f in 'pfx_fix.dll', 'pfx_panels.dll') {
     if (-not (Test-Path (Join-Path $stage "uevr-plugin\$f"))) { throw "The publish didn't include uevr-plugin\$f" }
 }
 
-Step "Exporting the VR lobby"
+Step "Exporting the Pinball Lobby"
 $lobbySrc = Join-Path $root 'PinballLobby'
 # The Godot version the lobby is built for, from the project's SDK (Godot.NET.Sdk/<version>).
 if ((Get-Content (Join-Path $lobbySrc 'PinballLobby.csproj') -Raw) -notmatch 'Godot\.NET\.Sdk/(?<v>\d+\.\d+(\.\d+)?)') { throw "No Godot.NET.Sdk version in PinballLobby.csproj" }
 $godotVersion = $Matches.v
 if (-not $Godot) {
-    # The editor VR Table Manager downloads to run the lobby from source.
-    $Godot = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'VPTableManager\godot') -Recurse -Filter "Godot_v$godotVersion-stable_mono_win64_console.exe" -ErrorAction SilentlyContinue |
+    # The editor VP Table Manager downloads to run the lobby from source.
+    # Under the app's old name too, on a PC where it hasn't renamed its folder yet.
+    $godotDirs = 'VPTableManager\godot', 'VrTableManager\godot' | ForEach-Object { Join-Path $env:LOCALAPPDATA $_ }
+    $Godot = Get-ChildItem $godotDirs -Recurse -Filter "Godot_v$godotVersion-stable_mono_win64_console.exe" -ErrorAction SilentlyContinue |
         Select-Object -First 1 -ExpandProperty FullName
 }
-if (-not $Godot -or -not (Test-Path $Godot)) { throw "No Godot $godotVersion .NET editor found. Pass -Godot <path to Godot_v$godotVersion-stable_mono_win64_console.exe>, or launch the VR lobby from a source build of the app once (it downloads it)." }
+if (-not $Godot -or -not (Test-Path $Godot)) { throw "No Godot $godotVersion .NET editor found. Pass -Godot <path to Godot_v$godotVersion-stable_mono_win64_console.exe>, or launch the Pinball Lobby from a source build of the app once (it downloads it)." }
 $templates = Join-Path $env:APPDATA "Godot\export_templates\$godotVersion.stable.mono"
 if (-not (Test-Path (Join-Path $templates 'windows_release_x86_64.exe'))) {
     throw "Godot $godotVersion .NET export templates aren't installed ($templates). Install them from the editor (Editor > Manage Export Templates) or unzip Godot_v$godotVersion-stable_mono_export_templates.tpz's 'templates' folder there."
@@ -217,14 +219,14 @@ Copy-Item (Join-Path $root 'README.md') $stage
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $stage 'LICENSE.txt')
 Copy-Item (Join-Path $root 'THIRD-PARTY-NOTICES.md') $stage
 @"
-VR Table Manager $Version
+VP Table Manager $Version
 =========================
 
-Run VPTableManager.exe. Keep the folders next to it: PinballLobby (the VR lobby), and host and shared (the .NET the
+Run VPTableManager.exe. Keep the folders next to it: PinballLobby (the Pinball Lobby), and host and shared (the .NET the
 app and the lobby run on).
 
-Needs: Windows 10/11 x64, a web browser (table sites are downloaded from in it), a Quest with Meta Quest Link
-or Virtual Desktop. Nothing else to install: the app and the VR lobby both run on the .NET included here.
+Needs: Windows 10/11 x64, a web browser (table sites are downloaded from in it), and a VR headset
+for VR play only. Nothing else to install: the app and the Pinball Lobby both run on the .NET included here.
 
 Settings, favourites and play stats live in %APPDATA%\VPTableManager, so a new version can be
 unzipped over or beside an old one.
@@ -279,7 +281,7 @@ if (-not $token) { throw "No GitHub token found. Set GITHUB_TOKEN (a token with 
 $headers = @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
 
 Step "Tagging $tag"
-Run git @('-C', $root, 'tag', '-a', $tag, '-m', "VR Table Manager $Version", $commit)
+Run git @('-C', $root, 'tag', '-a', $tag, '-m', "VP Table Manager $Version", $commit)
 Run git @('-C', $root, 'push', 'origin', $tag)
 
 Step "Creating the GitHub release"
@@ -288,13 +290,13 @@ if ($NotesFile) { $Notes = [IO.File]::ReadAllText((Resolve-Path $NotesFile), [Te
 $requirements = @"
 **Download** ``$(Split-Path $zip -Leaf)``, unzip it anywhere and run ``VPTableManager.exe``. (``$(Split-Path $oldZip -Leaf)`` holds the same files; it is for updating from VR Table Manager.)
 
-Needs Windows 10/11 x64. No .NET install needed: the app and the VR lobby run on the .NET included in the zip.
+Needs Windows 10/11 x64. No .NET install needed: the app and the Pinball Lobby run on the .NET included in the zip.
 SHA-256: ``$hash``
 "@
 $body = @{
     tag_name               = $tag
     target_commitish       = $commit
-    name                   = "VR Table Manager $Version"
+    name                   = "VP Table Manager $Version"
     body                   = ($Notes.Trim() + "`n`n" + $requirements).Trim()
     draft                  = [bool]$Draft
     prerelease             = [bool]$Prerelease

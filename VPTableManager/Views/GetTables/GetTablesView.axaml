@@ -81,7 +81,7 @@
         </StackPanel>
       </StackPanel>
 
-      <!-- A–Z rail: a letter jumps to its first table, as in the VR lobby (only while the list is A–Z). -->
+      <!-- A–Z rail: a letter jumps to its first table, as in the Pinball Lobby (only while the list is A–Z). -->
       <ItemsControl DockPanel.Dock="Right" Classes="letterRail" Margin="0,8,6,8"
                     x:Name="CatalogLetterRail" ItemsSource="{Binding CatalogLetters}" IsVisible="{Binding ShowCatalogLetters}" />
       <ScrollViewer x:Name="CatalogScroll">

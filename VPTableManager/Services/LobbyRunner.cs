@@ -17,7 +17,7 @@ public sealed record LobbyProgram(string Exe, string? ProjectDir)
 }
 
 /// <summary>
-/// One-click start for the VR lobby (PinballLobby, a Godot 4.7 .NET project in this repo).
+/// One-click start for the Pinball Lobby (PinballLobby, a Godot 4.7 .NET project in this repo).
 /// A release ships it exported (<c>PinballLobby\bin\PinballLobby.exe</c> next to this app), which runs as it is.
 /// Running from source: the first time, downloads the official Godot .NET editor from GitHub into the app's data
 /// folder; every time, rebuilds the lobby's C# if its code changed, makes sure Godot has imported the project's
@@ -64,7 +64,7 @@ public static class LobbyRunner
         var lobbyDir =
             FindLobbyDir()
             ?? throw new DirectoryNotFoundException(
-                "Couldn't find the VR lobby next to this app. Unzip the release again, keeping PinballLobby next to VPTableManager.exe."
+                "Couldn't find the Pinball Lobby next to this app. Unzip the release again, keeping PinballLobby next to VPTableManager.exe."
             );
         var godot = await EnsureGodotAsync(progress, status, ct);
         if (NeedsBuild(lobbyDir))
@@ -345,7 +345,7 @@ public static class LobbyRunner
 
         return (
             null,
-            $"The VR lobby couldn't use this app's own .NET ({why}) and no .NET 10 or newer is installed. Install \".NET Runtime 10\" for Windows x64 from "
+            $"The Pinball Lobby couldn't use this app's own .NET ({why}) and no .NET 10 or newer is installed. Install \".NET Runtime 10\" for Windows x64 from "
                 + LobbyDotnet.RuntimeUrl
                 + ", then start the lobby again."
         );

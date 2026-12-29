@@ -8,7 +8,7 @@
         xmlns:services="using:VPTableManager.Services"
         x:Class="VPTableManager.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="VR Table Manager"
+        Title="VP Table Manager"
         Icon="/Assets/app.ico"
         Width="1360" Height="880" MinWidth="980" MinHeight="640">
 

@@ -6,7 +6,7 @@ using OpenMcdf;
 namespace VPTableManager.Services;
 
 /// <summary>
-/// A table's own sound for the VR lobby, recorded from its ROM: ROM tables have no music files, their
+/// A table's own sound for the Pinball Lobby, recorded from its ROM: ROM tables have no music files, their
 /// sound comes from the emulated machine. This runs the ROM in PinMAME (VPX's own pinmame64.dll),
 /// drops coins, presses Start and keeps the game-start music as a WAV in
 /// %APPDATA%\VPTableManager\pinball-lobby\attract-audio. It runs in real time (about 25 s plus the clip's length) and

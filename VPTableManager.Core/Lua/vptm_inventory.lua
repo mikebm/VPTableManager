@@ -1,4 +1,4 @@
--- VR Table Manager: what Pinball FX / Pinball M has loaded, for finding a table's missing cabinet.
+-- VP Table Manager: what Pinball FX / Pinball M has loaded, for finding a table's missing cabinet.
 -- Installed by the app before each VR launch when "list what's loaded" is ticked on Setup.
 --
 -- Nothing happens until you hold Back on a gamepad and press:

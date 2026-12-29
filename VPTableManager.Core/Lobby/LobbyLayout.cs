@@ -1,7 +1,7 @@
 namespace VPTableManager.Lobby;
 
 /// <summary>
-/// Where the VR lobby's ring of cabinets stands, from the two choices on Setup → VR lobby: how big the cabinets
+/// Where the Pinball Lobby's ring of cabinets stands, from the two choices on Setup → Pinball Lobby: how big the cabinets
 /// are and how many stand in the ring. Pure maths (no Godot), so SmokeTest checks it; the lobby places its
 /// cabinets from the <see cref="LobbyRing"/> this returns. The defaults give exactly the ring the lobby always
 /// had: 11 cabinets, 34° apart, their fronts 2.1 m from you.

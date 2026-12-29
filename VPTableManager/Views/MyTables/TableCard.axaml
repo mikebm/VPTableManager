@@ -174,10 +174,10 @@
             <Button Grid.Column="0" Classes="primary" Content="{Binding Owner.Library.PlayLabel}" IsVisible="{Binding CanPlay}"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                     Command="{Binding Owner.Play.PlayCommand}" CommandParameter="{Binding}" />
-          <Button x:Name="MoreButton" Grid.Column="1" IsEnabled="{Binding IsChecked}" Classes="small" Content="⋯" FontSize="20" Padding="12,0" Margin="8,0,0,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" ToolTip.Tip="More: add-ons, collections, VR lobby media, artwork, table settings, folders">
+          <Button x:Name="MoreButton" Grid.Column="1" IsEnabled="{Binding IsChecked}" Classes="small" Content="⋯" FontSize="20" Padding="12,0" Margin="8,0,0,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" ToolTip.Tip="More: add-ons, collections, Pinball Lobby media, artwork, table settings, folders">
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                <!-- Grouped: playing in the other modes, what the card's buttons do (compact cards only), add-ons, VR lobby media, artwork,
+                <!-- Grouped: playing in the other modes, what the card's buttons do (compact cards only), add-ons, Pinball Lobby media, artwork,
                      the table's own settings, then folders and pages. Each group is a sub-menu. -->
                 <MenuItem Header="Play in VR" Command="{Binding Owner.Play.PlayVrCommand}" CommandParameter="{Binding}">
                 <MenuItem.IsVisible>
@@ -340,7 +340,7 @@
                   </MenuItem.Styles>
                 </MenuItem>
                 <MenuItem Header="Collections" ItemsSource="{Binding CollectionChoices}"
-                          ToolTip.Tip="Your own groups of tables: tick one to put this table in it. Each is a filter in My Tables and in the VR lobby (B / Tab)">
+                          ToolTip.Tip="Your own groups of tables: tick one to put this table in it. Each is a filter in My Tables and in the Pinball Lobby (B / Tab)">
                   <MenuItem.ItemTemplate>
                     <DataTemplate x:DataType="vm:CollectionChoice"><TextBlock Text="{Binding Header}" /></DataTemplate>
                   </MenuItem.ItemTemplate>
@@ -354,7 +354,7 @@
                   </MenuItem.Styles>
                 </MenuItem>
                 <Separator />
-                <MenuItem Header="VR lobby media">
+                <MenuItem Header="Pinball Lobby media">
                 <MenuItem.IsVisible>
                   <MultiBinding Converter="{x:Static BoolConverters.Or}">
                     <Binding Path="CanGetLobbyMedia" />
@@ -368,8 +368,8 @@
                     <Binding Path="HasWheelArt" />
                   </MultiBinding>
                 </MenuItem.IsVisible>
-                  <MenuItem Header="Get all VR lobby media" IsVisible="{Binding CanGetLobbyMedia}"
-                            ToolTip.Tip="Fills in what this table is missing for the VR lobby (playfield video, loading video, attract audio, wheel art) from one media pack download, then offers to record the playfield in VPX if the pack has none. Nothing it already has is replaced."
+                  <MenuItem Header="Get all Pinball Lobby media" IsVisible="{Binding CanGetLobbyMedia}"
+                            ToolTip.Tip="Fills in what this table is missing for the Pinball Lobby (playfield video, loading video, attract audio, wheel art) from one media pack download, then offers to record the playfield in VPX if the pack has none. Nothing it already has is replaced."
                             IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetLobbyMediaCommand}" CommandParameter="{Binding}" />
                   <MenuItem Header="Playfield video">
                   <MenuItem.IsVisible>
@@ -379,22 +379,22 @@
                     </MultiBinding>
                   </MenuItem.IsVisible>
                     <MenuItem Header="{Binding LobbyVideoMenuHeader}" IsVisible="{Binding CanHaveLobbyVideo}"
-                              ToolTip.Tip="A moving playfield for this table's cabinet in the VR lobby: the playfield video from the catalog's media pack, or VPX's own recording of the attract mode when there isn't one"
+                              ToolTip.Tip="A moving playfield for this table's cabinet in the Pinball Lobby: the playfield video from the catalog's media pack, or VPX's own recording of the attract mode when there isn't one"
                               IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetLobbyVideoCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Record lobby video in VPX" IsVisible="{Binding HasMediaPack}"
                               ToolTip.Tip="Records the attract mode with VPX instead of using the media pack (a small VPX window opens for about half a minute, sound off)"
                               IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.RecordLobbyVideoCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Use my own lobby video…" IsVisible="{Binding CanHaveLobbyVideo}"
-                              ToolTip.Tip="Turns a video file you have (.mp4 works best) into this cabinet's moving playfield in the VR lobby; the first 12 seconds loop"
+                              ToolTip.Tip="Turns a video file you have (.mp4 works best) into this cabinet's moving playfield in the Pinball Lobby; the first 12 seconds loop"
                               IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.UseOwnLobbyVideoCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Remove lobby video" IsVisible="{Binding HasLobbyVideo}" IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.RemoveLobbyVideoCommand}" CommandParameter="{Binding}" />
                   </MenuItem>
                   <MenuItem Header="Loading video" IsVisible="{Binding CanHaveLoadingVideo}">
                     <MenuItem Header="{Binding LoadingVideoMenuHeader}" IsVisible="{Binding CanGetLoadingVideo}"
-                              ToolTip.Tip="A video the VR lobby plays on a big screen, with its sound, while this table starts: the loading video from the catalog's media pack (the pack's other files are deleted)"
+                              ToolTip.Tip="A video the Pinball Lobby plays on a big screen, with its sound, while this table starts: the loading video from the catalog's media pack (the pack's other files are deleted)"
                               IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetLoadingVideoCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="{Binding OwnLoadingVideoMenuHeader}"
-                              ToolTip.Tip="Turns a video file you have (.mp4 works best) into the video the VR lobby plays while this table starts, with its sound; the first 30 seconds, looping if the table takes longer"
+                              ToolTip.Tip="Turns a video file you have (.mp4 works best) into the video the Pinball Lobby plays while this table starts, with its sound; the first 30 seconds, looping if the table takes longer"
                               IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.UseOwnLoadingVideoCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Rotate loading video…" IsVisible="{Binding HasLoadingVideo}"
                               ToolTip.Tip="Turns this table's loading video a quarter, clockwise or counterclockwise, for a launch video made sideways for a cabinet's screen. Its shape turns with it."
@@ -407,7 +407,7 @@
                               ToolTip.Tip="Download this table's sound file or media pack and keep only its audio, as music\attract (the pack's videos are deleted)"
                               IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetAttractAudioCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Use my own attract audio…"
-                              ToolTip.Tip="Choose an .mp3, .ogg or .wav for the VR lobby; it is saved as music\attract and replaces any existing attract audio"
+                              ToolTip.Tip="Choose an .mp3, .ogg or .wav for the Pinball Lobby; it is saved as music\attract and replaces any existing attract audio"
                               IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.UseOwnAttractAudioCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Remove attract audio" IsVisible="{Binding HasAttractAudio}" Command="{Binding Owner.Media.RemoveAttractAudioCommand}" CommandParameter="{Binding}" />
                   </MenuItem>
@@ -419,12 +419,12 @@
                     </MultiBinding>
                   </MenuItem.IsVisible>
                     <MenuItem Header="{Binding WheelArtMenuHeader}" IsVisible="{Binding CanGetWheelArt}"
-                              ToolTip.Tip="The game's logo, shown over the cabinet in the VR lobby when you pick it: from the catalog's wheel art, or its media pack's Wheel folder"
+                              ToolTip.Tip="The game's logo, shown over the cabinet in the Pinball Lobby when you pick it: from the catalog's wheel art, or its media pack's Wheel folder"
                               IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetWheelArtCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Remove wheel art" IsVisible="{Binding HasWheelArt}" IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.RemoveWheelArtCommand}" CommandParameter="{Binding}" />
                   </MenuItem>
                   <MenuItem Header="My lobby pictures"
-                            ToolTip.Tip="Your playfield, backglass and wheel pictures for the VR lobby. They are kept in the table's artwork folder and take priority over catalog and table pictures.">
+                            ToolTip.Tip="Your playfield, backglass and wheel pictures for the Pinball Lobby. They are kept in the table's artwork folder and take priority over catalog and table pictures.">
                     <MenuItem Header="Playfield picture…" Command="{Binding Owner.Media.ChoosePlayfieldArtCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Backglass picture…" Command="{Binding Owner.Media.ChooseBackglassArtCommand}" CommandParameter="{Binding}" />
                     <MenuItem Header="Wheel art (the game's logo)…" Command="{Binding Owner.Media.ChooseWheelArtCommand}" CommandParameter="{Binding}"
@@ -432,14 +432,14 @@
                   </MenuItem>
                   <Separator IsVisible="{Binding IsVpx}" />
                   <MenuItem Header="{Binding GenericCabinetMenuHeader}" IsVisible="{Binding IsVpx}"
-                            ToolTip.Tip="For a table whose own VR cabinet looks wrong in the lobby: it stands on the plain cabinet instead, wearing its playfield and backglass. Setup → VR lobby can do this for every table"
+                            ToolTip.Tip="For a table whose own VR cabinet looks wrong in the lobby: it stands on the plain cabinet instead, wearing its playfield and backglass. Setup → Pinball Lobby can do this for every table"
                             Command="{Binding Owner.Media.ToggleGenericCabinetCommand}" CommandParameter="{Binding}" />
                   <MenuItem Header="Clear saved 3D toys" IsVisible="{Binding IsVpx}"
-                            ToolTip.Tip="For the VR lobby's 3D toys (Setup → VR lobby): deletes what it saved of this table's toys, so it reads them again from the table the next time you pick it"
+                            ToolTip.Tip="For the Pinball Lobby's 3D toys (Setup → Pinball Lobby): deletes what it saved of this table's toys, so it reads them again from the table the next time you pick it"
                             Command="{Binding Owner.Media.ClearTableToysCommand}" CommandParameter="{Binding}" />
                 </MenuItem>
                 <MenuItem Header="My artwork"
-                          ToolTip.Tip="Your own card and VR lobby pictures, kept in the table's artwork folder. You can also put pictures there by hand.">
+                          ToolTip.Tip="Your own card and Pinball Lobby pictures, kept in the table's artwork folder. You can also put pictures there by hand.">
                   <MenuItem Header="Card picture in My Tables…" Command="{Binding Owner.Media.ChooseCardArtCommand}" CommandParameter="{Binding}" />
                   <MenuItem Header="Open the artwork folder" Command="{Binding Owner.Media.OpenArtworkFolderCommand}" CommandParameter="{Binding}" />
                   <MenuItem Header="Remove my pictures" IsVisible="{Binding HasUserArtwork}" Command="{Binding Owner.Media.RemoveUserArtworkCommand}" CommandParameter="{Binding}" />
@@ -497,7 +497,7 @@
                           ToolTip.Tip="Include or exclude this table from catalog update checks"
                           Command="{Binding Owner.Library.ToggleTableUpdateTrackingCommand}" CommandParameter="{Binding}" />
                 <MenuItem Header="Rename…" IsVisible="{Binding CanRename}" IsEnabled="{Binding !IsBusy}"
-                          ToolTip.Tip="The name shown in My Tables and the VR lobby. The table keeps its catalog link, collections, play history and pictures."
+                          ToolTip.Tip="The name shown in My Tables and the Pinball Lobby. The table keeps its catalog link, collections, play history and pictures."
                           Command="{Binding Owner.Library.RenameTableCommand}" CommandParameter="{Binding}" />
                 <MenuItem Header="Fix table match…" IsVisible="{Binding CanRename}" IsEnabled="{Binding !IsBusy}"
                           ToolTip.Tip="Link this table to the catalog table it really is, so it gets that table's ROM, add-ons, picture and update checks. Its files stay as they are."
@@ -532,7 +532,7 @@
             <Button Grid.Column="1" Classes="icon" Padding="6,2" BorderThickness="0" FontSize="20"
                     Content="{Binding IsFavourite, Converter={x:Static v:Converters.Star}}"
                     Foreground="{Binding IsFavourite, Converter={x:Static v:Converters.StarBrush}}"
-                    ToolTip.Tip="Favourite (shared with the VR lobby)"
+                    ToolTip.Tip="Favourite (shared with the Pinball Lobby)"
                     Command="{Binding Owner.Library.ToggleFavouriteCommand}" CommandParameter="{Binding}" />
           </Grid>
           <!-- Medium, small and text-only cards: the badges that sit on the picture on large ones. -->

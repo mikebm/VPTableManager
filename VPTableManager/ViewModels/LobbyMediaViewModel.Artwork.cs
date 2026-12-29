@@ -3,7 +3,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// My Tables → MORE: your own card picture and VR lobby playfield, backglass and wheel art
+// My Tables → MORE: your own card picture and Pinball Lobby playfield, backglass and wheel art
 // (UserArtwork; the files sit in the table's artwork\ folder, where you can also drop them by hand).
 public sealed partial class LobbyMediaViewModel
 {
@@ -16,15 +16,19 @@ public sealed partial class LobbyMediaViewModel
 
     [RelayCommand]
     Task ChoosePlayfieldArt(InstalledItem item) =>
-        ChooseArtAsync(item, UserArtwork.Kind.Playfield, "the VR lobby playfield");
+        ChooseArtAsync(item, UserArtwork.Kind.Playfield, "the Pinball Lobby playfield");
 
     [RelayCommand]
     Task ChooseBackglassArt(InstalledItem item) =>
-        ChooseArtAsync(item, UserArtwork.Kind.Backglass, "the VR lobby backglass");
+        ChooseArtAsync(item, UserArtwork.Kind.Backglass, "the Pinball Lobby backglass");
 
     [RelayCommand]
     Task ChooseWheelArt(InstalledItem item) =>
-        ChooseArtAsync(item, UserArtwork.Kind.Wheel, "the VR lobby wheel art (the game's logo)");
+        ChooseArtAsync(
+            item,
+            UserArtwork.Kind.Wheel,
+            "the Pinball Lobby wheel art (the game's logo)"
+        );
 
     async Task ChooseArtAsync(InstalledItem item, UserArtwork.Kind kind, string what)
     {
@@ -53,7 +57,7 @@ public sealed partial class LobbyMediaViewModel
         App.Status.Text =
             kind == UserArtwork.Kind.Card
                 ? $"{item.Title} now shows your picture."
-                : $"{item.Title}'s cabinet uses your picture the next time the VR lobby opens.";
+                : $"{item.Title}'s cabinet uses your picture the next time the Pinball Lobby opens.";
     }
 
     [RelayCommand]
@@ -75,7 +79,7 @@ public sealed partial class LobbyMediaViewModel
         App.Status.Text = $"{item.Title} is back to the catalog's and the table's own pictures.";
     }
 
-    /// <summary>Puts this table on the generic cabinet in the VR lobby, or back on the one built into its file.</summary>
+    /// <summary>Puts this table on the generic cabinet in the Pinball Lobby, or back on the one built into its file.</summary>
     [RelayCommand]
     void ToggleGenericCabinet(InstalledItem item)
     {
@@ -84,24 +88,24 @@ public sealed partial class LobbyMediaViewModel
         item.LobbyGenericCabinet = generic;
         App.Status.Text =
             generic
-                ? $"{item.Title} stands on the generic cabinet, with its playfield and backglass pictures, the next time the VR lobby opens."
+                ? $"{item.Title} stands on the generic cabinet, with its playfield and backglass pictures, the next time the Pinball Lobby opens."
             : Settings.LobbyGenericCabinets
-                ? $"{item.Title} is back to the setting for every table (Setup → VR lobby: generic cabinets)."
-            : $"{item.Title} stands in its VR cabinet, when its file has one, the next time the VR lobby opens.";
+                ? $"{item.Title} is back to the setting for every table (Setup → Pinball Lobby: generic cabinets)."
+            : $"{item.Title} stands in its VR cabinet, when its file has one, the next time the Pinball Lobby opens.";
     }
 
-    /// <summary>Deletes what the VR lobby saved of this table's 3D toys; it reads them again when the table is next picked.</summary>
+    /// <summary>Deletes what the Pinball Lobby saved of this table's 3D toys; it reads them again when the table is next picked.</summary>
     [RelayCommand]
     void ClearTableToys(InstalledItem item) =>
         App.Status.Text = VPTableManager.Lobby.ToyFiles.Clear(item.Table.TablePath)
-            ? $"Cleared {item.Title}'s saved 3D toys. The VR lobby reads them again from the table the next time you pick it."
+            ? $"Cleared {item.Title}'s saved 3D toys. The Pinball Lobby reads them again from the table the next time you pick it."
             : $"{item.Title} has no saved 3D toys to clear.";
 
     [RelayCommand]
     void OpenArtworkFolder(InstalledItem item) =>
         Ui.OpenExternal(Directory.CreateDirectory(UserArtwork.FolderFor(item.Table)).FullName);
 
-    /// <summary>Turns a video you have (any length; the first 12 s are used) into the table's VR lobby video.</summary>
+    /// <summary>Turns a video you have (any length; the first 12 s are used) into the table's Pinball Lobby video.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
     async Task UseOwnLobbyVideo(InstalledItem item)
     {
@@ -148,7 +152,7 @@ public sealed partial class LobbyMediaViewModel
                 return;
             }
             job.Finish(
-                $"✓ Saved a {info.Frames / (double)info.Fps:0.#} s playfield loop from your video. The VR lobby plays it on the cabinet when you pick this table."
+                $"✓ Saved a {info.Frames / (double)info.Fps:0.#} s playfield loop from your video. The Pinball Lobby plays it on the cabinet when you pick this table."
             );
             SetHasLobbyVideo(table.TablePath, true);
         }

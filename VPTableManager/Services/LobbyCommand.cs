@@ -53,7 +53,7 @@ public static class LobbyCommand
                 MessageBoxW(
                     IntPtr.Zero,
                     "The pinball lobby couldn't start:\n\n" + e.Message,
-                    "VR Table Manager",
+                    "VP Table Manager",
                     0x10 // MB_ICONERROR
                 );
             }

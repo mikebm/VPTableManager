@@ -187,7 +187,7 @@ public sealed partial class LibraryViewModel
         {
             back = await Task.Run(() => TableInstaller.RevertRemix(remix, Settings));
             App.Status.Text =
-                $"Put {original.GameName} back in place of the remix. Its VR lobby video is the remix's: record "
+                $"Put {original.GameName} back in place of the remix. Its Pinball Lobby video is the remix's: record "
                 + "it again if they look different."
                 + back.InstallNote;
         }

@@ -3,7 +3,7 @@ using VPTableManager.Services;
 namespace VPTableManager.Lobby;
 
 /// <summary>
-/// The VR lobby's DirectOutput (DOF) events. The lobby plays the part of a front end, as PinUP Popper's menu does: DOF
+/// The Pinball Lobby's DirectOutput (DOF) events. The lobby plays the part of a front end, as PinUP Popper's menu does: DOF
 /// runs with the player's own global config (GlobalConfig_B2SServer.xml, the one their tables use) for the ROM name
 /// <see cref="Rom"/>, and the lobby sends Popper's menu events. So whatever the player set up for Popper's menu in the
 /// DOF Config Tool (its "pinupmenu" table) fires in the lobby too, and new effects are set up there the same way.

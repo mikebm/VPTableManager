@@ -698,7 +698,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     }
 
     /// <summary>
-    /// After the VR lobby or for couch mode: plays and favourites may have changed, the table folders haven't. A
+    /// After the Pinball Lobby or for couch mode: plays and favourites may have changed, the table folders haven't. A
     /// table played meanwhile is read again (its high scores, and VPX may have saved settings next to it).
     /// </summary>
     internal void RefreshStats()
@@ -735,7 +735,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     /// <summary>The UI half of a rescan: the cards for what <see cref="ReadLibrary"/> found.</summary>
     void ShowLibrary(List<CardFiles> found, bool countAllSizes = false)
     {
-        // Re-read stats every time: the VR lobby and its launcher write them too.
+        // Re-read stats every time: the Pinball Lobby and its launcher write them too.
         _stats = PlayStats.Load();
         // Tables found again keep their item (and so their card): a rescan runs after every table you play, install
         // or fix, and building 300 cards afresh each time is what made a big library slow.
@@ -1088,7 +1088,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             : InstalledFilter switch
             {
                 "Favourites" =>
-                    "No favourites yet. Tap the ☆ on a table (or press the right grip on it in the VR lobby).",
+                    "No favourites yet. Tap the ☆ on a table (or press the right grip on it in the Pinball Lobby).",
                 UpdatesFilter when App.Catalog.AllGames.Count == 0 =>
                     "Updates are checked once the catalog has loaded.",
                 UpdatesFilter => "No tracked table has a newer version.",
@@ -1097,7 +1097,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
                 UnlinkedFilter =>
                     "Every table is linked to its catalog version, so all of them are checked for updates.",
                 _ =>
-                    "Nothing played yet. Your plays from here and from the VR lobby show up in this list.",
+                    "Nothing played yet. Your plays from here and from the Pinball Lobby show up in this list.",
             };
         OnPropertyChanged(nameof(CanSaveSmart)); // follows the search and every filter
     }
@@ -1221,7 +1221,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     }
 
     /// <summary>
-    /// ⋯ → Rename…: the name shown in My Tables and the VR lobby. It's kept in the table's vptm.json; the catalog
+    /// ⋯ → Rename…: the name shown in My Tables and the Pinball Lobby. It's kept in the table's vptm.json; the catalog
     /// link (GameId), collections, play history and pictures don't go by the name, so they all stay.
     /// </summary>
     [RelayCommand]

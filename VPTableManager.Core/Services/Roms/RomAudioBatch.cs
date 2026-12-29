@@ -4,8 +4,8 @@ namespace VPTableManager.Services;
 
 /// <summary>
 /// Attract music recorded from ROMs (<see cref="RomAudio"/>) for many tables, ahead of time: the one routine behind
-/// Setup → VR lobby → GENERATE ATTRACT MUSIC, GET LOBBY MEDIA, PREPARE TABLES and the LAUNCH VR LOBBY question, and
-/// the VR lobby's own fallback for the table you've stopped on. Each recording runs in a process of its own
+/// Setup → Pinball Lobby → GENERATE ATTRACT MUSIC, GET LOBBY MEDIA, PREPARE TABLES and the LAUNCH PINBALL LOBBY question, and
+/// the Pinball Lobby's own fallback for the table you've stopped on. Each recording runs in a process of its own
 /// (<c>VPTableManager.exe --record-rom-audio …</c>), because PinMAME is one instance per process: that is what lets
 /// several run at once (<see cref="Parallel"/>), and a ROM that crashes the emulator takes down only its own process.
 /// Each process works in its own scratch folder (copied ROM zips, empty nvram) and writes its clip through a temp file
@@ -120,7 +120,7 @@ public static class RomAudioBatch
     }
 
     /// <summary>
-    /// Starts one recording process and waits for it: below normal priority, so the PC (and a VR lobby) stays
+    /// Starts one recording process and waits for it: below normal priority, so the PC (and a Pinball Lobby) stays
     /// smooth; killed when cancelled or when it runs far past its time, either way without a "gives nothing" verdict.
     /// </summary>
     public static async Task<RomAudio.Outcome> RecordInProcessAsync(

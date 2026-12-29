@@ -63,7 +63,7 @@
             <Button Classes="small" Content="COPY ITS TABLES…" IsVisible="{Binding CanCopyFromOldVpx}" Command="{Binding CopyFromOldVpxCommand}" />
             <TextBlock Classes="eyebrow" Foreground="{StaticResource Muted}" Text="VPX TABLE FOLDERS · ONE SUB-FOLDER PER TABLE" Margin="0,6,0,0" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="My Tables and the VR lobby show the tables in all of these. New tables install into the one marked INSTALLS HERE; tables already in another folder stay there, through updates and add-ons too. Add a folder on another drive when this one fills up." />
+                       Text="My Tables and the Pinball Lobby show the tables in all of these. New tables install into the one marked INSTALLS HERE; tables already in another folder stay there, through updates and add-ons too. Add a folder on another drive when this one fills up." />
             <ItemsControl ItemsSource="{Binding TableFolders}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:TableFolderRow">
@@ -84,7 +84,7 @@
                       <Button Grid.Column="2" Classes="small" Content="OPEN" Margin="8,0,0,0"
                               Command="{Binding $parent[ItemsControl].((vm:VpxViewModel)DataContext).OpenTableFolderCommand}" CommandParameter="{Binding}" />
                       <Button Grid.Column="3" Classes="small" Content="REMOVE" Margin="8,0,0,0" IsVisible="{Binding CanRemove}"
-                              ToolTip.Tip="Takes this folder off the list. Nothing is deleted: its tables stop showing in My Tables and the VR lobby until you add it again."
+                              ToolTip.Tip="Takes this folder off the list. Nothing is deleted: its tables stop showing in My Tables and the Pinball Lobby until you add it again."
                               Command="{Binding $parent[ItemsControl].((vm:VpxViewModel)DataContext).RemoveTableFolderCommand}" CommandParameter="{Binding}" />
                     </Grid>
                     <Grid ColumnDefinitions="130,*,Auto" IsVisible="{Binding HasLooseTables}">
@@ -99,7 +99,7 @@
             </ItemsControl>
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Button Classes="small" Content="ADD TABLE FOLDER…" Command="{Binding AddTableFolderCommand}"
-                      ToolTip.Tip="Pick another folder that holds (or will hold) VPX tables, one sub-folder each, on any drive. Its tables show up in My Tables and the VR lobby." />
+                      ToolTip.Tip="Pick another folder that holds (or will hold) VPX tables, one sub-folder each, on any drive. Its tables show up in My Tables and the Pinball Lobby." />
               <Button Classes="small" Content="RECHECK" Command="{Binding App.RecheckSetupCommand}"
                       ToolTip.Tip="Looks at these folders again, after you've changed them outside the app." />
               <TextBlock Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding TableFoldersStatus}" />
@@ -136,7 +136,7 @@
         <Border Classes="panel">
           <StackPanel Spacing="8">
             <CheckBox IsChecked="{Binding App.Play.ApplyVpxSettings}"
-                      Content="Apply VR Table Manager's VPX settings"
+                      Content="Apply VP Table Manager's VPX settings"
                       ToolTip.Tip="On: VPX uses your VPinballX.ini with the manager's VR and desktop settings on top. Off: VPX loads its normal VPinballX.ini without the manager's settings layers or per-launch VPX overrides. Your saved manager settings are kept if you turn this back on." />
             <TextBlock Classes="muted" TextWrapping="Wrap"
                        Text="Off: VPX uses VPinballX.ini alone, without the manager's VR or desktop INI layers, including VR graphics and fit settings. Saved manager settings are kept for when you turn this back on." />

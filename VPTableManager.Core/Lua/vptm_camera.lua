@@ -1,4 +1,4 @@
--- VR Table Manager: steady camera for Pinball FX / Pinball M.
+-- VP Table Manager: steady camera for Pinball FX / Pinball M.
 -- Installed by the app before each VR launch; a changed copy is kept as vptm_camera.lua.bak.
 --
 -- The game flies its camera about (zooming onto a table, moving round the menu room), which in a

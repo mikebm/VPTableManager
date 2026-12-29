@@ -1,4 +1,4 @@
--- VR Table Manager: which table is loaded in Pinball FX / Pinball M.
+-- VP Table Manager: which table is loaded in Pinball FX / Pinball M.
 -- Installed by the app before each VR launch.
 --
 -- A few times a second this asks the game which table is active and writes it to UEVR's log when it changes:

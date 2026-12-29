@@ -30,7 +30,7 @@
   <ItemGroup>
     <!-- What VrTableManager.exe passes on (LegacyLauncher). -->
     <Compile Include="..\LegacyLauncher\Forward.cs" Link="Forward.cs" />
-    <!-- The VR lobby's 100-table test fixture (plain .NET, no Godot). -->
+    <!-- The Pinball Lobby's 100-table test fixture (plain .NET, no Godot). -->
     <Compile Include="..\PinballLobby\tests\LobbyFixture.cs" Link="LobbyFixture.cs" />
   </ItemGroup>
 </Project>

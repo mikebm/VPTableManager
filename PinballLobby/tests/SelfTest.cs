@@ -681,7 +681,7 @@ public static class SelfTest
 
         // ---- Attract sound (the tiny WAV written at the start) ----------------------------
         var musicWas = lobby.Settings.AttractMusicSeconds;
-        lobby.Settings.AttractMusicSeconds = 7; // Setup → VR lobby → Music length
+        lobby.Settings.AttractMusicSeconds = 7; // Setup → Pinball Lobby → Music length
         lobby.Select(mmIndex);
         await Seconds(lobby, 2.5); // ring settles (~0.8 s), then the sound waits 0.8 s
         Check(

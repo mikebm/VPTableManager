@@ -4,7 +4,7 @@ using VPTableManager.Models;
 namespace VPTableManager.Services;
 
 /// <summary>
-/// A table's attract/theme music for the VR lobby, taken from the community files PinUP Popper and
+/// A table's attract/theme music for the Pinball Lobby, taken from the community files PinUP Popper and
 /// PinballX use: the catalog's sound files (plain .mp3 links) or its media packs, which keep the table
 /// audio as <c>Audio\&lt;table&gt;.mp3</c> (PinUP) or <c>Table Audio\&lt;table&gt;.mp3</c> (PinballX/HyperPin)
 /// among large videos. Only that one audio file is kept, as <c>&lt;table folder&gt;\music\attract.&lt;ext&gt;</c>,

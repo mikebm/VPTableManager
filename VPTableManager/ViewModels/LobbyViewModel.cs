@@ -6,22 +6,22 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// The VR lobby: launching it, and Setup → VR lobby.
+// The Pinball Lobby: launching it, and Setup → Pinball Lobby.
 public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(app)
 {
-    /// <summary>The VR lobby records a ROM table's music itself, one at a time, when you stop on one that has none yet (the fallback).</summary>
+    /// <summary>The Pinball Lobby records a ROM table's music itself, one at a time, when you stop on one that has none yet (the fallback).</summary>
     [ObservableProperty]
     public partial bool LobbyRecordsRomAudio { get; set; }
 
-    /// <summary>The VR lobby plays lobby videos on the playfields of the cabinets in view.</summary>
+    /// <summary>The Pinball Lobby plays lobby videos on the playfields of the cabinets in view.</summary>
     [ObservableProperty]
     public partial bool LobbyPlayfieldVideos { get; set; }
 
-    /// <summary>The VR lobby shows a loading screen until the picked table takes the headset over.</summary>
+    /// <summary>The Pinball Lobby shows a loading screen until the picked table takes the headset over.</summary>
     [ObservableProperty]
     public partial bool LobbyWaitsForTable { get; set; }
 
-    /// <summary>The VR lobby stays open, hidden, while you play, and takes the headset back when the table closes.</summary>
+    /// <summary>The Pinball Lobby stays open, hidden, while you play, and takes the headset back when the table closes.</summary>
     [ObservableProperty]
     public partial bool LobbyStaysOpen { get; set; }
 
@@ -29,11 +29,11 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
     [ObservableProperty]
     public partial bool LobbyLoadingVideos { get; set; }
 
-    /// <summary>Every table stands on the generic cabinet in the VR lobby, not the VR cabinet built into its file.</summary>
+    /// <summary>Every table stands on the generic cabinet in the Pinball Lobby, not the VR cabinet built into its file.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(LobbyOwnCabinets))]
     public partial bool LobbyGenericCabinets { get; set; }
 
-    /// <summary>The VR lobby shows table details and high scores below titles.</summary>
+    /// <summary>The Pinball Lobby shows table details and high scores below titles.</summary>
     [ObservableProperty]
     public partial bool LobbyShowTableDetails { get; set; }
 
@@ -101,7 +101,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
     }
 
     /// <summary>
-    /// The VR lobby's passthrough switch. It lives in the lobby's state file, not the settings, so it's the same
+    /// The Pinball Lobby's passthrough switch. It lives in the lobby's state file, not the settings, so it's the same
     /// switch as left grip + Y in the lobby.
     /// </summary>
     [ObservableProperty]
@@ -138,7 +138,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
     partial void OnLobbyPlayfieldVideosChanged(bool value) =>
         SaveSetting(s => s.LobbyPlayfieldVideos = value);
 
-    /// <summary>The VR lobby's cabinets in view show their tables' own 3D toys, and no playfield has parallax.</summary>
+    /// <summary>The Pinball Lobby's cabinets in view show their tables' own 3D toys, and no playfield has parallax.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(LobbyParallax))]
     public partial bool LobbyTableToys { get; set; }
 
@@ -159,7 +159,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
     partial void OnLobbyLoadingVideosChanged(bool value) =>
         SaveSetting(s => s.LobbyLoadingVideos = value);
 
-    /// <summary>The VR lobby drives the cabinet's feedback (solenoids, lights …) through the player's DOF.</summary>
+    /// <summary>The Pinball Lobby drives the cabinet's feedback (solenoids, lights …) through the player's DOF.</summary>
     [ObservableProperty]
     public partial bool LobbyDof { get; set; }
 
@@ -256,7 +256,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
         LobbyCabinetScale = s.LobbyCabinetScalePercent;
     }
 
-    // ---- VR lobby ------------------------------------------------------------------
+    // ---- Pinball Lobby ------------------------------------------------------------------
 
     [ObservableProperty]
     public partial bool IsLobbyRunning { get; set; }
@@ -274,7 +274,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
         if (App.Media.IsBatchRecording && App.Media.BatchUsesVpx)
         {
             App.Status.Text =
-                "Tables are being recorded in VPX: wait for them, or press STOP, then launch the VR lobby.";
+                "Tables are being recorded in VPX: wait for them, or press STOP, then launch the Pinball Lobby.";
             return;
         }
 
@@ -287,21 +287,21 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
         if (IsPreparingLobbyTables)
         {
             App.Status.Text =
-                "Tables are being prepared for the VR lobby: wait for it, or cancel it under Downloads, then launch.";
+                "Tables are being prepared for the Pinball Lobby: wait for it, or cancel it under Downloads, then launch.";
             return;
         }
 
         if (IsGeneratingAttractMusic)
         {
             App.Status.Text =
-                "Attract music is being recorded: wait for it, or cancel it under Downloads, then launch the VR lobby.";
+                "Attract music is being recorded: wait for it, or cancel it under Downloads, then launch the Pinball Lobby.";
             return;
         }
 
         if (App.Play.IsPatching)
         {
             App.Status.Text =
-                "Tables are being patched for VR play: wait for it, then launch the VR lobby.";
+                "Tables are being patched for VR play: wait for it, then launch the Pinball Lobby.";
             return;
         }
 
@@ -327,7 +327,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
         if (dotnetError != null)
         {
             // Without one Godot opens a black, empty lobby with no error to go on.
-            var missing = new JobItem("VR lobby");
+            var missing = new JobItem("Pinball Lobby");
             App.Downloads.Jobs.Insert(0, missing);
             missing.Finish(dotnetError, error: true);
             App.Status.Text = "";
@@ -343,7 +343,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
         IsLobbyRunning = true;
         // Listed under Downloads only while it's being prepared (first-time Godot download, a rebuild) or if it
         // fails: once the lobby is up there's nothing to follow, and a finished entry would need clearing.
-        var job = new JobItem("VR lobby");
+        var job = new JobItem("Pinball Lobby");
         App.Downloads.Jobs.Insert(0, job);
         var hidden = false;
         try
@@ -365,16 +365,16 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
             App.Downloads.Jobs.Remove(job);
             App.Status.Text = cabinet
                 ? "Cabinet lobby running. This window comes back when you quit the lobby."
-                : "VR lobby running. Put your headset on; this window comes back when you quit the lobby.";
+                : "Pinball Lobby running. Put your headset on; this window comes back when you quit the lobby.";
             Ui.HideForPlay();
             hidden = true;
             await WaitForLobbySessionAsync(lobby, program.ProcessName);
-            App.Status.Text = "Back from the VR lobby.";
+            App.Status.Text = "Back from the Pinball Lobby.";
         }
         catch (OperationCanceledException)
         {
             App.Downloads.Jobs.Remove(job);
-            App.Status.Text = "VR lobby cancelled.";
+            App.Status.Text = "Pinball Lobby cancelled.";
         }
         catch (Exception e)
         {
@@ -433,7 +433,7 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
         }
     }
 
-    // ---- Loading video: every table (Setup → VR lobby) ----
+    // ---- Loading video: every table (Setup → Pinball Lobby) ----
 
     /// <summary>"Loading video for every table: 24 s, with sound" or "None…".</summary>
     [ObservableProperty]

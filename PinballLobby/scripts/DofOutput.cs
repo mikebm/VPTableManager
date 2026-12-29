@@ -50,7 +50,7 @@ public sealed class DofOutput
             {
                 _saidOff = true; // once: the lobby starts DOF again after every table
                 GD.Print(
-                    $"DOF: off (Setup → VR lobby → Cabinet feedback, read from {settings.SourcePath ?? AppSettings.DefaultPath})"
+                    $"DOF: off (Setup → Pinball Lobby → Cabinet feedback, read from {settings.SourcePath ?? AppSettings.DefaultPath})"
                 );
             }
 

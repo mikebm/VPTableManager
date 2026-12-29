@@ -1,4 +1,4 @@
--- VR Table Manager: Quest (VR) controllers for Pinball FX / Pinball M.
+-- VP Table Manager: Quest (VR) controllers for Pinball FX / Pinball M.
 -- Installed by the app before each VR launch when Quest controllers are turned on in Setup; a changed
 -- copy is kept as vptm_quest.lua.bak.
 --

@@ -1,6 +1,6 @@
 using VPTableManager.Lobby;
 
-/// <summary>Cabinet buttons in the VR lobby, read from the player's VPX controls (CabinetButtons).</summary>
+/// <summary>Cabinet buttons in the Pinball Lobby, read from the player's VPX controls (CabinetButtons).</summary>
 public class CabinetButtonsTests
 {
     [Fact]

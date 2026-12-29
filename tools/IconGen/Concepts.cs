@@ -8,7 +8,7 @@ static class Concepts
 {
     public static readonly string[] Names =
     [
-        "Dot-matrix VR",
+        "Dot-matrix VP",
         "Flipper & ball",
         "Headset DMD",
         "Cabinet",
@@ -23,7 +23,7 @@ static class Concepts
         switch (concept)
         {
             case 0:
-                DotMatrixVr(c, small);
+                DotMatrixVp(c, small);
                 break;
             case 1:
                 FlipperAndBall(c, small);
@@ -115,11 +115,11 @@ static class Concepts
         c.DrawCircle(x, y, r, dot);
     }
 
-    // ---- 1. "VR" in 5x7 dot-matrix characters ----
+    // ---- 1. "VP" in 5x7 dot-matrix characters ----
     static readonly string[] V = ["X...X", "X...X", "X...X", "X...X", ".X.X.", ".X.X.", "..X.."];
-    static readonly string[] R = ["XXXX.", "X...X", "X...X", "XXXX.", "X.X..", "X..X.", "X...X"];
+    static readonly string[] P = ["XXXX.", "X...X", "X...X", "XXXX.", "X....", "X....", "X...."];
 
-    static void DotMatrixVr(SKCanvas c, bool small)
+    static void DotMatrixVp(SKCanvas c, bool small)
     {
         const int cols = 11,
             rows = 7;
@@ -132,7 +132,7 @@ static class Concepts
         {
             for (var col = 0; col < cols; col++)
             {
-                var lit = col < 5 ? V[row][col] == 'X' : col > 5 && R[row][col - 6] == 'X';
+                var lit = col < 5 ? V[row][col] == 'X' : col > 5 && P[row][col - 6] == 'X';
                 var x = x0 + col * pitch;
                 var y = y0 + row * pitch;
                 if (lit)
