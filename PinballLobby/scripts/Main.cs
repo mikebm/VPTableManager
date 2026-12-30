@@ -1221,7 +1221,7 @@ public partial class Main : Node3D
 
     public void JumpToGroup(int g)
     {
-        if (g < 0 || g >= Groups.Count)
+        if (PickingPlayer || g < 0 || g >= Groups.Count)
         {
             return;
         }
@@ -1235,6 +1235,12 @@ public partial class Main : Node3D
     /// <summary>To the next (1) or previous (-1) letter, or manufacturer / decade, going round past the ends.</summary>
     void JumpBy(int direction)
     {
+        if (PickingPlayer)
+        {
+            MovePlayer(direction);
+            return;
+        }
+
         Select(LobbyNav.JumpWrap(Groups, Selected, direction));
         ShowFlash();
         _dof.Pulse(direction > 0 ? LobbyDof.PageNext : LobbyDof.PagePrior);
@@ -1380,6 +1386,7 @@ public partial class Main : Node3D
         _backboxFor = null;
         _settled = 0;
         _wheel.OnSelectionChanged();
+        PlayersFollowSelection();
         UpdateList();
         if (Shown.Count == 0)
         {
@@ -1461,6 +1468,12 @@ public partial class Main : Node3D
     /// </summary>
     public void Step(int steps)
     {
+        if (PickingPlayer)
+        {
+            MovePlayer(steps);
+            return;
+        }
+
         var n = Shown.Count;
         if (n < 2 || steps == 0)
         {
@@ -1522,7 +1535,7 @@ public partial class Main : Node3D
     /// <summary>Picks a different table at random from what's shown (Y on the controller, Ctrl+R or ? on the keyboard).</summary>
     public void SelectRandom()
     {
-        if (Shown.Count < 2)
+        if (PickingPlayer || Shown.Count < 2)
         {
             return;
         }
@@ -1534,6 +1547,11 @@ public partial class Main : Node3D
 
     public void CycleFilter()
     {
+        if (PickingPlayer)
+        {
+            return;
+        }
+
         var current = Shown.Count > 0 ? Shown[Selected].Id : "";
         // The built-in filters, then your collections and smart ones from the manager.
         State.RefreshCollections();
@@ -1601,7 +1619,7 @@ public partial class Main : Node3D
 
     public void ToggleFavourite()
     {
-        if (Shown.Count == 0)
+        if (PickingPlayer || Shown.Count == 0)
         {
             return;
         }
@@ -2359,6 +2377,10 @@ public partial class Main : Node3D
         if (LobbyLauncher.CheckReady(t, Settings) is { } problem)
         {
             ShowError(problem);
+            return;
+        }
+        if (PickingPlayer ? !await UsePlayerAsync(t) : AskPlayer(t))
+        {
             return;
         }
         _launching = true;

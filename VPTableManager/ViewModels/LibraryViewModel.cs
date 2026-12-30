@@ -1619,6 +1619,88 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             vpx[i].MoreScores = scores[i].Count > 1 ? scores[i][1].Replace("  ·  ", "\n") : "";
         }
         SaveTableList();
+        await ReadHomeTeamAsync(items);
+    }
+
+    /// <summary>HomeTeam was installed, or its players changed: the cards of its tables read it again.</summary>
+    internal void HomeTeamChanged() => _ = ReadHomeTeamAsync(_allInstalled);
+
+    ((DateTime, DateTime)?, DateTime?)? _homeTeamStamp;
+
+    /// <summary>When HomeTeam's files, and the saved games of the tables it covers, last changed.</summary>
+    ((DateTime, DateTime)?, DateTime?) HomeTeamStamp(IEnumerable<InstalledTable> tables) =>
+        (
+            HomeTeam.Data(Settings)?.Stamp(),
+            tables
+                .Where(t => HomeTeam.TitleFor(t.Manifest) != null)
+                .Max(HomeTeamSwitch.SavedAt)
+        );
+
+    /// <summary>The window is back: the lobby may have changed the player, or a game earned achievements.</summary>
+    internal async Task CheckHomeTeamAsync()
+    {
+        if (!_allInstalled.Any(i => HomeTeam.TitleFor(i.Table.Manifest) != null))
+        {
+            return;
+        }
+        var tables = _allInstalled.Select(i => i.Table).ToList();
+        if (await Task.Run(() => HomeTeamStamp(tables)) != _homeTeamStamp)
+        {
+            HomeTeamChanged();
+        }
+    }
+
+    /// <summary>Reads the default player's achievements for these tables' cards.</summary>
+    async Task ReadHomeTeamAsync(IReadOnlyList<InstalledItem> items)
+    {
+        var tables = items.Where(i => HomeTeam.TitleFor(i.Table.Manifest) != null).ToList();
+        if (tables.Count == 0)
+        {
+            return;
+        }
+        var found = tables.Select(i => i.Table).ToList();
+        var (counts, on, stamp, isPlaying) = await Task.Run(() =>
+        {
+            // First: a change made while this reads is then found the next time.
+            var stamp = HomeTeamStamp(found);
+            var data = HomeTeam.Data(Settings);
+            var isPlaying = Launcher.IsVpxRunning(Settings); // the game may be saving: its file isn't opened
+            return (
+                Leaderboards.AchievementCounts(Settings, [.. found.Select(t => t.Manifest)]),
+                found.Select(t => !isPlaying && data != null && HomeTeamSwitch.IsOn(t)).ToList(),
+                stamp,
+                isPlaying
+            );
+        });
+        if (ReferenceEquals(items, _allInstalled))
+        {
+            // Not after reading only some of the cards. After VPX closes they're read again.
+            _homeTeamStamp = isPlaying ? null : stamp;
+        }
+        var installed = stamp.Item1 != null;
+        for (var i = 0; i < tables.Count; i++)
+        {
+            var item = tables[i];
+            var (count, summary) = counts[i];
+            item.CanSwitchAchievements = installed && HomeTeam.IsOn(Settings);
+            item.AchievementsSetupHeader =
+                installed ? "Set up players and HomeTeam…" : "Get Stern achievements…";
+            var isOn = isPlaying ? item.AchievementsOn : on[i];
+            item.AchievementsOn = isOn;
+            item.AchievementsInfo =
+                count == "" ? ""
+                : isOn ? "Achievements: " + count
+                : count.StartsWith("0 ", StringComparison.Ordinal) ? "Achievements: off"
+                : $"Achievements: {count} (off)";
+            item.AchievementsTip =
+                summary
+                + (
+                    isOn
+                        ? ""
+                        : "\n\nAchievements are off in this game. Turn them on in ⋯ → Scores & achievements."
+                )
+                + "\n\nClick to see them all.";
+        }
     }
 
     /// <summary>A desktop table has closed: its high scores and size may have changed.</summary>

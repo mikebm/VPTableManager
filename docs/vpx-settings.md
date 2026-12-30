@@ -66,7 +66,7 @@ Some settings are better changed on Setup, because the app writes them before ev
 
 For Stern SPIKE 2 tables on desktop, the app sets `[ScoreView] ScoreViewOutput` to 2 and picks a place for the window, so the machine's LCD shows. It leaves them alone if you've set `ScoreViewOutput` yourself. To hide the LCD, set it to 0 in the desktop file.
 
-For tables that run with VPMU, `Enable` in `[Plugin.VPMU]` is always set to 1 when they start.
+For tables that run with VPMU, `Enable` in `[Plugin.VPMU]` is always set to 1 when they start. With [HomeTeam](stern-achievements.md) installed, `Enable` in `[Plugin.VPMUNet]` is set to 1 for the SPIKE 2 tables it supports, or to 0 if you turned HomeTeam off.
 
 The app also picks `[PlayerVR] AddBackglass` at each VR launch for many tables, so the value in the VR file may not be used. To choose it for one table, use that table's settings.
 

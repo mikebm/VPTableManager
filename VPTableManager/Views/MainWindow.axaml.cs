@@ -156,6 +156,7 @@ public partial class MainWindow : Window, IUiHost
         };
         // After a table: it was played, so the lists may have changed.
         Activated += (_, _) => _vm.Couch.Refresh();
+        Activated += (_, _) => _vm.HomeTeam.WindowActivated();
         _vm.Play.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(PlayViewModel.Mode))

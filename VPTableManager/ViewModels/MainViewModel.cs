@@ -41,6 +41,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public UpdatesViewModel Updates { get; }
     public MaintenanceViewModel Maintenance { get; }
     public LeaderboardsViewModel Leaderboards { get; }
+    public HomeTeamViewModel HomeTeam { get; }
     public DofViewModel Dof { get; }
 
     readonly ChildViewModel[] _children;
@@ -84,6 +85,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             Updates = new(this),
             Maintenance = new(this),
             Leaderboards = new(this),
+            HomeTeam = new(this),
             Dof = new(this),
         ];
         Status.BusyChanged += Library.SetBusy;

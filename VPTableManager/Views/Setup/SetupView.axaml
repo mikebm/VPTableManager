@@ -176,6 +176,8 @@
               </StackPanel>
             </Grid>
           </RadioButton>
+
+          <TextBlock Classes="railGroup" Text="SCORES" />
           <RadioButton Classes="setupNav" GroupName="setupNav"
                        IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=leaderboards}">
             <Grid ColumnDefinitions="30,*">
@@ -183,6 +185,16 @@
               <StackPanel Grid.Column="1">
                 <TextBlock Classes="navTitle" Text="Leaderboards" />
                 <TextBlock Classes="navSub" Text="Online scores, PINemHi" />
+              </StackPanel>
+            </Grid>
+          </RadioButton>
+          <RadioButton Classes="setupNav" GroupName="setupNav"
+                       IsChecked="{Binding SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=hometeam}">
+            <Grid ColumnDefinitions="30,*">
+              <TextBlock Classes="navNum" Text="16" />
+              <StackPanel Grid.Column="1">
+                <TextBlock Classes="navTitle" Text="Stern Achievements" />
+                <TextBlock Classes="navSub" Text="SPIKE 2 tables, HomeTeam" />
               </StackPanel>
             </Grid>
           </RadioButton>
@@ -222,6 +234,8 @@
       <setup:OtherGamesSection DataContext="{Binding OtherGames}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=uevr}" />
       <!-- 15 Leaderboards -->
       <setup:LeaderboardsSection DataContext="{Binding Leaderboards}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=leaderboards}" />
+      <!-- 16 Stern Achievements -->
+      <setup:HomeTeamSection DataContext="{Binding HomeTeam}" IsVisible="{Binding $parent.((vm:MainViewModel)DataContext).SetupSection, Converter={x:Static v:Converters.SectionIs}, ConverterParameter=hometeam}" />
     </Panel>
   </Grid>
 </UserControl>

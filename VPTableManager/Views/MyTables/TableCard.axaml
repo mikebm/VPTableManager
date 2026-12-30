@@ -181,7 +181,7 @@
             <Button Grid.Column="0" Classes="primary" Content="{Binding Owner.Library.PlayLabel}" IsVisible="{Binding CanPlay}"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                     Command="{Binding Owner.Play.PlayCommand}" CommandParameter="{Binding}" />
-          <Button x:Name="MoreButton" Grid.Column="1" IsEnabled="{Binding IsChecked}" Classes="small" Content="⋯" FontSize="20" Padding="12,0" Margin="8,0,0,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" ToolTip.Tip="More: add-ons, collections, Pinball Lobby media, artwork, table settings, folders">
+          <Button x:Name="MoreButton" Grid.Column="1" IsEnabled="{Binding IsChecked}" Classes="small" Content="⋯" FontSize="20" Padding="12,0" Margin="8,0,0,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" ToolTip.Tip="More: add-ons, scores and achievements, collections, Pinball Lobby media, artwork, table settings, folders">
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedLeft">
                 <!-- Grouped: playing in the other modes, what the card's buttons do (compact cards only), add-ons, Pinball Lobby media, artwork,
@@ -464,8 +464,12 @@
                   <MenuItem Header="Open the artwork folder" Command="{Binding Owner.Media.OpenArtworkFolderCommand}" CommandParameter="{Binding}" />
                   <MenuItem Header="Remove my pictures" IsVisible="{Binding HasUserArtwork}" Command="{Binding Owner.Media.RemoveUserArtworkCommand}" CommandParameter="{Binding}" />
                 </MenuItem>
-                <MenuItem Header="High scores…" IsVisible="{Binding IsVpx}" Command="{Binding Owner.Leaderboards.ShowCommand}" CommandParameter="{Binding}" />
-                <MenuItem Header="Table settings" IsVisible="{Binding IsVpx}">
+                <MenuItem Header="Scores &amp; achievements" IsVisible="{Binding IsVpx}">
+                  <MenuItem Header="High scores…" Command="{Binding Owner.Leaderboards.ShowCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="Achievements…" IsVisible="{Binding CanSwitchAchievements}" Command="{Binding Owner.Leaderboards.ShowAchievementsCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{Binding SwitchAchievementsHeader}" IsVisible="{Binding CanSwitchAchievements}" IsEnabled="{Binding !IsBusy}"
+                            ToolTip.Tip="Changes the game's Home Team settings, as its operator menu does. Close VPX first."
+                            Command="{Binding Owner.Library.SwitchAchievementsCommand}" CommandParameter="{Binding}" />
                   <MenuItem Header="{Binding PinemhiMenuHeader}" IsVisible="{Binding PinemhiAvailable}" ItemsSource="{Binding PinemhiChoices}" ToolTip.Tip="{Binding PinemhiTip}">
                     <MenuItem.ItemTemplate>
                       <DataTemplate x:DataType="vm:PinemhiChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
@@ -477,6 +481,12 @@
                       </Style>
                     </MenuItem.Styles>
                   </MenuItem>
+                  <Separator />
+                  <MenuItem Header="{Binding AchievementsSetupHeader}" IsVisible="{Binding AchievementsSetupHeader, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Command="{Binding Owner.OpenSetupCommand}" CommandParameter="hometeam" />
+                  <MenuItem Header="Set up PINemHi…" Command="{Binding Owner.OpenSetupCommand}" CommandParameter="leaderboards" />
+                </MenuItem>
+                <MenuItem Header="Table settings" IsVisible="{Binding IsVpx}">
                   <MenuItem Header="{Binding ScaleMenuHeader}" ItemsSource="{Binding ScaleChoices}">
                     <MenuItem.ItemTemplate>
                       <DataTemplate x:DataType="vm:TableScaleChoice">
@@ -596,6 +606,11 @@
                   ToolTip.Tip="{Binding MoreScores}">
             <TextBlock Classes="dmd" FontSize="13" Text="{Binding TopScore}" TextTrimming="CharacterEllipsis" />
           </Border>
+          <Button Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left" ToolTip.Tip="{Binding AchievementsTip}"
+                  Command="{Binding Owner.Leaderboards.ShowAchievementsCommand}" CommandParameter="{Binding}"
+                  IsVisible="{Binding AchievementsInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="mono" FontWeight="Normal" LetterSpacing="0" Text="{Binding AchievementsInfo}" TextTrimming="CharacterEllipsis" />
+          </Button>
           <Panel IsVisible="{Binding Owner.Library.ShowCardDetails}">
             <TextBlock Classes="mono" Text="{Binding DiskInfo}" TextTrimming="CharacterEllipsis"
                        IsVisible="{Binding DiskInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

@@ -37,7 +37,7 @@ A table you pick plays the way VPX is set up for your cabinet, using the backgla
 | Y | Ctrl+R or ? | A random table |
 | B | Tab | Next filter |
 | Right grip | F | Favourite / unfavourite (a ★ shows over the cabinet) |
-| Click the left stick | Ctrl+L | The next [high scores](leaderboards.md), with PINemHi on |
+| Click the left stick | Ctrl+L | The next [high scores](leaderboards.md), with PINemHi or [Stern achievements](stern-achievements.md) |
 | Hold left grip, left stick up / down | + / − | Raise / lower yourself |
 | Hold left grip, click left stick | Home | Reset your height |
 | Hold left grip, press Y | Ctrl+P | [Passthrough](#passthrough) on or off |
@@ -60,6 +60,8 @@ Open it by clicking the right stick or tapping Menu (on a cabinet, tap Exit; on 
 - The filter button changes what's listed; the filter's name is at the top.
 
 It's closed each time you launch the lobby.
+
+With [Stern achievements](stern-achievements.md#players) and more than one player, the same panel asks who is playing before a table with achievements starts.
 
 ## Getting around a big collection
 

@@ -11,7 +11,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="15 · OTHER" />
+          <TextBlock Classes="eyebrow" Text="15 · SCORES" />
           <TextBlock Classes="display" FontSize="42" Text="Leaderboards" />
           <TextBlock Classes="body" TextWrapping="Wrap"
                      Text="Optional online high scores through PINemHi (pinemhi.com), a free community service for Visual Pinball." />
@@ -53,7 +53,7 @@
             <CheckBox Content="Use PINemHi: my new scores are sent to pinemhi.com under my name when I quit a table" IsChecked="{Binding Enabled}" />
             <CheckBox Content="For every table it supports (a table can still be switched off in its ⋯ menu)" IsChecked="{Binding AllTables}" IsEnabled="{Binding Enabled}" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="With this off for all tables, switch tables on one at a time: ⋯ → Table settings → PINemHi. It works with ROM tables PINemHi knows, and with tables without a ROM whose script has PINemHi's code; those show a PINEMHI badge. Only new scores made from now on are sent." />
+                       Text="With this off for all tables, switch tables on one at a time: ⋯ → Scores &amp; achievements → PINemHi. It works with ROM tables PINemHi knows, and with tables without a ROM whose script has PINemHi's code; those show a PINEMHI badge. Only new scores made from now on are sent." />
             <TextBlock Classes="muted" TextWrapping="Wrap"
                        Text="While a table plays, the app runs PINemHi's monitor, points it at the table's scores, and moves its hotkeys to keys no keyboard has, then puts your PINemHi settings back. Its F3 key can't be moved, so F3 shouldn't reach VPX during play." />
           </StackPanel>

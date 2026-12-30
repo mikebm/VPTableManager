@@ -1,0 +1,101 @@
+<!-- Setup → 16 Stern Achievements (HomeTeam, the vpmu-net plugin). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VPTableManager.ViewModels"
+             x:Class="VPTableManager.Views.Setup.HomeTeamSection"
+             x:DataType="vm:HomeTeamViewModel">
+  <ScrollViewer>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="980" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Classes="setupPage">
+        <StackPanel Classes="setupHead">
+          <TextBlock Classes="eyebrow" Text="16 · SCORES" />
+          <TextBlock Classes="display" FontSize="42" Text="Stern Achievements" />
+          <TextBlock Classes="body" TextWrapping="Wrap"
+                     Text="The achievements of the real machines, for Stern SPIKE 2 tables that run with VPMU. It works like Stern's Insider Connected, but everything is kept on this PC, and nothing goes to Stern's app or website. It's done by HomeTeam, a free plugin for Visual Pinball X made by bennball3." />
+        </StackPanel>
+
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="1. Install HomeTeam" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="GET HOMETEAM opens its page on mega.nz in your browser. Click Download there, and the app installs the file when it's saved (about 150 MB). If you already have the file, or a newer version, click I HAVE THE FILE. To update, install the newer file: your players, achievements and scores are kept." />
+            <WrapPanel>
+              <Button Content="INSTALL VPMU" Margin="0,0,8,0" Command="{Binding InstallVpmuCommand}" IsVisible="{Binding NeedsVpmu}" />
+              <Button Content="{Binding InstallText}" Margin="0,0,8,0" Command="{Binding InstallCommand}" IsEnabled="{Binding !IsInstalling}" />
+              <Button Content="I HAVE THE FILE…" Command="{Binding ChooseFileCommand}" IsEnabled="{Binding !IsInstalling}" />
+            </WrapPanel>
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding Status}" />
+            <TextBlock Classes="body" Foreground="{StaticResource Lamp}" TextWrapping="Wrap"
+                       Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <CheckBox Content="Use HomeTeam for the tables it supports" IsChecked="{Binding Enabled}" IsVisible="{Binding Installed}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel" IsVisible="{Binding Installed}">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="2. Players" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Player 1 is the one the game signs in. With more than one player, the Pinball Lobby asks who is playing before a table with achievements starts." />
+            <ItemsControl ItemsSource="{Binding Players}" IsEnabled="{Binding CanEditPlayers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HomeTeamPlayerRow">
+                  <Grid ColumnDefinitions="*,90,130,Auto,Auto" Margin="0,0,0,6">
+                    <TextBox Text="{Binding Name}" MaxLength="30" PlaceholderText="Name" />
+                    <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding Initials}" MaxLength="3" PlaceholderText="Initials" />
+                    <ComboBox Grid.Column="2" Margin="8,0,0,0" HorizontalAlignment="Stretch" ItemsSource="{Binding Colors}" SelectedItem="{Binding Color}"
+                              ToolTip.Tip="The player's colour in the game's player menu (Home Team)" />
+                    <RadioButton Grid.Column="3" Margin="12,0,0,0" Content="Player 1" GroupName="homeTeamDefault" IsChecked="{Binding IsDefault}" />
+                    <Button Grid.Column="4" Classes="small danger" Margin="12,0,0,0" VerticalAlignment="Center" Content="REMOVE"
+                            Command="{Binding $parent[ItemsControl].((vm:HomeTeamViewModel)DataContext).RemovePlayerCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <WrapPanel>
+              <Button Classes="small" Content="ADD A PLAYER" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding AddPlayerCommand}" IsEnabled="{Binding CanEditPlayers}" />
+              <Button Classes="small" Content="RELOAD" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding ReloadPlayersCommand}"
+                      ToolTip.Tip="Read the players again. Changes you haven't saved are lost." />
+              <Button Content="SAVE" Command="{Binding SavePlayersCommand}" IsEnabled="{Binding CanEditPlayers}" />
+            </WrapPanel>
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding PlayersStatus}"
+                       IsVisible="{Binding PlayersStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel" IsVisible="{Binding Installed}">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="3. Turn it on in each game" />
+            <CheckBox Content="Turn achievements on in each game" IsChecked="{Binding TurnOnInGames}" />
+            <TextBlock Classes="body" TextWrapping="Wrap"
+                       Text="The app turns achievements on the first time you start each table. It does this once, so if you turn them off in a game, they stay off." />
+            <TextBlock Classes="body" TextWrapping="Wrap"
+                       Text="To turn them on or off in one game, click ⋯ → Scores &amp; achievements on its card in My Tables. Or set this in the game's operator menu while you play. The game calls it Home Team:" />
+            <TextBlock Classes="mono" TextWrapping="Wrap" Text="ENABLE HOME TEAM = 2" />
+            <TextBlock Classes="mono" TextWrapping="Wrap" Text="HOME TEAM MENU LOGS IN USER #1 = 1" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="The second one signs player 1 in for you. Without it, choose your player in the game's Home Team menu each time. With no player chosen you play as a guest, and nothing is saved. Some games, such as Dungeons &amp; Dragons, need the player menu opened first: hold the left flipper or press the lockbar button, then press Start." />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Your achievements show on the table's card in My Tables. Point at them for the newest ones, or click them to see all. They're in the Pinball Lobby too." />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="panel" IsVisible="{Binding Installed}">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="4. HomeTeam's dashboard" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="This starts the HomeTeam service, so you can view achievements and scores in its dashboard. The dashboard opens in your browser." />
+            <WrapPanel>
+              <Button Content="{Binding OpenDashboardText}" Margin="0,0,8,0" Command="{Binding OpenDashboardCommand}" />
+              <Button Content="STOP DASHBOARD" Command="{Binding StopDashboardCommand}" IsVisible="{Binding DashboardRunning}" />
+            </WrapPanel>
+            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding DashboardText}"
+                       IsVisible="{Binding DashboardText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

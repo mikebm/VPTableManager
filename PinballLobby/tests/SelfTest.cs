@@ -301,6 +301,71 @@ public static class SelfTest
         }
     }
 
+    /// <summary>"Who is playing?" before a Home Team table with more than one player.</summary>
+    static async Task PlayersCheck(Main lobby)
+    {
+        var table = lobby.Shown[lobby.Selected];
+        var manifest = table.Source.Manifest;
+        var (wasVpmu, wasRoms) = (manifest.UsesVpmu, manifest.RomNames);
+        var wasPrefs = System.Environment.GetEnvironmentVariable("VPTM_VPX_PREFS");
+        var prefs = Path.Combine(OS.GetUserDataDir(), "selftest-vpx");
+        var plugin = Path.Combine(prefs, "10.9", "plugins", "vpmu-net");
+        var team = Path.Combine(plugin, "data", "hometeam.json");
+        Directory.CreateDirectory(Path.Combine(plugin, "data"));
+        File.WriteAllText(Path.Combine(plugin, "plugin.cfg"), "");
+        const string ann = "11111111-1111-4111-8111-111111111111",
+            bob = "22222222-2222-4222-8222-222222222222";
+        File.WriteAllText(
+            team,
+            $$"""{"members":[{"name":"Ann","initials":"ANN","uuid":"{{ann}}","default":true},{"name":"Bob","initials":"BOB","uuid":"{{bob}}"}]}"""
+        );
+        try
+        {
+            System.Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", prefs);
+            Check(!lobby.AskPlayer(table), "no player question for a table without Home Team");
+            manifest.UsesVpmu = true;
+            manifest.RomNames = ["dnd_111h"];
+            var middle = lobby.ListText.Count / 2;
+            var selected = lobby.Selected;
+            Check(
+                lobby.AskPlayer(table) && lobby.ListShown && lobby.ListText[middle] == "Ann",
+                "a Home Team table asks who is playing, starting with the last player"
+            );
+            lobby.Step(1);
+            lobby.JumpToKey('A');
+            lobby.SelectRandom();
+            Check(
+                lobby.ListText[middle] == "Bob" && lobby.Selected == selected,
+                "moving goes through the players, not the tables"
+            );
+            Check(
+                await lobby.UsePlayerAsync(table)
+                    && !lobby.ListShown
+                    && HomeTeam.PlayersToAsk(lobby.Settings, manifest)[0].Name == "Bob",
+                "playing makes the picked player the one the game signs in"
+            );
+            lobby.AskPlayer(table);
+            lobby.ToggleList();
+            Check(!lobby.PickingPlayer && !lobby.ListShown, "going back closes the question");
+
+            lobby.AskPlayer(table);
+            lobby.Step(1);
+            File.WriteAllText(team, "not json");
+            Check(
+                !await lobby.UsePlayerAsync(table)
+                    && lobby.StatusText.Contains("Couldn't change")
+                    && !lobby.AskPlayer(table),
+                "when the player can't be changed it says so, and the next press plays without asking"
+            );
+        }
+        finally
+        {
+            (manifest.UsesVpmu, manifest.RomNames) = (wasVpmu, wasRoms);
+            System.Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", wasPrefs);
+            lobby.Rebuild(table.Id);
+        }
+    }
+
     static async Task Frames(Main lobby, int n)
     {
         for (var i = 0; i < n; i++)
@@ -980,6 +1045,8 @@ public static class SelfTest
         }
 
         SetFilter(lobby, "All");
+
+        await PlayersCheck(lobby);
 
         // Loading screen: only the picked table stays, with its title and a running count; a failed launch
         // brings the ring back with the reason, instead of the lobby closing into an empty headset.

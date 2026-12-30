@@ -424,7 +424,7 @@ public static partial class RomDetector
             || name.Equals("LoadController", StringComparison.OrdinalIgnoreCase);
     }
 
-    static bool InsideWithController(string text, int index)
+    static bool InsideWithController(string text, int index, IEnumerable<string> controllers)
     {
         var start = text.LastIndexOf("With ", index, StringComparison.OrdinalIgnoreCase);
         if (start < 0)
@@ -438,7 +438,13 @@ public static partial class RomDetector
             return false;
         }
         var startLine = text[start..startLineEnd];
-        if (!Regex.IsMatch(startLine, @"\bWith[ \t]+Controller\b", RegexOptions.IgnoreCase))
+        if (
+            !Regex.IsMatch(
+                startLine,
+                $@"\bWith[ \t]+({string.Join('|', controllers)})\b",
+                RegexOptions.IgnoreCase
+            )
+        )
         {
             return false;
         }
@@ -455,6 +461,16 @@ public static partial class RomDetector
     /// </summary>
     public static string? ControllerRomFromScript(string script)
     {
+        // Controller, and any variable the script puts VPMU's in: Hot Wheels has Set HWG = CreateObject("VPMU.Controller")
+        // and, some lines on, HWG.GameName = HWG_Set.
+        List<string> controllers =
+        [
+            "Controller",
+            .. CodeLinesWith(script, "\"VPMU.Controller\"")
+                .Select(l => VpmuCreateRegex().Match(l))
+                .Where(m => m.Success)
+                .Select(m => m.Groups[1].Value),
+        ];
         foreach (var (index, line) in CodeLinesAt(script, ".GameName"))
         {
             if (ControllerGameNameRegex().Match(line) is not { Success: true } m)
@@ -464,9 +480,12 @@ public static partial class RomDetector
             var before = line[..m.Index].TrimEnd();
             if (
                 !before.EndsWith("Controller", StringComparison.OrdinalIgnoreCase)
+                && !controllers.Any(c =>
+                    Regex.IsMatch(before, $@"(?<![\w.]){c}$", RegexOptions.IgnoreCase)
+                )
                 // Set c = CreateObject("VPMU.Controller") : c.GameName = VpSet
                 && !before.Contains("\"VPMU.Controller\"", StringComparison.OrdinalIgnoreCase)
-                && !InsideWithController(script, index)
+                && !InsideWithController(script, index, controllers)
             )
             {
                 // FlexDMD and UltraDMD also use .GameName, but they are not PinMAME controllers.
@@ -611,6 +630,13 @@ public static partial class RomDetector
         RegexOptions.IgnoreCase
     )]
     private static partial Regex PupCreateRegex();
+
+    /// <summary><c>Set HWG = CreateObject("VPMU.Controller")</c>: the variable.</summary>
+    [GeneratedRegex(
+        "\\bSet[ \\t]+([A-Za-z_][A-Za-z0-9_]*)[ \\t]*=[ \\t]*CreateObject[ \\t]*\\([ \\t]*\"VPMU\\.Controller\"",
+        RegexOptions.IgnoreCase
+    )]
+    private static partial Regex VpmuCreateRegex();
 
     /// <summary><c>PuPlayer.Init pBackglass, …</c>, <c>PuPlayer.SetScreenEx 2, …</c>: PuP's screen 2 opened by the script.</summary>
     [GeneratedRegex(

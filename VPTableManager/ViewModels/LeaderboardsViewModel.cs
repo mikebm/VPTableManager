@@ -362,19 +362,25 @@ public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildView
     }
 
     [RelayCommand]
-    async Task Show(InstalledItem item)
+    Task Show(InstalledItem item) => ShowAsync(item, achievements: false);
+
+    /// <summary>The same window, opened at the achievements.</summary>
+    [RelayCommand]
+    Task ShowAchievements(InstalledItem item) => ShowAsync(item, achievements: true);
+
+    async Task ShowAsync(InstalledItem item, bool achievements)
     {
         var settings = Settings;
         var pages = await Task.Run(() => Leaderboards.Read(settings, item.Table));
-        var footer =
-            "World scores come from pinemhi.com, looked up when you open this."
-            + (item.PinemhiShown ? " Your PINemHi boards update when you play the table." : "");
         // "24 (Stern 2009)": a name like "24" alone reads as a count under "HIGH SCORES".
         var m = item.Table.Manifest;
         var made = $"{m.Manufacturer} {m.Year}".Trim();
         var title =
             made.Length == 0 || item.Title.Contains('(') ? item.Title : $"{item.Title} ({made})";
-        var scores = ScoresViewModel.From(title, pages, footer, world: item.IsVpx);
+        var scores = ScoresViewModel.From(title, pages, world: item.IsVpx) with
+        {
+            StartAtAchievements = achievements,
+        };
         var shown = Ui.ShowScoresAsync(scores);
         if (item.IsVpx)
         {

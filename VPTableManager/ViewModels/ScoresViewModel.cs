@@ -16,17 +16,64 @@ public sealed partial class ScoreBoard(string tab, string updated, IReadOnlyList
     [ObservableProperty]
     public partial IReadOnlyList<ScoreRow> Rows { get; set; } = rows;
 
+    /// <summary>The players to choose from; empty when the board isn't split.</summary>
+    public IReadOnlyList<ScorePart> Parts { get; init; } = [];
+    public bool HasParts => Parts.Count > 1;
+
+    [ObservableProperty]
+    public partial ScorePart? Part { get; set; }
+
+    partial void OnPartChanged(ScorePart? value)
+    {
+        if (value != null)
+        {
+            Rows = value.Rows;
+        }
+    }
+
+    public string Note { get; init; } = "";
+    public bool HasNote => Note.Length > 0;
+
     public bool HasUpdated => Updated.Length > 0;
 }
 
 /// <summary>A table's scores window: its boards, one to a tab.</summary>
-public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boards, string Footer)
+public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boards)
 {
     const string WorldTab = "WORLD TOP 10";
+    const string WorldNote = "World scores come from pinemhi.com, looked up when you open this window.";
+    const string PinemhiNote = "PINemHi updates this when you play the table.";
+
+    public const string AchievementsTab = "ACHIEVEMENTS";
+
+    const string LocalTab = "ON THIS PC";
+    const string PlayersTab = "PLAYER SCORES";
+
+    /// <summary>Open at the achievements, not at the scores.</summary>
+    public bool StartAtAchievements { get; init; }
+
+    /// <summary>The tab to open at. For scores: this PC's, else HomeTeam's, else the first that has scores.</summary>
+    public int StartIndex
+    {
+        get
+        {
+            var tabs = Boards.Select(b => b.Tab).ToList();
+            var index = StartAtAchievements
+                ? tabs.IndexOf(AchievementsTab)
+                : new[]
+                {
+                    tabs.IndexOf(LocalTab),
+                    tabs.IndexOf(PlayersTab),
+                    tabs.FindIndex(t => t != AchievementsTab),
+                }.FirstOrDefault(i => i >= 0);
+            return Math.Max(0, index);
+        }
+    }
+    public string Heading =>
+        Boards.Any(b => b.Tab == AchievementsTab) ? "SCORES AND ACHIEVEMENTS" : "HIGH SCORES";
 
     public bool HasBoards => Boards.Count > 0;
     public bool NoBoards => Boards.Count == 0;
-    public bool HasFooter => Footer.Length > 0;
 
     /// <param name="world">
     /// The table is one to look up: there's a world tab, showing PINemHi's downloaded board until the answer comes.
@@ -34,7 +81,6 @@ public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boa
     public static ScoresViewModel From(
         string table,
         IReadOnlyList<LeaderboardPage> pages,
-        string footer,
         bool world
     )
     {
@@ -46,8 +92,16 @@ public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boa
                     ? WorldTab
                     : p.Title[(p.Title.IndexOf(':') + 1)..].Trim().ToUpperInvariant(),
                 Leaderboards.When(p),
-                p.Updated == null ? p.Rows : ScoreRows.Board(p.Lines)
-            )),
+                p.Rows.Count > 0 ? p.Rows : ScoreRows.Board(p.Lines)
+            )
+            {
+                Parts = p.Parts,
+                Part = p.Parts.FirstOrDefault(),
+                Note =
+                    p.Title == "PINemHi: world best" ? (world ? WorldNote : "")
+                    : p.Title.StartsWith("PINemHi:", StringComparison.Ordinal) ? PinemhiNote
+                    : p.Note,
+            }),
         ];
         if (world && boards.All(b => b.Tab != WorldTab))
         {
@@ -55,10 +109,13 @@ public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boa
             boards.Insert(
                 Math.Min(1, boards.Count),
                 new(WorldTab, "", [new("", "Looking it up on pinemhi.com…", "", "")])
+                {
+                    Note = WorldNote,
+                }
             );
         }
 
-        return new(table, boards, footer);
+        return new(table, boards);
     }
 
     /// <summary>pinemhi.com's answer; a failure leaves an earlier download on show.</summary>

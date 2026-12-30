@@ -172,6 +172,27 @@ public sealed partial class InstalledItem : ObservableObject
     public partial string MoreScores { get; set; } = "";
     public bool HasHighScore => TopScore != "";
 
+    /// <summary>"Achievements: 12 of 45" for HomeTeam's player 1; "" when it has none for this table.</summary>
+    [ObservableProperty]
+    public partial string AchievementsInfo { get; set; } = "";
+
+    /// <summary>The newest achievements and the nearest to being done, for the tooltip.</summary>
+    [ObservableProperty]
+    public partial string AchievementsTip { get; set; } = "";
+
+    /// <summary>HomeTeam is on and covers this table, so achievements can be turned on in the game.</summary>
+    [ObservableProperty]
+    public partial bool CanSwitchAchievements { get; set; }
+
+    /// <summary>The menu item that opens Setup → Stern Achievements; "" for a table HomeTeam doesn't cover.</summary>
+    [ObservableProperty]
+    public partial string AchievementsSetupHeader { get; set; } = "";
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SwitchAchievementsHeader))]
+    public partial bool AchievementsOn { get; set; }
+    public string SwitchAchievementsHeader =>
+        AchievementsOn ? "Turn achievements off" : "Turn achievements on";
+
     /// <summary>"1.2 GB · renders at 80%"</summary>
     public string DiskInfo =>
         string.Join(

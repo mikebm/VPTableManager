@@ -53,6 +53,27 @@ public class VpmuTests : SmokeBase
     }
 
     [Fact]
+    public void FollowsTheVpmuControllersVariable()
+    {
+        // Hot Wheels: cGameName is for DOF and the backglass, and the controller has a name of its own.
+        const string Start =
+            "Const cGameName = \"Hot_Wheels\"\r\nConst HWG_Set = \"hotwheels_211024\"\r\nDim HWG\r\nSub EmuStart\r\n"
+            + "\tSet FlexDMD = CreateObject(\"FlexDMD.FlexDMD\")\r\n\tFlexDMD.GameName = \"flex\"\r\n"
+            + "\tSet HWG = CreateObject(\"VPMU.Controller\")\r\n";
+        Check(
+            RomDetector.ControllerRomFromScript(Start + "\tHWG.GameName = HWG_Set\r\nEnd Sub\r\n")
+                == "hotwheels_211024"
+                && RomDetector.ControllerRomFromScript(
+                    Start + "\tWith HWG\r\n\t\t.GameName = HWG_Set\r\n\tEnd With\r\nEnd Sub\r\n"
+                ) == "hotwheels_211024"
+                && RomDetector.ControllerRomFromScript(
+                    Start + "\tMyHWG.GameName = \"other\"\r\nEnd Sub\r\n"
+                ) == null,
+            "the ROM is the one given to VPMU's controller, whatever the script calls it"
+        );
+    }
+
+    [Fact]
     public void RomNameComesFromTheVpmuController()
     {
         // Galactic Tank Force: cGameName is the backglass's name, and the ROM has a constant of its own.

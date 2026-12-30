@@ -92,6 +92,9 @@ public sealed class LobbyScores
     /// <summary>A table starts: its high scores can change while it's played.</summary>
     public void Forget(string tableId) => _pages.Remove(tableId);
 
+    /// <summary>Another Home Team player: every table's achievements are read again.</summary>
+    public void ForgetAll() => _pages.Clear();
+
     /// <summary>Fetches the community NVRAM maps once a month, in the background; re-reads scores if they just arrived.</summary>
     public void RefreshMaps()
     {

@@ -104,6 +104,12 @@ public static class Launcher
         if (table != null)
         {
             extra.AddRange(VpmuRoms.LaunchSettings(s, table, mode));
+            HomeTeamSwitch.TurnOnOnce(
+                s,
+                new(table, tablePath, Path.GetDirectoryName(tablePath)!),
+                PlaySession.Log
+            );
+            extra.AddRange(HomeTeam.LaunchSettings(s, table));
         }
         if (s.UsePupPlugin && PupRootFor(tablePath) is { } pupFolder)
         {

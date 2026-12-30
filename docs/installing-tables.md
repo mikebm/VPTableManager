@@ -152,8 +152,9 @@ A table has to be linked to a catalog entry to get updates, add-ons and the righ
 
 Besides add-ons and updates, the **⋯** menu on a table card has:
 
-- **Play on desktop**, **Rename…**, **High scores…** and **Collections**
-- **Table settings**: edit the table's `.ini`, clear its texture cache, and the VR backglass and PINemHi settings
+- **Play on desktop**, **Rename…** and **Collections**
+- **Scores & achievements**: [high scores](leaderboards.md), [Stern achievements](stern-achievements.md), whether the table uses PINemHi, and links to their Setup pages
+- **Table settings**: edit the table's `.ini`, clear its texture cache, and the VR backglass setting
 - **Open**: the table folder, ROM folder or high score (NVRAM) folder, or open the table in VPX
 - **Remove table…**
 

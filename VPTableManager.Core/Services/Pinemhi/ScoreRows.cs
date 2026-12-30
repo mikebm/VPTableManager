@@ -14,6 +14,13 @@ public sealed record ScoreRow(string Rank, string Name, string Value, string Not
 
     public bool IsChampion => Rank == ScoreRows.ChampionMark;
 
+    /// <summary>The path of a picture shown in place of the rank; "" for none.</summary>
+    public string Icon { get; init; } = "";
+    public bool HasIcon => Icon.Length > 0;
+
+    /// <summary>The picture is faint until the player has the achievement.</summary>
+    public double IconOpacity => IsChampion ? 1 : 0.3;
+
     /// <summary>A line under a heading saying what it covers.</summary>
     public string Hint { get; init; } = "";
 }
@@ -61,6 +68,89 @@ public static partial class ScoreRows
         }
 
         return rows;
+    }
+
+    // ---- HomeTeam ----
+
+    const int HomeTeamBest = 25;
+
+    static string AchievementCount(IReadOnlyList<HomeTeamAchievement> all) =>
+        $"{all.Count(a => a.Completed)} of {all.Count} achievements";
+
+    static string AchievementPoints(IReadOnlyList<HomeTeamAchievement> all) =>
+        $"{all.Where(a => a.Completed).Sum(a => a.Points):N0} of {all.Sum(a => a.Points):N0} points";
+
+    /// <summary>Every achievement: the ones the player has, the ones they've started, then the rest.</summary>
+    public static IReadOnlyList<ScoreRow> Achievements(
+        string player,
+        IReadOnlyList<HomeTeamAchievement> all
+    ) =>
+        [
+            new("", $"{player}: {AchievementCount(all)}, {AchievementPoints(all)}", "", ""),
+            .. all.Select(a => new ScoreRow(
+                a.Completed ? ChampionMark : "",
+                a.Title,
+                a.Completed ? $"{a.Points} points" : ProgressOf(a),
+                a.CompletedAt is { } at
+                    ? $"{a.Description} ({at.ToString("d MMM yyyy", CultureInfo.InvariantCulture)})"
+                    : a.Description
+            )
+            {
+                Icon = a.Icon,
+            }),
+        ];
+
+    /// <summary>The same in a few lines, for the lobby: the count, the newest ones, and the nearest to being done.</summary>
+    public static IReadOnlyList<string> AchievementLines(
+        string player,
+        IReadOnlyList<HomeTeamAchievement> all
+    )
+    {
+        var next = all.Where(a => !a.Completed && a.Progress > 0).Take(4).ToList();
+        return
+        [
+            player,
+            AchievementCount(all),
+            AchievementPoints(all),
+            .. all.Where(a => a.Completed).Take(7 - next.Count).Select(a => $"{ChampionMark} {a.Title}"),
+            .. next.Select(a => $"  {a.Title}  {ProgressOf(a)}"),
+        ];
+    }
+
+    static string ProgressOf(HomeTeamAchievement a) =>
+        a.Goal > 1 ? $"{Math.Min(a.Progress, a.Goal):N0} / {a.Goal:N0}" : $"{a.Points} points";
+
+    static string NameOf(HomeTeamScore s) => s.Name.Length > 0 ? s.Name : "Guest";
+
+    /// <summary>The best scores HomeTeam kept.</summary>
+    public static IReadOnlyList<ScoreRow> HomeTeam(IReadOnlyList<HomeTeamScore> scores) =>
+        [
+            .. scores
+                .Take(HomeTeamBest)
+                .Select(
+                    (s, i) =>
+                        new ScoreRow(
+                            (i + 1).ToString(CultureInfo.InvariantCulture),
+                            NameOf(s),
+                            s.Score.ToString("N0", CultureInfo.InvariantCulture),
+                            s.Time?.ToString("d MMM yyyy", CultureInfo.InvariantCulture) ?? ""
+                        )
+                ),
+        ];
+
+    /// <summary>The same as text in columns, for the lobby.</summary>
+    public static IReadOnlyList<string> HomeTeamLines(IReadOnlyList<HomeTeamScore> scores)
+    {
+        var best = scores.Take(10).ToList();
+        var wide = best.Max(s => NameOf(s).Length);
+        return
+        [
+            .. best.Select(
+                (s, i) =>
+                    $"{i + 1, 2}  {NameOf(s).PadRight(wide)}  "
+                    + s.Score.ToString("N0", CultureInfo.InvariantCulture).PadLeft(15)
+            ),
+        ];
     }
 
     /// <summary>A downloaded board's lines; one that isn't an entry is shown as it is, as a heading.</summary>

@@ -1,19 +1,29 @@
 using System.Globalization;
 using VPTableManager.Lobby;
+using VPTableManager.Models;
 
 namespace VPTableManager.Services;
 
 /// <summary>One board of a table's scores, to show in the lobby or the manager.</summary>
-/// <param name="Updated">When PINemHi last downloaded it; null for the table's own scores.</param>
+/// <param name="Updated">When PINemHi last downloaded it, or HomeTeam wrote it; null for the table's own scores.</param>
 public sealed record LeaderboardPage(string Title, IReadOnlyList<string> Lines, DateTime? Updated)
 {
-    /// <summary>The table's own entries, all of them; empty for PINemHi's boards, which are only text.</summary>
+    /// <summary>The table's own entries or HomeTeam's, all of them; empty for PINemHi's boards, which are only text.</summary>
     public IReadOnlyList<ScoreRow> Rows { get; init; } = [];
+
+    /// <summary>The same board for each player, player 1 first; empty when it isn't split.</summary>
+    public IReadOnlyList<ScorePart> Parts { get; init; } = [];
+
+    /// <summary>Where the scores come from, when that needs saying.</summary>
+    public string Note { get; init; } = "";
 }
 
+/// <summary>One player's part of a board.</summary>
+public sealed record ScorePart(string Name, IReadOnlyList<ScoreRow> Rows);
+
 /// <summary>
-/// A table's boards: the scores in its own memory, then what PINemHi's monitor last downloaded for its ROM.
-/// Nothing is fetched here; PINemHi's files change when a game is played.
+/// A table's boards: the scores in its own memory, HomeTeam's achievements and scores, then what PINemHi's monitor last
+/// downloaded for its ROM. Nothing is fetched here; the files change when a game is played.
 /// </summary>
 public static class Leaderboards
 {
@@ -42,8 +52,134 @@ public static class Leaderboards
             pages.Add(new(LocalTitle, local, null) { Rows = ScoreRows.Local(scores) });
         }
 
+        pages.AddRange(HomeTeamPages(s, table));
         pages.AddRange(PinemhiPages(s, table));
         return pages;
+    }
+
+    /// <summary>
+    /// The default player's achievements, and the best scores of every player, from HomeTeam. None for a table it
+    /// doesn't cover.
+    /// </summary>
+    public static IReadOnlyList<LeaderboardPage> HomeTeamPages(
+        AppSettings s,
+        InstalledTable table
+    ) => FromHomeTeam(s, table, HomeTeamPages) ?? [];
+
+    /// <summary>
+    /// "12 of 45" for the default player in each table, and a summary: the newest ones, and the nearest to
+    /// being done. "" where HomeTeam has nothing. Reads HomeTeam's files once for all the tables.
+    /// </summary>
+    public static IReadOnlyList<(string Count, string Summary)> AchievementCounts(
+        AppSettings s,
+        IReadOnlyList<TableManifest> tables
+    )
+    {
+        var titles = tables.Select(HomeTeam.TitleFor).ToList();
+        IReadOnlyDictionary<string, IReadOnlyList<HomeTeamAchievement>>? all = null;
+        var player = "";
+        try
+        {
+            if (titles.Any(t => t != null) && HomeTeam.Data(s) is { } data)
+            {
+                all = data.DefaultPlayers(titles.OfType<string>());
+                player = HomeTeamData.DefaultOf(data.Players())?.Name ?? "";
+            }
+        }
+        catch (Exception e) when (CantRead(e)) { } // Setup says why
+        return
+        [
+            .. titles.Select(t =>
+                t != null && all?.GetValueOrDefault(t) is { Count: > 0 } list
+                    ? (
+                        $"{list.Count(a => a.Completed)} of {list.Count}",
+                        string.Join('\n', ScoreRows.AchievementLines(player, list))
+                    )
+                    : ("", "")
+            ),
+        ];
+    }
+
+    static bool CantRead(Exception e) =>
+        e
+            is IOException
+                or UnauthorizedAccessException
+                or InvalidDataException
+                or System.Text.Json.JsonException;
+
+    static T? FromHomeTeam<T>(AppSettings s, InstalledTable table, Func<HomeTeamData, string, T?> read)
+        where T : class
+    {
+        if (HomeTeam.TitleFor(table.Manifest) is not { } title || HomeTeam.Data(s) is not { } data)
+        {
+            return null;
+        }
+
+        try
+        {
+            return read(data, title);
+        }
+        catch (Exception e) when (CantRead(e))
+        {
+            return null; // a file of HomeTeam's that can't be read: Setup says so
+        }
+    }
+
+    static List<LeaderboardPage> HomeTeamPages(HomeTeamData data, string title)
+    {
+        List<LeaderboardPage> pages = [];
+        var updated = data.Changed() ?? DateTime.Now;
+        var players = data.Players();
+        var first = HomeTeamData.DefaultOf(players);
+        // One player's list is long enough, so each has a tab.
+        List<HomeTeamPlayer> split =
+            players.Count > 1 ? [.. players.OrderBy(p => p == first ? 0 : 1)] : [];
+        if (
+            first is { } player
+            && data.Achievements(title, player.Uuid ?? "") is { Count: > 0 } all
+        )
+        {
+            pages.Add(
+                new("Achievements", ScoreRows.AchievementLines(player.Name, all), updated)
+                {
+                    Rows = ScoreRows.Achievements(player.Name, all),
+                    Parts =
+                    [
+                        .. split.Select(p => new ScorePart(
+                            p.Name,
+                            ScoreRows.Achievements(p.Name, data.Achievements(title, p.Uuid ?? ""))
+                        )),
+                    ],
+                }
+            );
+        }
+        var scores = data.ScoresFor(title);
+        if (scores.Count > 0)
+        {
+            pages.Add(
+                new("Player scores", ScoreRows.HomeTeamLines(scores), updated)
+                {
+                    Rows = ScoreRows.HomeTeam(scores),
+                    Parts = split.Count == 0 ? [] : [new("Everyone", ScoreRows.HomeTeam(scores)), .. ScoresOf()],
+                    Note =
+                        "Finished games kept by HomeTeam. The game's high score table is separate.",
+                }
+            );
+        }
+        return pages;
+
+        IEnumerable<ScorePart> ScoresOf() =>
+            split
+                .Select(p => new ScorePart(
+                    p.Name,
+                    ScoreRows.HomeTeam([
+                        .. scores.Where(x =>
+                            x.Uuid.Length > 0
+                            && x.Uuid.Equals(p.Uuid, StringComparison.OrdinalIgnoreCase)
+                        ),
+                    ])
+                ))
+                .Where(p => p.Rows.Count > 0);
     }
 
     /// <summary>PINemHi's boards for a table it's in use for; none otherwise.</summary>

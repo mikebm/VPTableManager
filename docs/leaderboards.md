@@ -10,7 +10,7 @@ It's off until you turn it on. PINemHi is a separate program, not part of VP Tab
 2. Click **CREATE AN ACCOUNT** and choose a name on [the site's sign-up page](https://www.pinemhi.com/join_form1.php). If you already have an account, skip this.
 3. Enter your name and code and click **SAVE**. They're saved in PINemHi's `pinemhi.ini`, not in VP Table Manager.
 4. Tick **Use PINemHi**.
-5. Turn tables on: tick **For every table it supports**, or use a table's **⋯ → Table settings → PINemHi**. A table can be **On**, **Off**, or **Same as all tables**. A `.vpx` lying loose in the tables folder has no separate setting and follows the one for all tables.
+5. Turn tables on: tick **For every table it supports**, or use a table's **⋯ → Scores & achievements → PINemHi**. A table can be **On**, **Off**, or **Same as all tables**. A `.vpx` lying loose in the tables folder has no separate setting and follows the one for all tables.
 
 Windows Defender sometimes flags PINemHi's monitor program. That is common for programs made with AutoHotkey.
 
@@ -53,7 +53,7 @@ These settings apply to PINemHi's popup. During a game played from this app the 
 ## Seeing the leaderboards
 
 - **Pinball Lobby:** the scores over the picked cabinet take turns: your scores on this PC, then PINemHi's boards. Click the **left stick** (Ctrl+L on a keyboard) for the next one.
-- **My Tables:** **SCORES** on a table, or **⋯ → High scores…**. This is there for every VPX table, with or without PINemHi.
+- **My Tables:** **SCORES** on a table, or **⋯ → Scores & achievements → High scores…**. This is there for every VPX table, with or without PINemHi.
 
 PINemHi's boards are as it last downloaded them, which is when you last played the table. A table you haven't played with PINemHi on shows the scores on this PC, and the cup standings if PINemHi has downloaded those.
 

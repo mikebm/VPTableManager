@@ -87,6 +87,7 @@ Press **COUCH MODE** on My Tables, or F11, to see your tables full screen with b
 - **Controllers and cabinet buttons.** You can use the whole app without a mouse. The flipper, magna-save and Start buttons you set up in VPX move around the screens and menus, and so does an Xbox or PlayStation pad. See [Moving around the manager](docs/cabinet-buttons.md#moving-around-the-manager).
 - **Favourites, play history and high scores**, shared between the app and the lobby. Grand champion scores are read from each table's saved memory.
 - **Online leaderboards.** Optionally send your scores to [PINemHi](https://www.pinemhi.com/) and see its boards in the lobby and beside the table. See [Online leaderboards](docs/leaderboards.md).
+- **Stern achievements.** For Stern SPIKE 2 tables, the app installs the HomeTeam plugin, which keeps the machines' achievements on your PC, and shows them in My Tables and in the lobby. See [Stern achievements](docs/stern-achievements.md).
 - **Collections.** Group tables any way you like ("Party night", "Learning the rules"), or save a search as a smart collection that keeps itself up to date. Ready-made ones include Never played, New this month, Forgotten favourites and VPMU. They're filters in the Pinball Lobby too.
 - **Pinball FX and Pinball M** launch in VR through UEVR, with pinball-tuned VR settings. See [Pinball FX and Pinball M](docs/pinball-fx-and-pinball-m.md).
 
@@ -122,6 +123,7 @@ Update from **Setup → Updates** as usual. Your tables, settings, high scores, 
 - [Installing tables and add-ons](docs/installing-tables.md): installing, VPU Remixes, ROMs, Stern SPIKE 2 tables, PuP packs, colour DMDs, AltSound and backglasses, and where each one goes
 - [Pinball Lobby](docs/pinball-lobby.md): the 3D arcade table picker for a headset, a desktop window or a pinball cabinet: controls, getting around, cabinets, videos and music
 - [Online leaderboards (PINemHi)](docs/leaderboards.md): sending your scores to pinemhi.com, leaderboards in the lobby and beside the table
+- [Stern achievements (HomeTeam)](docs/stern-achievements.md): achievements for Stern SPIKE 2 tables, kept on your PC
 - [Custom artwork, videos and sounds](docs/custom-artwork.md): changing the pictures, videos and music for any table
 - [Future Pinball](docs/future-pinball.md): installing it with BAM, controls, PuP packs
 - [VPX settings for VR, desktop and cabinet play](docs/vpx-settings.md): VPinballX.ini, the settings for each way of playing, FIT VR TO ME and controls

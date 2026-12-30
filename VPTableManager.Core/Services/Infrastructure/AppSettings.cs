@@ -262,6 +262,18 @@ public sealed class AppSettings
     /// </summary>
     public bool PinemhiEnabled { get; set; }
 
+    /// <summary>HomeTeam, when it's installed, is on for the SPIKE 2 tables it covers (<see cref="HomeTeam"/>).</summary>
+    public bool HomeTeamEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Achievements are turned on in each Stern game, once (<see cref="HomeTeamSwitch.TurnOnOnce"/>). Null until the
+    /// player has been asked.
+    /// </summary>
+    public bool? HomeTeamTurnOn { get; set; }
+
+    /// <summary>The player has read what others on the network can do with HomeTeam's dashboard, and opened it.</summary>
+    public bool HomeTeamDashboardAccepted { get; set; }
+
     /// <summary>The folder the player installed PINemHi in.</summary>
     public string PinemhiDir { get; set; } = "";
 

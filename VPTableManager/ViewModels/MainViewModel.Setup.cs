@@ -24,6 +24,7 @@ public sealed partial class MainViewModel
         "fp-controls",
         "uevr",
         "leaderboards",
+        "hometeam",
     ];
 
     [ObservableProperty]
@@ -44,6 +45,11 @@ public sealed partial class MainViewModel
         else
         {
             _ = Dof.EndTestAsync(); // its Stop button is out of sight
+        }
+
+        if (value == "hometeam")
+        {
+            _ = HomeTeam.RefreshAsync();
         }
 
         if (value == "downloads")
@@ -119,4 +125,12 @@ public sealed partial class MainViewModel
     /// <summary>The NEXT button at the foot of each Setup section.</summary>
     [RelayCommand]
     void ShowSetupSection(string section) => SetupSection = section;
+
+    /// <summary>From a table's menu to a page of Setup.</summary>
+    [RelayCommand]
+    void OpenSetup(string section)
+    {
+        SetupSection = section;
+        MainTab = 2;
+    }
 }

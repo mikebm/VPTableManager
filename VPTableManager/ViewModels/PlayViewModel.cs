@@ -223,6 +223,11 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
                     return;
                 }
             }
+            if (!await OfferAchievementsAsync(item))
+            {
+                App.Status.Text = "";
+                return;
+            }
             if (vr && !await PreflightAsync(item, engine))
             {
                 App.Status.Text = "";
@@ -238,7 +243,11 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
                 App.Status.Text = "";
                 return;
             }
-            App.Status.Text = $"Starting {item.Title}…";
+            App.Status.Text =
+                item.Table.IsVpx
+                && await Task.Run(() => HomeTeamSwitch.NeedsFirstRun(Settings, item.Table))
+                    ? $"Turning achievements on in {item.Title}. This usually takes about 10 seconds, only the first time…"
+                    : $"Starting {item.Title}…";
             // Busy while the launch prepares it: an update, removal or change of the table now would be undone or
             // half applied.
             var held = App.Status.TryBeginBusy(item.Table.TablePath);

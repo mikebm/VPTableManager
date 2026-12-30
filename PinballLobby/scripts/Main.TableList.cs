@@ -76,10 +76,6 @@ public partial class Main
         var edge = (ListRows / 2 + 1) * ListRowHeight;
         SetUp(_listTitle, ListLabel(_dmdFont, 42, edge), Palette.Dmd);
         SetUp(_listHelp, ListLabel(_bodyFont, 28, -edge), Palette.Muted);
-        _listHelp.Text =
-            _vr ? "Stick ↑ ↓ move · ← → letter · Trigger play · Menu close"
-            : _onCabinet ? "Flippers move · Magna-saves letter · Start play · Exit close"
-            : "↑ ↓ move · ← → letter · Enter play · Backspace close";
         AddChild(_list);
 
         // ListLabel adds its own node; the two kept in fields take its settings.
@@ -136,6 +132,12 @@ public partial class Main
     /// <summary>Opens or closes the list.</summary>
     public void ToggleList()
     {
+        if (PickingPlayer)
+        {
+            ClosePlayers();
+            return;
+        }
+
         if (Shown.Count == 0)
         {
             return; // nothing to list: a tap mustn't flip the setting unseen
@@ -158,11 +160,23 @@ public partial class Main
     /// <summary>Puts the list round the selected table, or hides it (closed, or a table is starting).</summary>
     void UpdateList()
     {
-        _list.Visible = _listOpen && !_launching && _loading == null && Shown.Count > 0;
+        _list.Visible =
+            (_listOpen || PickingPlayer) && !_launching && _loading == null && Shown.Count > 0;
         if (!_list.Visible)
         {
             return;
         }
+
+        if (PickingPlayer)
+        {
+            ShowPlayers();
+            return;
+        }
+
+        _listHelp.Text =
+            _vr ? "Stick ↑ ↓ move · ← → letter · Trigger play · Menu close"
+            : _onCabinet ? "Flippers move · Magna-saves letter · Start play · Exit close"
+            : "↑ ↓ move · ← → letter · Enter play · Backspace close";
 
         if (!ReferenceEquals(_listFor, Shown))
         {
