@@ -65,10 +65,11 @@
         <Image v:ImageLoader.Url="{Binding ImgUrl}" Stretch="UniformToFill" Opacity="0.3" IsVisible="{Binding ShowsBackglass}" />
         <Image v:ImageLoader.Url="{Binding ImgUrl}" Stretch="{Binding PictureStretch}" />
         <Border Background="{StaticResource CardFade}" />
-        <Border Classes="chip" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top"
-                IsVisible="{Binding Owner.Library.BadgesOnArt}">
-          <TextBlock Text="{Binding EngineBadge}" />
-        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="5" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    IsVisible="{Binding Owner.Library.BadgesOnArt}">
+          <Border Classes="chip"><TextBlock Text="{Binding EngineBadge}" /></Border>
+          <Border Classes="chip" IsVisible="{Binding Table.Manifest.UsesVpmu}" ToolTip.Tip="Runs with VPMU: the real machine's software, not a PinMAME ROM"><TextBlock Text="VPMU" /></Border>
+        </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="5" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Top"
                     IsVisible="{Binding Owner.Library.BadgesOnArt}">
           <Border Classes="chip hot" IsVisible="{Binding IsIncomplete}"><TextBlock Text="INCOMPLETE" /></Border>
@@ -560,6 +561,7 @@
           <!-- Medium, small and text-only cards: the badges that sit on the picture on large ones. -->
           <WrapPanel IsVisible="{Binding Owner.Library.BadgesInText}">
             <Border Classes="chip" Margin="0,0,5,4"><TextBlock Text="{Binding EngineBadge}" /></Border>
+            <Border Classes="chip" Margin="0,0,5,4" IsVisible="{Binding Table.Manifest.UsesVpmu}" ToolTip.Tip="Runs with VPMU: the real machine's software, not a PinMAME ROM"><TextBlock Text="VPMU" /></Border>
             <Border Classes="chip hot" Margin="0,0,5,4" IsVisible="{Binding IsIncomplete}"><TextBlock Text="INCOMPLETE" /></Border>
             <Border Classes="chip hot" Margin="0,0,5,4">
               <Border.IsVisible>
