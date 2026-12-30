@@ -42,6 +42,30 @@ public class VpxInstallTests
             )
         );
 
+        // An update leaves the plugins VPX replaced in the plugins folder: VPX must not find them any more.
+        var updated = Path.Combine(root, "replaced-plugins");
+        string Cfg(string folder) => Path.Combine(updated, "plugins", folder, "plugin.cfg");
+        void AddPlugin(string folder, string id)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Cfg(folder))!);
+            File.WriteAllText(Cfg(folder), $"[configuration]\nid = \"{id}\"\n");
+        }
+        AddPlugin("scoreview", "ScoreView");
+        AddPlugin("b2slegacy", "MyOwnPlugin");
+        AddPlugin("nixie", "Nixie");
+        var setAside = VpxSetup.SetAsideReplacedPlugins(updated);
+        results.Add(
+            (
+                setAside.SequenceEqual([Cfg("scoreview")])
+                    && !File.Exists(Cfg("scoreview"))
+                    && File.Exists(Cfg("scoreview") + ".old")
+                    && File.Exists(Cfg("b2slegacy"))
+                    && File.Exists(Cfg("nixie"))
+                    && VpxSetup.SetAsideReplacedPlugins(updated).Count == 0,
+                "a VPX update sets the replaced plugins aside, and leaves a player's plugin in a folder of that name"
+            )
+        );
+
         // The build list: releases and nightly runs, to go back to an older build.
         var suffix =
             OperatingSystem.IsWindows() ? "-windows-x64-Release.zip"

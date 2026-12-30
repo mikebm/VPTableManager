@@ -106,16 +106,35 @@ public class PlaySessionTests : SmokeBase
             "VR ini written for the lobby launch"
         );
         {
-            // VR: VPX's ScoreView plugin stays off (VPX 10.9 closed while loading it in VR).
+            // The plugins VPX replaced are off in every mode, over an Enable = 1 from an earlier build. Written as 0:
+            // VPX turns on a plugin with no Enable value.
             var vrIni = IniFile.Read(VpxSetup.VrIniPath(lobbySettings));
+            foreach (var plugin in VpxSetup.ReplacedPlugins)
+            {
+                IniFile.Set(
+                    VpxSetup.DesktopIniPath(lobbySettings),
+                    "Plugin." + plugin,
+                    "Enable",
+                    "1"
+                );
+                IniFile.Set(
+                    VpxSetup.CabinetIniPath(lobbySettings),
+                    "Plugin." + plugin,
+                    "Enable",
+                    "1"
+                );
+            }
             VpxSetup.EnsureDesktopIni(lobbySettings);
+            VpxSetup.EnsureCabinetIni(lobbySettings);
+            var cabinetIni = IniFile.Read(VpxSetup.CabinetIniPath(lobbySettings));
             var deskIni = IniFile.Read(VpxSetup.DesktopIniPath(lobbySettings));
             Check(
-                vrIni.GetValueOrDefault(("Plugin.ScoreView", "Enable")) == "0"
-                    && string.IsNullOrEmpty(
-                        deskIni.GetValueOrDefault(("Plugin.ScoreView", "Enable"))
-                    ),
-                "VR ini keeps VPX's ScoreView plugin off (it closed VPX 10.9 in VR); the desktop ini leaves it alone"
+                new[] { vrIni, deskIni, cabinetIni }.All(ini =>
+                    VpxSetup.ReplacedPlugins.All(p =>
+                        ini.GetValueOrDefault(("Plugin." + p, "Enable")) == "0"
+                    )
+                ),
+                "the old ScoreView and B2SLegacy plugins are off in VR, desktop and cabinet play"
             );
         }
 

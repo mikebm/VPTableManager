@@ -8,7 +8,7 @@ public enum CabinetWindow
     Playfield,
     Backglass,
 
-    /// <summary>VPX's ScoreView: the DMD, or the scores of a table with none.</summary>
+    /// <summary>VPX's ScoreView window: the DMD, or the scores of a table with none.</summary>
     Dmd,
     Topper,
 }
@@ -82,10 +82,10 @@ public static class CabinetSetup
 
         if (w == CabinetWindow.Dmd)
         {
-            // The ScoreView plugin is what draws into that window. Off, the player's own setting decides again.
+            // The Nixie plugin draws the scores in that window. Off, the player's own setting decides again.
             VpxIniLayers.SetOverrides(
                 ini,
-                "Plugin." + VpxSetup.ScoreViewPlugin,
+                "Plugin." + VpxSetup.NixiePlugin,
                 [("Enable", setup.Output > 0 ? "1" : "")]
             );
         }

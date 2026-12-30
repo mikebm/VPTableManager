@@ -62,7 +62,7 @@ Some settings are better changed on Setup, because the app writes them before ev
 - `[PlayerVR] AskToTurnOn`
 - `[PlayerVR] DisplayRefreshRate`
 - `Enable` in `[Plugin.PinMAME]`, `[Plugin.Serum]`, `[Plugin.VNI]`, `[Plugin.AltSound]`, `[Plugin.AlphaDMD]`, `[Plugin.PUP]`, `[Plugin.FlexDMD]` and `[Plugin.B2S]`
-- `Enable` in `[Plugin.ScoreView]`, which is always off in VR
+- `Enable` in `[Plugin.ScoreView]` and `[Plugin.B2SLegacy]`, which are always off. VPX replaced these plugins with Nixie and B2S.
 
 The app also picks `[PlayerVR] AddBackglass` at each VR launch for many tables, so the value in the VR file may not be used. To choose it for one table, use that table's settings.
 

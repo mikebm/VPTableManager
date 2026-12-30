@@ -350,7 +350,8 @@ public class VpxIniLayersTests
                         && saved.GetValueOrDefault(("Player", "PlayfieldDisplay"))
                             == "Test TV [0, 0]"
                         && saved.GetValueOrDefault(("Player", "PlayfieldFullScreen")) == "1"
-                        && saved.GetValueOrDefault(("Plugin.ScoreView", "Enable")) == "1"
+                        && saved.GetValueOrDefault(("Plugin.Nixie", "Enable")) == "1"
+                        && saved.GetValueOrDefault(("Plugin.ScoreView", "Enable")) == "0"
                         && !File.ReadAllText(VpxSetup.DesktopIniPath(s))
                             .Contains("BackglassOutput"),
                     "cabinet page: the view and each window's screen are saved in the cabinet file only"
@@ -379,13 +380,11 @@ public class VpxIniLayersTests
             CabinetSetup.SaveWindow(s, CabinetWindow.Backglass, new WindowSetup(1, "", false, 0));
             var chooses = CabinetSetup.ReadWindow(s, CabinetWindow.Backglass).Display;
             CabinetSetup.SaveWindow(s, CabinetWindow.Dmd, new WindowSetup(1, "", false, 0));
-            var scoreOn = IniFile
-                .Read(cabinetFile)
-                .GetValueOrDefault(("Plugin.ScoreView", "Enable"));
+            var scoreOn = IniFile.Read(cabinetFile).GetValueOrDefault(("Plugin.Nixie", "Enable"));
             CabinetSetup.SaveWindow(s, CabinetWindow.Dmd, new WindowSetup(0, "", false, 0));
             var scoreOff = IniFile
                 .Read(cabinetFile)
-                .GetValueOrDefault(("Plugin.ScoreView", "Enable"), "");
+                .GetValueOrDefault(("Plugin.Nixie", "Enable"), "");
             File.WriteAllText(own, ownBeforeScreens);
             File.Delete(cabinetFile);
             File.WriteAllText(VpxSetup.DesktopIniPath(s), "[Player]\nSoundVolume = 5\n");

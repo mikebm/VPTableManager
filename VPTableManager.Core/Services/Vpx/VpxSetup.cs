@@ -635,7 +635,16 @@ public static class VpxSetup
 
         status("Extracting… (antivirus may scan the new files; this can take a minute)");
         Directory.CreateDirectory(s.VpxDir);
-        await Task.Run(() => TableInstaller.Extract(tmp, s.VpxDir), ct);
+        var setAside = SetAsideReplacedPlugins(s.VpxDir);
+        try
+        {
+            await Task.Run(() => TableInstaller.Extract(tmp, s.VpxDir), ct);
+        }
+        catch
+        {
+            RestorePlugins(setAside);
+            throw;
+        }
         await File.WriteAllTextAsync(Path.Combine(s.VpxDir, VersionFile), rel.Tag, ct);
         File.Delete(tmp);
         EnsureVrIni(s);
@@ -788,7 +797,7 @@ public static class VpxSetup
             _ => 0,
         };
         SetOverride(ini, "PlayerVR", "DisplayRefreshRate", rate.ToString());
-        SetPlugins(s, ini, vr: true);
+        SetPlugins(s, ini);
         // VPX's default backglass ([PlayerVR] AddBackglass) isn't set here: it's picked per table at launch
         // (VrBackglassFor), or left to VPX's own setting when that's turned off.
         // Controls aren't copied in: VR play inherits the ones in the player's own VPinballX.ini (and keeps
@@ -823,7 +832,7 @@ public static class VpxSetup
     {
         var ini = DesktopIniPath(s);
         SetOverride(ini, "PlayerVR", "AskToTurnOn", "2");
-        SetPlugins(s, ini, vr: false);
+        SetPlugins(s, ini);
     }
 
     /// <summary>
@@ -842,7 +851,7 @@ public static class VpxSetup
             SetOverride(ini, "Player", "BGSet", "1");
         }
         SetOverride(ini, "PlayerVR", "AskToTurnOn", "2");
-        SetPlugins(s, ini, vr: false);
+        SetPlugins(s, ini);
     }
 
     /// <summary>
@@ -860,7 +869,7 @@ public static class VpxSetup
         }
     }
 
-    static void SetPlugins(AppSettings s, string ini, bool vr)
+    static void SetPlugins(AppSettings s, string ini)
     {
         // VPX's built-in PinMAME reads each table's own pinmame\roms, nvram and alias.txt (where this app
         // puts them); without it VPX falls back to a separately installed VPinMAME and its global roms
@@ -880,17 +889,62 @@ public static class VpxSetup
         {
             SetOverride(ini, "Plugin." + plugin, "Enable", display);
         }
-        if (vr)
+        // Installing a new VPX over an old one leaves these behind. VPX 10.9 (revs 7267 and 7544) crashed while loading
+        // ScoreView, most likely because the DLL is from an older VPX. Written as 0, since VPX turns on a plugin that
+        // has no Enable value.
+        foreach (var plugin in ReplacedPlugins)
         {
-            // VPX's ScoreView plugin stays off in VR: turned on, VPX 10.9 (rev 7267) closed while loading it, before
-            // the table started (Rocky Legends). Written rather than left out, so a VR ini an earlier build turned it
-            // on in is put right.
-            SetOverride(ini, "Plugin." + ScoreViewPlugin, "Enable", "0");
+            SetOverride(ini, "Plugin." + plugin, "Enable", "0");
         }
     }
 
-    /// <summary>Id of VPX's Score View plugin (plugins\scoreview\plugin.cfg).</summary>
-    public const string ScoreViewPlugin = "ScoreView";
+    /// <summary>Id of VPX's plugin that draws scores in the ScoreView window (plugins\nixie\plugin.cfg).</summary>
+    public const string NixiePlugin = "Nixie";
+
+    /// <summary>
+    /// Plugins VPX no longer comes with: ScoreView is now Nixie, and B2SLegacy was replaced by B2S. Each one's folder
+    /// in plugins is its id in lower case.
+    /// </summary>
+    public static readonly string[] ReplacedPlugins = ["ScoreView", "B2SLegacy"];
+
+    /// <summary>
+    /// Renames plugin.cfg in the folders of <see cref="ReplacedPlugins"/> to plugin.cfg.old, so VPX no longer finds
+    /// them. Nothing is deleted, and a folder whose plugin.cfg has another id is left alone. Run before a VPX build is
+    /// unzipped: one that still has the plugin puts its plugin.cfg back. Returns the plugin.cfg paths it renamed.
+    /// </summary>
+    public static List<string> SetAsideReplacedPlugins(string vpxDir)
+    {
+        var renamed = new List<string>();
+        foreach (var plugin in ReplacedPlugins)
+        {
+            var cfg = Path.Combine(vpxDir, "plugins", plugin.ToLowerInvariant(), "plugin.cfg");
+            try
+            {
+                var id = IniFile.Read(cfg).GetValueOrDefault(("configuration", "id"), "");
+                if (id.Trim('"').Equals(plugin, StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Move(cfg, cfg + ".old", overwrite: true);
+                    renamed.Add(cfg);
+                }
+            }
+            // The settings files still turn the plugin off.
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return renamed;
+    }
+
+    /// <summary>Puts back what <see cref="SetAsideReplacedPlugins"/> renamed, when the new build couldn't be unzipped.</summary>
+    static void RestorePlugins(List<string> renamed)
+    {
+        foreach (var cfg in renamed)
+        {
+            try
+            {
+                File.Move(cfg + ".old", cfg, overwrite: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
 
     /// <summary>One setting in an override file, taking away any note that VPX's default wins for it there.</summary>
     static void SetOverride(string ini, string section, string key, string value) =>

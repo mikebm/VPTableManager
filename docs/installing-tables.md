@@ -175,7 +175,7 @@ Some tables need changes to work in the headset with VPX 10.9. The app does thes
 - A PuP pack's speaker panel frame, or a FullDMD backdrop left on the backglass, is turned off. The original `screens.pup` is kept.
 - A PuP pack in the wrong folder is moved to the folder name the table's script opens.
 - A table with a PuP pack and a **VR PUP** option in VPX's table options, set to off by default, has it turned on. If you've set the option yourself, it's left as it is.
-- VPX's ScoreView plugin is left off in VR, since VPX closes while loading it.
+- VPX's old ScoreView and B2SLegacy plugins are turned off, in desktop and cabinet play too. VPX replaced them with Nixie and B2S, but installing a new VPX over an old one leaves them in the `plugins` folder, and VPX can crash while loading the old ScoreView.
 
 The backglass or PuP DMD screen on some older VR tables no longer works, because VPX changed how flashers and backglass screens show a picture. The app offers to patch that one for VR play instead of doing it automatically, see [PuP packs](#pup-packs).
 
