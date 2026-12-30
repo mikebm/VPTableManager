@@ -14,6 +14,11 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
     /// <summary>The catalog's ROM download (usually on VPForums) for a table's missing ROM.</summary>
     internal VpsFile? FindRomSource(InstalledTable t)
     {
+        // VPMU's sets are made from Stern's images, not downloaded (RomsViewModel.Vpmu).
+        if (t.Manifest.UsesVpmu)
+        {
+            return null;
+        }
         // Missing ROM first; otherwise the one the table already uses (to fetch its whole ROM family).
         var missing = t.MissingRoms.Count > 0 ? t.MissingRoms : t.Manifest.RomNames;
         if (missing.Count == 0)
@@ -50,7 +55,7 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
     /// <summary>Stern-made machine, or the catalog points at Stern's game code for it.</summary>
     internal bool IsSternTable(InstalledTable t)
     {
-        if (!t.IsVpx)
+        if (!t.IsVpx || t.Manifest.UsesVpmu)
         {
             return false;
         }
@@ -105,6 +110,7 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
         if (
             t.IsVpx
             && t.Manifest.RomNames.Count > 0
+            && !t.Manifest.UsesVpmu
             && !RomRequirements.TaggedNoRom(t.Manifest)
             && t.Manifest.TableFileId != ""
             && App
@@ -220,7 +226,7 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
 
         try
         {
-            await GetRomCoreAsync(table);
+            await (table.Manifest.UsesVpmu ? GetVpmuRomAsync(table) : GetRomCoreAsync(table));
         }
         finally
         {
@@ -602,6 +608,26 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
     [RelayCommand]
     internal async Task AddRomAsync(InstalledItem item)
     {
+        if (AskedSet(item.Table) is { } spike2)
+        {
+            if (!App.Status.TryBeginBusy(item.Table.TablePath))
+            {
+                return;
+            }
+            try
+            {
+                if (await PickVpmuRomAsync(item.Table, spike2) is { } install)
+                {
+                    await install();
+                }
+            }
+            finally
+            {
+                App.Status.EndBusy(item.Table.TablePath);
+            }
+            return;
+        }
+
         // Filter to the file it needs, starting where browsers save downloads.
         var wanted =
             item.Table.MissingRoms.FirstOrDefault()
@@ -620,7 +646,8 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
 
         try
         {
-            TableInstaller.AddRom(item.Table, file);
+            // Off the UI thread: some VPMU sets are gigabytes.
+            await Task.Run(() => TableInstaller.AddRom(item.Table, file));
         }
         catch (Exception e)
         {

@@ -112,9 +112,12 @@ public static partial class RomAudio
     /// <summary>Left when a ROM's PinMAME didn't stop after recording and gave no sound: it isn't tried again.</summary>
     static string StuckFor(string rom) => Path.Combine(CacheDir, rom.ToLowerInvariant() + ".stuck");
 
-    /// <summary>The ROM this table loads, if it's in the table's pinmame/roms folder.</summary>
+    /// <summary>
+    /// The ROM this table loads, if it's in the table's pinmame/roms folder. None for a VPMU table: VPX's PinMAME,
+    /// which records the sound, can't run those.
+    /// </summary>
     public static string? RomOf(InstalledTable table) =>
-        table.IsVpx
+        table.IsVpx && !table.Manifest.UsesVpmu
             ? table.Manifest.RomNames.FirstOrDefault(r =>
                 File.Exists(Path.Combine(table.Folder, "pinmame", "roms", r + ".zip"))
             )

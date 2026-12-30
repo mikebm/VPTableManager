@@ -1177,7 +1177,8 @@ public static class TableImport
         out ulong free
     );
 
-    static long? FreeSpace(string dir)
+    /// <summary>Bytes free for this folder; null when it can't be told.</summary>
+    public static long? FreeSpace(string dir)
     {
         try
         {
@@ -1198,7 +1199,7 @@ public static class TableImport
         }
     }
 
-    static string Gigabytes(long bytes) => $"{bytes / 1073741824.0:0.0} GB";
+    internal static string Gigabytes(long bytes) => $"{bytes / 1073741824.0:0.0} GB";
 
     /// <summary>A half-copied table would be listed, and skipped as already there on the next try.</summary>
     static void RemovePartial(string folder)
@@ -1317,6 +1318,12 @@ public static class TableImport
 
     static void CopyFile(string src, string dest)
     {
+        if (VpmuRoms.IsSet(dest) && !File.Exists(dest))
+        {
+            VpmuRoms.Share(src, dest);
+            return;
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
         File.Copy(src, dest, overwrite: false);
     }

@@ -107,6 +107,32 @@ Most tables based on a real machine need its ROM to run. The app gets it for you
 
 Tables without a ROM (original tables, most EMs) skip all this.
 
+### Stern SPIKE 2 tables (VPMU)
+
+Some tables of newer Stern machines, such as Dungeons & Dragons, run with [VPMU](https://github.com/VPMUnleashed/vpmu) instead of PinMAME. VPMU is a free plugin for VPX. The app recognises these tables from their script.
+
+To set one up:
+
+1. Install the table from **Get Tables**, or add one you downloaded with **ADD A TABLE FILE**. Turn on **SPIKE 2 only** in Get Tables to see just these tables.
+2. When the app asks to install VPMU, click **Install**.
+3. Click **OPEN STERN'S PAGE** and download the SD card image the app names. If the app doesn't ask, click **GET ROM** on the table's card.
+4. Wait for VPMU to make the ROM set. Then play the table.
+
+More about each part:
+
+- **SPIKE 2 only:** the spreadsheet doesn't mark these tables, so the filter goes by the comment, link and release date. It can miss one or show one that doesn't use VPMU. After installing, the app checks the table's script.
+- **VPMU:** the first time a table needs it, the app offers to install it. It downloads VPMU's setup from GitHub, checks it against the release's checksum and runs it for the VPX the app uses. VPX has to be closed, and must have been started once before. Updates are listed under **Setup → Updates**. Your tables and ROM sets stay as they are when VPMU is updated. To remove it, use Windows Settings → Apps.
+  - The VPX plugin goes in `%APPDATA%\VPinballX\10.9\plugins\vpmu`, and VPMU's scripts in the `scripts` folder beside `plugins`. If your VPX program folder already has the plugin, it's updated there.
+  - The VPMU program, which makes the ROM sets, goes in `%LOCALAPPDATA%\Programs\VPMU`.
+- **Get ROM** works differently here. The ROM set is made from the machine's SD card image, which Stern has on its site:
+  1. The app tells you which image the table needs, how big it is and how much space you have. Expect a download of several gigabytes, and a ROM set a bit bigger than that.
+  2. Stern's page opens in your browser. The software belongs to Stern, so read the license agreement there. Then download the image.
+  3. The app picks the image up from your Downloads folder, has VPMU make the ROM set and puts it in the table's `pinmame\roms` folder. The image is deleted afterwards if **Delete downloaded files after installing** is ticked. An image that was already there, or that you picked yourself, is kept.
+- **I have the file…** and **Add ROM** take an SD card image or a finished ROM set you already have.
+- **Another version:** Stern's page usually only has the latest version of each machine's software. If the table was made for an older one, the app offers the version Stern has, for the same edition. The table should run, but lamps, coils or modes may be wrong. To undo it, use **Go back to ROM…** in the table's **⋯** menu.
+- **One copy:** when two tables use the same ROM set, the second one uses the file that's already there, so it takes no extra space. If the tables are on different drives, the set is copied.
+- **The LCD:** on desktop the machine's LCD is shown at the top right of the VPX window, unless you've set up VPX's score window yourself. In cabinet play it goes where you put the DMD screen.
+
 ## Linking tables to the catalog
 
 A table has to be linked to a catalog entry to get updates, add-ons and the right ROM. Tables installed from **Get Tables** are linked already. Tables you copied from another VPX install or added by hand might not be, and show as **UNLINKED**.
@@ -189,11 +215,11 @@ The app checks for new versions every time it starts, or when you click **CHECK 
 
 - **Tables:** when the catalog has a newer version of a table you installed, it shows an update. It goes by the version saved at install, or the one in the table's file name when that's newer. **SHOW THEM** on My Tables, or the **Updates** filter, lists them. Updating installs the new version into the same folder and removes the old `.vpx`, but keeps the ROM, NVRAM (your high scores), PuP pack, colour DMD, AltSound, backglass and the table's settings. Its favourite star and play history carry over too.
 - **Add-ons:** a newer PuP pack, colorization, AltSound or backglass shows up the same way. **UPDATE ADD-ONS** replaces the installed one.
-- **Visual Pinball X and UEVR** are updated from their GitHub releases. Only VPX 10.9 and later is offered. To pick a particular build, use **CHOOSE A BUILD…** under **Setup → Visual Pinball X**, which also has a switch for nightly builds.
+- **Visual Pinball X, VPMU and UEVR** are updated from their GitHub releases. Only VPX 10.9 and later is offered. To pick a particular build, use **CHOOSE A BUILD…** under **Setup → Visual Pinball X**, which also has a switch for nightly builds.
 - **BAM** updates are checked for Future Pinball.
 - **VP Table Manager** asks to update when a new release is out. It closes, updates and opens again, and your tables and settings stay as they are.
 
-**Update all** does VPX and UEVR first, then every table with an update, one at a time.
+**Update all** does VPX, VPMU and UEVR first, then every table with an update, one at a time.
 
 ## Download settings
 

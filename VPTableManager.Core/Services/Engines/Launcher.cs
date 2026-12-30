@@ -101,6 +101,10 @@ public static class Launcher
         {
             extra.Add(("PlayerVR", "AddBackglass", backglass));
         }
+        if (table != null)
+        {
+            extra.AddRange(VpmuRoms.LaunchSettings(s, table, mode));
+        }
         if (s.UsePupPlugin && PupRootFor(tablePath) is { } pupFolder)
         {
             extra.Add(("Plugin." + VpxSetup.PupPlugin, "PUPFolder", pupFolder));

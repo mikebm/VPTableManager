@@ -245,7 +245,7 @@ public static class PupPacks
             var name = script switch
             {
                 { UsesPup: true } => script.PupName,
-                { UsesPinMame: true, GameName: { } rom } when SameGame(rom, pack.Folder) => rom,
+                { NoRomNeeded: false, GameName: { } rom } when SameGame(rom, pack.Folder) => rom,
                 _ => null,
             };
             if (

@@ -159,6 +159,12 @@ public sealed partial class JobItem : ObservableObject
     public bool NamesMustMatch { get; init; }
 
     /// <summary>
+    /// Set when the job knows the file it wants by name: it takes that file, and no other. <see cref="FileNames"/>
+    /// isn't used to choose then.
+    /// </summary>
+    public Func<string, bool>? TakesFile { get; init; }
+
+    /// <summary>
     /// Set when a picture can be what this job is waiting for (a media pack or wheel art that is one image). Says
     /// whether to use the one that arrived; if not, the job goes on waiting.
     /// </summary>

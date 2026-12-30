@@ -64,6 +64,10 @@ Some settings are better changed on Setup, because the app writes them before ev
 - `Enable` in `[Plugin.PinMAME]`, `[Plugin.Serum]`, `[Plugin.VNI]`, `[Plugin.AltSound]`, `[Plugin.AlphaDMD]`, `[Plugin.PUP]`, `[Plugin.FlexDMD]` and `[Plugin.B2S]`
 - `Enable` in `[Plugin.ScoreView]` and `[Plugin.B2SLegacy]`, which are always off. VPX replaced these plugins with Nixie and B2S.
 
+For Stern SPIKE 2 tables on desktop, the app sets `[ScoreView] ScoreViewOutput` to 2 and picks a place for the window, so the machine's LCD shows. It leaves them alone if you've set `ScoreViewOutput` yourself. To hide the LCD, set it to 0 in the desktop file.
+
+For tables that run with VPMU, `Enable` in `[Plugin.VPMU]` is always set to 1 when they start.
+
 The app also picks `[PlayerVR] AddBackglass` at each VR launch for many tables, so the value in the VR file may not be used. To choose it for one table, use that table's settings.
 
 ## How it works

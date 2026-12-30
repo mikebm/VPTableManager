@@ -107,8 +107,13 @@
           </Panel>
           <WrapPanel Margin="0,4,0,0" IsEnabled="{Binding IsChecked}">
             <Panel IsVisible="{Binding !Compact}">
+              <Button Classes="small primary" Content="INSTALL VPMU" Margin="0,0,6,6" IsVisible="{Binding NeedsVpmu}"
+                      ToolTip.Tip="This table runs with VPMU, a plugin for Visual Pinball X that isn't installed yet"
+                      Command="{Binding Owner.Roms.InstallVpmuForTableCommand}" CommandParameter="{Binding}" />
+            </Panel>
+            <Panel IsVisible="{Binding !Compact}">
               <Button Classes="small primary" Content="GET ROM" Margin="0,0,6,6" IsVisible="{Binding CanGetRom}"
-                      ToolTip.Tip="Download this table's ROM from the catalog (usually VPForums) and install it"
+                      ToolTip.Tip="{Binding GetRomTip}"
                       IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Roms.GetRomCommand}" CommandParameter="{Binding}" />
             </Panel>
             <Panel IsVisible="{Binding !Compact}">
@@ -203,6 +208,16 @@
                   </MultiBinding>
                 </MenuItem.IsVisible>
                 </MenuItem>
+                <MenuItem Header="Install VPMU" IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Roms.InstallVpmuForTableCommand}" CommandParameter="{Binding}">
+                <MenuItem.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="Compact" />
+                    <Binding Path="NeedsVpmu" />
+                  </MultiBinding>
+                </MenuItem.IsVisible>
+                </MenuItem>
+                <MenuItem Header="{Binding OtherRomVersionHeader}" IsVisible="{Binding RunsOtherRomVersion}" IsEnabled="{Binding !IsBusy}"
+                          Command="{Binding Owner.Roms.UndoOtherRomVersionCommand}" CommandParameter="{Binding}" />
                 <MenuItem Header="ROM">
                 <MenuItem.IsVisible>
                   <MultiBinding Converter="{x:Static BoolConverters.And}">

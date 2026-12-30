@@ -392,8 +392,7 @@ public sealed partial class LibraryViewModel
                 byHand
             );
             App.Play.QueueVrPatchCheck(installed.TablePath);
-            var getRom =
-                installed.MissingRoms.Count > 0 && App.Roms.FindRomSource(installed) != null;
+            var getRom = App.Roms.HasRomToGet(installed);
             job.Finish(
                 (
                     installed.MissingRoms.Count == 0 ? "✓ Installed. Ready to play."

@@ -369,18 +369,41 @@ public sealed partial class InstalledItem : ObservableObject
     ]
     public partial bool HasSternSource { get; set; }
 
+    /// <summary>A Stern SPIKE 2 table: Get ROM has VPMU make the set from the SD card image on Stern's site.</summary>
+    public bool HasSpike2Source =>
+        Table.Manifest.UsesVpmu && Table.MissingRoms.Any(r => Spike2Sets.Find(r) != null);
+
+    /// <summary>The table runs with VPMU, and VPX doesn't have the plugin (set by the view model).</summary>
+    [ObservableProperty]
+    public partial bool NeedsVpmu { get; set; }
+
+    /// <summary>It runs another version of its VPMU ROM than the script asks for, which can be undone.</summary>
+    public bool RunsOtherRomVersion => Table.Manifest is { UsesVpmu: true, RomAlias: not null };
+
+    public string OtherRomVersionHeader =>
+        $"Go back to ROM {Table.Manifest.RomAlias}, which the table asks for";
+
+    public string GetRomTip =>
+        HasSpike2Source
+            ? "Make this table's ROM set with VPMU, from the SD card image on Stern's site"
+            : "Download this table's ROM from the catalog (usually VPForums) and install it";
+
     /// <summary>Needs a ROM nobody we know of offers.</summary>
-    public bool RomUnavailable => NeedsRom && RomSource == null && !HasSternSource;
+    public bool RomUnavailable =>
+        NeedsRom && RomSource == null && !HasSternSource && !HasSpike2Source;
 
     public string RomUnavailableText =>
         !RomUnavailable
             ? ""
-            : $"The catalog has no download for {string.Join(" / ", Table.MissingRoms.Select(r => r + ".zip"))}. "
+        : Table.Manifest.UsesVpmu
+            ? "This table runs with VPMU, and the app can't get its ROM set. Make the set with VPMU, then use Add ROM."
+        : $"The catalog has no download for {string.Join(" / ", Table.MissingRoms.Select(r => r + ".zip"))}. "
                 + "Some ROMs (often modified ones ending in c, like …hc) are made by players rather than published. "
                 + "Search VPUniverse for it, or use Add ROM if you have the file.";
 
     /// <summary>ROM missing and the catalog has a download for it.</summary>
-    public bool CanGetRom => NeedsRom && (RomSource != null || HasSternSource);
+    public bool CanGetRom =>
+        NeedsRom && (RomSource != null || HasSternSource || HasSpike2Source);
 
     /// <summary>ROM present; offer to fetch every version from its ROM page (clones need their parent).</summary>
     /// <remarks>

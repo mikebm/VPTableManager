@@ -58,7 +58,10 @@ public sealed class TableManifest
     /// <summary>The name in <see cref="RomNames"/> is that of a zip you added, so adding another replaces it.</summary>
     public bool RomPicked { get; set; }
 
-    /// <summary>The ROM check read the table script and it doesn't use PinMAME.</summary>
+    /// <summary>The table runs its ROM with VPMU (Stern SPIKE 2 and others), not PinMAME.</summary>
+    public bool UsesVpmu { get; set; }
+
+    /// <summary>The ROM check read the table script and it uses neither PinMAME nor VPMU.</summary>
     public bool ScriptUsesNoPinMame { get; set; }
 
     /// <summary>

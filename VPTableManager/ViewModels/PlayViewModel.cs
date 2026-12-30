@@ -575,6 +575,23 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
             return false;
         }
 
+        if (item.Table.Manifest.UsesVpmu && VpmuSetup.InstalledVersion(Settings) == null)
+        {
+            var get = await Ui.ChoiceAsync(
+                "This table needs VPMU",
+                $"{item.Title} runs with VPMU, a plugin for Visual Pinball X, and it isn't installed. Without it the game doesn't run.",
+                ["INSTALL VPMU", "PLAY ANYWAY", "CANCEL"]
+            );
+            if (get == 0)
+            {
+                await App.Roms.EnsureVpmuAsync(item.Title);
+            }
+            if (get != 1)
+            {
+                return false;
+            }
+        }
+
         if (
             item.NeedsRom
             && !Settings.MissingRomIgnored.Contains(
@@ -588,7 +605,12 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
                 : ["ADD ROM", "PLAY ANYWAY", "DON'T ASK AGAIN", "CANCEL"];
             var pick = await Ui.ChoiceAsync(
                 "This table's ROM isn't installed",
-                $"{item.RomStatus}. Without it the table shows a PinMAME error and closes.",
+                $"{item.RomStatus}. Without it "
+                    + (
+                        item.Table.Manifest.UsesVpmu
+                            ? "the game doesn't run."
+                            : "the table shows a PinMAME error and closes."
+                    ),
                 [.. buttons]
             );
             switch (pick < 0 ? "CANCEL" : buttons[pick])

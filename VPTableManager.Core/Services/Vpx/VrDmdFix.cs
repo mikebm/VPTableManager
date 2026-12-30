@@ -221,7 +221,8 @@ public static class VrDmdFix
         }
         // Reading the script means reading the whole file, so only when there's a flasher it would decide.
         var script = RomDetector.Inspect(vpx);
-        IEnumerable<Flasher> eligible = script is { UsesPup: true, UsesPinMame: false }
+        IEnumerable<Flasher> eligible = script is
+        { UsesPup: true, UsesPinMame: false, UsesVpmu: false }
             ? script.UsesOwnDmd
                 ? other.Where(f => f.Name.Equals("VRI_DMD", StringComparison.OrdinalIgnoreCase))
                 : other

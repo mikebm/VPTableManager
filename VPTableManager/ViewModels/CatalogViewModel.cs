@@ -133,6 +133,10 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
     [ObservableProperty]
     public partial bool HideInstalled { get; set; }
 
+    /// <summary>Only tables of Stern SPIKE 2 machines that run with VPMU.</summary>
+    [ObservableProperty]
+    public partial bool Spike2Only { get; set; }
+
     [ObservableProperty]
     public partial string EngineFilter { get; set; } = "VPX";
 
@@ -153,6 +157,8 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
     partial void OnVrOnlyChanged(bool value) => ApplyFilter();
 
     partial void OnHideInstalledChanged(bool value) => ApplyFilter();
+
+    partial void OnSpike2OnlyChanged(bool value) => ApplyFilter();
 
     partial void OnEngineFilterChanged(string value) => ApplyFilter();
 
@@ -327,14 +333,16 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
             _ => VpsCatalog.IsVpx(t) || GameItem.IsFp(t),
         };
 
-    bool IsVisible(VpsTableFile t) =>
+    bool IsVisible(VpsGame g, VpsTableFile t) =>
         MatchesEngine(t)
         && (!HideAdult || !VpsCatalog.IsAdult(t))
         // FP VR goes through BAM-OpenVR, which works with most FP tables, so the VR filter is VPX-only.
-        && (!VrOnly || GameItem.IsFp(t) || VpsCatalog.IsVrReady(t));
+        && (!VrOnly || GameItem.IsFp(t) || VpsCatalog.IsVrReady(t))
+        && (!Spike2Only || Spike2Sets.IsSpike2Table(g, t));
 
     /// <summary>When the newest of a machine's shown table files was released.</summary>
-    long LastUpdated(VpsGame g) => g.TableFiles!.Where(IsVisible).Max(t => t.ReleasedAt ?? 0);
+    long LastUpdated(VpsGame g) =>
+        g.TableFiles!.Where(t => IsVisible(g, t)).Max(t => t.ReleasedAt ?? 0);
 
     // The card grid isn't virtualized, so show results a page at a time (each card loads artwork).
     const int PageSize = 60;
@@ -373,7 +381,7 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
         _installedIds = App.Library.AllInstalled.Select(i => i.Table.Manifest.GameId).ToHashSet();
         var search = TableSearch.Parse(SearchText);
         var scored = _allGames
-            .Where(g => g.TableFiles!.Any(IsVisible))
+            .Where(g => g.TableFiles!.Any(t => IsVisible(g, t)))
             .Where(g =>
                 !HideInstalled
                 || !_installedIds.Contains(g.Id)
@@ -509,7 +517,8 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
             ManufacturerFilter != AnyMaker
             || EraFilter != AnyEra
             || TypeFilter != AnyType
-            || ThemeFilter != AnyTheme;
+            || ThemeFilter != AnyTheme
+            || Spike2Only;
         if (Manufacturers.Count > 1 || _allGames.Count == 0)
         {
             return;
@@ -541,6 +550,7 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
         EraFilter = AnyEra;
         TypeFilter = AnyType;
         ThemeFilter = AnyTheme;
+        Spike2Only = false;
     }
 
     void AddPage()
@@ -594,7 +604,7 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
 
         // Tables first, then the VPU Remixes (patches made from one of them), each newest first.
         var files = item
-            .Game.TableFiles!.Where(IsVisible)
+            .Game.TableFiles!.Where(t => IsVisible(item.Game, t))
             .Select(t => (File: t, Remix: VpuRemix.IsRemix(t)))
             .OrderBy(x => x.Remix)
             .ThenByDescending(x => x.File.ReleasedAt ?? 0);
@@ -698,8 +708,7 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
                 replacing == null ? "Installed"
                 : swap ? "Replaced with the remix"
                 : $"Updated to v{tf.Version}";
-            var getRom =
-                installed.MissingRoms.Count > 0 && App.Roms.FindRomSource(installed) != null;
+            var getRom = App.Roms.HasRomToGet(installed);
             // "incl. PuP" tables mostly offer the pack as a second file on their page, which the table download doesn't bring.
             var pupNote =
                 VpsCatalog.HasFeature(tf, PupPacks.BundledFeature)

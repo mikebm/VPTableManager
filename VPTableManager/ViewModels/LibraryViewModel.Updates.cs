@@ -42,6 +42,7 @@ public sealed partial class LibraryViewModel
         var updates = TableUpdates
             .Find(_allInstalled.Select(i => i.Table), App.Catalog.AllGames)
             .ToDictionary(u => u.Table.TablePath, StringComparer.OrdinalIgnoreCase);
+        var vpmu = new Lazy<bool>(() => VpmuSetup.InstalledVersion(Settings) != null);
         foreach (var item in _allInstalled)
         {
             item.Update = updates.GetValueOrDefault(item.Table.TablePath);
@@ -52,6 +53,7 @@ public sealed partial class LibraryViewModel
                 linked == null ? null : TableUpdates.InstalledVersion(item.Table, linked);
             item.RomSource = App.Roms.FindRomSource(item.Table);
             item.HasSternSource = App.Roms.IsSternTable(item.Table);
+            item.NeedsVpmu = item.Table.Manifest.UsesVpmu && !vpmu.Value;
             item.AttractAudioSources = App.Media.AttractAudioSourcesFor(item.Table);
             item.WheelArtSources = App.Media.WheelArtSourcesFor(item.Table);
             item.RemixChoices = App.Catalog.RemixChoicesFor(item);
@@ -120,6 +122,7 @@ public sealed partial class LibraryViewModel
             + App.Addons.AddonUpdateCount
             + (App.Updates.HasVpxUpdate ? 1 : 0)
             + (App.Updates.HasUevrUpdate ? 1 : 0)
+            + (App.Updates.HasVpmuUpdate ? 1 : 0)
             + (App.Updates.HasAppUpdate ? 1 : 0);
     }
 

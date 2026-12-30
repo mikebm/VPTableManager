@@ -8,11 +8,12 @@
 
 ## Download
 
-- **The whole catalog.** Every VPX and Future Pinball table in the [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/), with its versions, authors and features. Filter by VR-ready, maker, era, type and theme.
+- **The whole catalog.** Every VPX and Future Pinball table in the [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/), with its versions, authors and features. Filter by VR-ready, Stern SPIKE 2, maker, era, type and theme.
 - **One-click install.** For VPUniverse, VPForums and the other community sites, the table's page opens in your web browser, where you accept the site's terms. Click Download there and the app picks the file up from your downloads folder and installs it. GitHub and direct links just download. Installs queue up, and if you close the app mid-download it offers to finish them next time.
 - **Already have the file?** **ADD A TABLE FILE…** in My Tables installs a zip, `.vpx` or `.fpt` you already downloaded. The app works out which catalog table it is from the file name and you confirm, so it still gets its ROM, add-ons and updates.
 - **Already have tables?** The app copies the tables of another VPX install (with their ROMs, NVRAM, AltSound, AltColor, PuP packs and shared music) into the per-table layout, leaving the other install alone.
 - **Ready to play.** Each table is put in a separate folder, laid out the way VPX 10.9 expects. The app reads the table's script to find the exact ROM it needs and fetches it, Stern's free game code included, along with any parent ROM it depends on.
+- **Stern SPIKE 2 tables.** For tables made for [VPMU](https://github.com/VPMUnleashed/vpmu), the app installs VPMU and helps you make the ROM set from Stern's SD card image. See [Stern SPIKE 2 tables](docs/installing-tables.md#stern-spike-2-tables-vpmu).
 - **Search.** Search matches the name, maker, author, theme, year or ROM, with words in any order. Typos are fine ("adams famly"), initials work ("afm", "tz", "lotr"), and "90s" or "1992" finds machines from then.
 
 ### Add-ons
@@ -28,7 +29,7 @@ Add-ons are matched to the table's ROM and installed where VPX's plugins look. A
 
 ## Update
 
-- Every time the app starts, it checks for new versions of VP Table Manager, your tables, their add-ons, Visual Pinball X, UEVR and BAM.
+- Every time the app starts, it checks for new versions of VP Table Manager, your tables, their add-ons, Visual Pinball X, VPMU, UEVR and BAM.
 - **SHOW THEM** (or the **Updates** filter) lists the tables with a newer version. Update one, or all of them with one button.
 - Updating a table keeps its ROMs, high scores, settings, favourite star and play history.
 - If you would rather not see table updates in My Tables, untick **Show table updates in My Tables** on **Setup → Updates**. Update tracking for a single table is in its ⋯ menu; it is on by default.
@@ -118,7 +119,7 @@ Update from **Setup → Updates** as usual. Your tables, settings, high scores, 
 
 ## Guides
 
-- [Installing tables and add-ons](docs/installing-tables.md): installing, VPU Remixes, ROMs, PuP packs, colour DMDs, AltSound and backglasses, and where each one goes
+- [Installing tables and add-ons](docs/installing-tables.md): installing, VPU Remixes, ROMs, Stern SPIKE 2 tables, PuP packs, colour DMDs, AltSound and backglasses, and where each one goes
 - [Pinball Lobby](docs/pinball-lobby.md): the 3D arcade table picker for a headset, a desktop window or a pinball cabinet: controls, getting around, cabinets, videos and music
 - [Online leaderboards (PINemHi)](docs/leaderboards.md): sending your scores to pinemhi.com, leaderboards in the lobby and beside the table
 - [Custom artwork, videos and sounds](docs/custom-artwork.md): changing the pictures, videos and music for any table

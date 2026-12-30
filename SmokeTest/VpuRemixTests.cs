@@ -714,6 +714,8 @@ public class VpuRemixTests
             _ => { },
             CancellationToken.None
         );
+        static string Layout(string vpx) => Path.ChangeExtension(vpx, TableInstaller.ScoreLayoutExt);
+        File.WriteAllText(Layout(baseInst.TablePath), "original");
         var replaced = await TableInstaller.InstallAsync(
             pack,
             game,
@@ -771,7 +773,16 @@ public class VpuRemixTests
             )
         );
 
+        File.WriteAllText(Layout(updated.TablePath), "remix"); // as if the remix came with one
         var back = TableInstaller.RevertRemix(updated, settings);
+        r.Add(
+            (
+                File.ReadAllText(Layout(back.TablePath)) == "original"
+                    && !File.Exists(Layout(updated.TablePath))
+                    && Directory.GetFiles(back.Folder, "*.nix*").Length == 1,
+                "remix in place: putting the original back restores its score window layout"
+            )
+        );
         r.Add(
             (
                 back.TablePath == baseInst.TablePath
@@ -817,6 +828,7 @@ public class VpuRemixTests
             && File.ReadAllBytes(sameKept).SequenceEqual(fixedBytes)
             && File.Exists(VrDmdFix.BackupPath(sameKept))
             && !File.Exists(VrDmdFix.BackupPath(inPlace.TablePath));
+        File.WriteAllText(Layout(inPlace.TablePath), "remix");
         var sameBack = TableInstaller.RevertRemix(inPlace, settings);
         r.Add(
             (
@@ -824,7 +836,8 @@ public class VpuRemixTests
                     && File.ReadAllBytes(sameBack.TablePath).SequenceEqual(fixedBytes)
                     && File.ReadAllBytes(VrDmdFix.BackupPath(sameBack.TablePath))
                         .SequenceEqual(File.ReadAllBytes(original))
-                    && !File.Exists(sameKept),
+                    && !File.Exists(sameKept)
+                    && File.ReadAllText(Layout(sameBack.TablePath)) == "original",
                 "remix in place under the original's file name: kept first, and put back with its DMD fix backup"
             )
         );

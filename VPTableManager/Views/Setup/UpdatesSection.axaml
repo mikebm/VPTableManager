@@ -15,7 +15,7 @@
         <StackPanel Classes="setupHead">
           <TextBlock Classes="eyebrow" Text="10 · GENERAL" />
           <TextBlock Classes="display" FontSize="42" Text="Updates" />
-          <TextBlock Classes="body" Text="New versions of this app, your tables and add-ons, VPX, UEVR and BAM, checked each time the app starts." />
+          <TextBlock Classes="body" Text="New versions of this app, your tables and add-ons, VPX, VPMU, UEVR and BAM, checked each time the app starts." />
         </StackPanel>
 
         <Border Classes="panel" BorderBrush="{StaticResource LineHi}">
@@ -38,7 +38,7 @@
             </Grid>
             <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsCheckingUpdates}" />
 
-            <Grid ColumnDefinitions="170,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="170,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
               <Grid.Styles>
                 <Style Selector="Grid > TextBlock.k">
                   <Setter Property="FontFamily" Value="{StaticResource Display}" />
@@ -104,22 +104,27 @@
                       CommandParameter="vpx"
                       ToolTip.Tip="Install, update or pick a VPX build on Setup → Visual Pinball X. UPDATE ALL above updates VPX too." />
 
-              <TextBlock Grid.Row="4" Classes="k" Text="UEVR" />
-              <TextBlock Grid.Row="4" Grid.Column="1" Classes="v" Inlines="{Binding UevrUpdateText, Converter={x:Static v:Converters.VersionChange}}" />
-              <Button Grid.Row="4" Grid.Column="2" Classes="small" Content="{Binding UevrButtonText}" Command="{Binding InstallUevrCommand}" />
+              <TextBlock Grid.Row="4" Classes="k" Text="VPMU" />
+              <TextBlock Grid.Row="4" Grid.Column="1" Classes="v" Inlines="{Binding VpmuUpdateText, Converter={x:Static v:Converters.VersionChange}}" />
+              <Button Grid.Row="4" Grid.Column="2" Classes="small" Content="{Binding VpmuButtonText}" Command="{Binding InstallVpmuCommand}"
+                      ToolTip.Tip="The VPX plugin that plays Stern SPIKE 2 machines and others. It's downloaded from github.com/VPMUnleashed/vpmu." />
 
-              <TextBlock Grid.Row="5" Classes="k" Text="BAM" />
-              <TextBlock Grid.Row="5" Grid.Column="1" Classes="v" Text="{Binding BamUpdateText}" />
-              <Button Grid.Row="5" Grid.Column="2" Classes="small" Content="BAM PAGE" Command="{Binding App.OpenPageCommand}"
+              <TextBlock Grid.Row="5" Classes="k" Text="UEVR" />
+              <TextBlock Grid.Row="5" Grid.Column="1" Classes="v" Inlines="{Binding UevrUpdateText, Converter={x:Static v:Converters.VersionChange}}" />
+              <Button Grid.Row="5" Grid.Column="2" Classes="small" Content="{Binding UevrButtonText}" Command="{Binding InstallUevrCommand}" />
+
+              <TextBlock Grid.Row="6" Classes="k" Text="BAM" />
+              <TextBlock Grid.Row="6" Grid.Column="1" Classes="v" Text="{Binding BamUpdateText}" />
+              <Button Grid.Row="6" Grid.Column="2" Classes="small" Content="BAM PAGE" Command="{Binding App.OpenPageCommand}"
                       CommandParameter="https://www.ravarcade.pl/" />
 
-              <TextBlock Grid.Row="6" Classes="k" Text="BAM-OPENVR" />
-              <TextBlock Grid.Row="6" Grid.Column="1" Classes="v" Text="{Binding BamOpenVrUpdateText}" />
-              <Button Grid.Row="6" Grid.Column="2" Classes="small" Content="BAM-OPENVR SETUP  ›"
+              <TextBlock Grid.Row="7" Classes="k" Text="BAM-OPENVR" />
+              <TextBlock Grid.Row="7" Grid.Column="1" Classes="v" Text="{Binding BamOpenVrUpdateText}" />
+              <Button Grid.Row="7" Grid.Column="2" Classes="small" Content="BAM-OPENVR SETUP  ›"
                       Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="games" />
 
-              <TextBlock Grid.Row="7" Classes="k" Text="FUTURE PINBALL" />
-              <TextBlock Grid.Row="7" Grid.Column="1" Classes="v" Foreground="{StaticResource Muted}"
+              <TextBlock Grid.Row="8" Classes="k" Text="FUTURE PINBALL" />
+              <TextBlock Grid.Row="8" Grid.Column="1" Classes="v" Foreground="{StaticResource Muted}"
                          Text="No updates. The final release came out in 2010; BAM is what keeps it current." />
             </Grid>
           </StackPanel>

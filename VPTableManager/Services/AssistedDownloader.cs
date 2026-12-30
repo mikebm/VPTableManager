@@ -154,6 +154,13 @@ public sealed class AssistedDownloader
         string? what = null
     ) => (await DownloadCoreAsync(pageUrl, destDir, many: false, job, what))[0];
 
+    /// <summary>
+    /// Opens the page and waits for the file, like <see cref="DownloadAsync"/>, but uses it where it was saved. For
+    /// files of several gigabytes, which shouldn't be copied.
+    /// </summary>
+    public async Task<string> WaitForFileAsync(string pageUrl, JobItem job, string what) =>
+        (await DownloadCoreAsync(pageUrl, null, many: false, job, what))[0];
+
     /// <summary>Like <see cref="DownloadAsync"/>, for a page with several files you want (a ROM page): takes each one you download until you press DONE.</summary>
     /// <param name="complete">
     /// Says when the files so far are all that's needed (a ROM set PinMAME can load), so the wait ends by
@@ -168,7 +175,7 @@ public sealed class AssistedDownloader
 
     async Task<List<string>> DownloadCoreAsync(
         string pageUrl,
-        string destDir,
+        string? destDir, // null: the file is used where it was saved
         bool many,
         JobItem job,
         string? what = null,
@@ -184,7 +191,10 @@ public sealed class AssistedDownloader
 
         try
         {
-            Directory.CreateDirectory(destDir);
+            if (destDir != null)
+            {
+                Directory.CreateDirectory(destDir);
+            }
             // Kept for the whole wait: after a change of folder, every file in the new one would look new.
             var folder = DownloadsDir;
             var host = Uri.TryCreate(pageUrl, UriKind.Absolute, out var u) ? u.Host : "the site";
@@ -463,12 +473,24 @@ public sealed class AssistedDownloader
                     w.started <= written
                     && (w.job.FileTypes.Count == 0 || w.job.FileTypes.Contains(ext))
                     && (w.job.AcceptPicture != null || !IsPicture(ext))
+                    && w.job.TakesFile?.Invoke(Path.GetFileName(file)) != false
                 )
                 .Select(w => w.job)
                 .ToList();
+            // A job that knows the file by name has it before one that guesses.
+            if (candidates.Exists(j => j.TakesFile != null))
+            {
+                candidates.RemoveAll(j => j.TakesFile == null);
+            }
             if (!candidates.Contains(me))
             {
                 return Owner.Other;
+            }
+
+            if (me.TakesFile != null)
+            {
+                _taken.Add(key);
+                return Owner.Mine;
             }
 
             if (
@@ -660,10 +682,14 @@ public sealed class AssistedDownloader
     /// Copies the file in. Your copy stays until the job has installed it; then, if <paramref name="mayDelete"/> (it was
     /// saved for this download), it may be deleted: Setup → delete downloads after installing.
     /// </summary>
-    static string CopyIn(string file, string destDir, JobItem job, bool mayDelete = true)
+    static string CopyIn(string file, string? destDir, JobItem job, bool mayDelete = true)
     {
-        var dest = Path.Combine(destDir, Path.GetFileName(file));
-        File.Copy(file, dest, overwrite: true);
+        var dest = file;
+        if (destDir != null)
+        {
+            dest = Path.Combine(destDir, Path.GetFileName(file));
+            File.Copy(file, dest, overwrite: true);
+        }
         if (mayDelete)
         {
             job.AddSourceFile(file);

@@ -6,7 +6,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// Setup → Updates: VPX, UEVR and BAM, and UPDATE ALL.
+// Setup → Updates: VPX, VPMU, UEVR and BAM, and UPDATE ALL.
 public sealed partial class UpdatesViewModel(MainViewModel app) : ChildViewModel(app)
 {
     [ObservableProperty]
@@ -14,6 +14,15 @@ public sealed partial class UpdatesViewModel(MainViewModel app) : ChildViewModel
 
     [ObservableProperty]
     public partial bool HasVpxUpdate { get; set; }
+
+    [ObservableProperty]
+    public partial string VpmuUpdateText { get; set; } = "Not checked yet.";
+
+    [ObservableProperty]
+    public partial bool HasVpmuUpdate { get; set; }
+
+    [ObservableProperty]
+    public partial string VpmuButtonText { get; set; } = "INSTALL VPMU";
 
     [ObservableProperty]
     public partial string UevrUpdateText { get; set; } = "Not checked yet.";
@@ -43,8 +52,9 @@ public sealed partial class UpdatesViewModel(MainViewModel app) : ChildViewModel
     public partial string LastChecked { get; set; } = "";
 
     ToolRelease? _uevrLatest;
+    VpmuSetup.Release? _vpmuLatest;
 
-    /// <summary>Checks GitHub (VPX, UEVR) and ravarcade.pl (BAM). Runs once at startup after the catalog loads.</summary>
+    /// <summary>Checks GitHub (VPX, VPMU, UEVR) and ravarcade.pl (BAM). Runs once at startup after the catalog loads.</summary>
     [RelayCommand]
     public async Task CheckUpdatesAsync()
     {
@@ -56,9 +66,10 @@ public sealed partial class UpdatesViewModel(MainViewModel app) : ChildViewModel
                 await VpxSetup.FindReleasesAsync(ct, Settings.VpxUseNightlyBuilds)
             );
             var uevrTask = Try(() => UevrSetup.FindLatestAsync(ct));
+            var vpmuTask = Try(() => VpmuSetup.FindLatestAsync(ct));
             var bamTask = Try(() => BamCheck.LatestAsync(ct));
             var appTask = CheckAppUpdateAsync();
-            await Task.WhenAll(vpxTask, uevrTask, bamTask, appTask);
+            await Task.WhenAll(vpxTask, vpmuTask, uevrTask, bamTask, appTask);
 
             // VPX
             var (vpx, vpxErr) = vpxTask.Result;
@@ -77,6 +88,21 @@ public sealed partial class UpdatesViewModel(MainViewModel app) : ChildViewModel
             }
             HasVpxUpdate = vpxUpdate;
             VpxUpdateText = vpxErr != null ? "Couldn't check GitHub: " + vpxErr : vpxText;
+
+            // VPMU
+            var (vpmu, vpmuErr) = vpmuTask.Result;
+            _vpmuLatest = vpmu;
+            var vpmuHave = VpmuSetup.InstalledVersion(Settings);
+            HasVpmuUpdate =
+                vpmu != null && vpmuHave != null && VpmuSetup.IsNewer(vpmu.Version, vpmuHave);
+            VpmuButtonText = vpmuHave == null ? "INSTALL VPMU" : "UPDATE VPMU";
+            VpmuUpdateText =
+                vpmuErr != null ? "Couldn't check GitHub: " + vpmuErr
+                : vpmu == null ? "No VPMU release found."
+                : vpmuHave == null
+                    ? $"Not installed: latest is {vpmu.Version} (only needed for Stern SPIKE 2 tables and others made for VPMU)."
+                : HasVpmuUpdate ? $"{vpmuHave} → {vpmu.Version}"
+                : $"Up to date ({vpmuHave}).";
 
             // UEVR
             var (uevr, uevrErr) = uevrTask.Result;
@@ -137,6 +163,55 @@ public sealed partial class UpdatesViewModel(MainViewModel app) : ChildViewModel
         }
     }
 
+    bool _installingVpmu;
+
+    [RelayCommand]
+    Task InstallVpmu() => InstallVpmuAsync();
+
+    /// <summary>Installs the newest VPMU, or updates it. False when it didn't.</summary>
+    internal async Task<bool> InstallVpmuAsync()
+    {
+        if (_installingVpmu)
+        {
+            return false;
+        }
+
+        _installingVpmu = true;
+        var job = new JobItem("VPMU");
+        App.Downloads.Jobs.Insert(0, job);
+        try
+        {
+            var release =
+                _vpmuLatest
+                ?? await VpmuSetup.FindLatestAsync(job.Cts.Token)
+                ?? throw new InvalidOperationException("No VPMU release found.");
+            await VpmuSetup.InstallAsync(
+                Settings,
+                release,
+                job.Report,
+                job.ProgressReporter,
+                job.Cts.Token
+            );
+            job.Finish($"✓ VPMU {release.Version} installed.");
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            job.Finish("Cancelled", error: true);
+            return false;
+        }
+        catch (Exception e)
+        {
+            job.Finish("Failed: " + e.Message, error: true);
+            return false;
+        }
+        finally
+        {
+            _installingVpmu = false;
+            await CheckUpdatesAsync();
+        }
+    }
+
     bool _installingUevr;
 
     [RelayCommand]
@@ -184,6 +259,11 @@ public sealed partial class UpdatesViewModel(MainViewModel app) : ChildViewModel
             if (HasVpxUpdate)
             {
                 await App.Vpx.InstallVpxAsync();
+            }
+
+            if (HasVpmuUpdate)
+            {
+                await InstallVpmuAsync();
             }
 
             if (HasUevrUpdate)

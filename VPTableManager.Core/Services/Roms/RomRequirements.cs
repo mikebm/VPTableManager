@@ -18,7 +18,7 @@ namespace VPTableManager.Services;
 public static class RomRequirements
 {
     /// <summary>Bump when the check learns something new, so installed tables are checked again.</summary>
-    public const int Version = 9;
+    public const int Version = 10;
 
     /// <summary>The Virtual Pinball Spreadsheet's tag for a table file that runs without PinMAME.</summary>
     public const string NoRomFeature = "no ROM";
@@ -27,8 +27,9 @@ public static class RomRequirements
     /// VPS says this table file needs no ROM. Its curators know: originals often keep a ROM table's script
     /// (cGameName, LoadVPM) for high scores and PuP, which reading the script alone takes for a ROM.
     /// </summary>
+    /// <remarks>Not for a VPMU table: the tag can mean it needs no PinMAME ROM (The Mandalorian).</remarks>
     public static bool TaggedNoRom(TableManifest m) =>
-        m.Features.Contains(NoRomFeature, StringComparer.OrdinalIgnoreCase);
+        !m.UsesVpmu && m.Features.Contains(NoRomFeature, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Updates the table's manifest (RomNames, RomParents, RomAlias). Returns true when anything changed.</summary>
     public static bool Update(InstalledTable t, AppSettings s)
@@ -52,7 +53,13 @@ public static class RomRequirements
         TableMusic.FixLayout(t.Folder, t.TablePath);
 
         var info = RomDetector.Inspect(t.TablePath);
-        m.ScriptUsesNoPinMame = !info.UsesPinMame;
+        m.ScriptUsesNoPinMame = !info.UsesPinMame && !info.UsesVpmu;
+        m.UsesVpmu = info.UsesVpmu;
+        if (info.UsesVpmu)
+        {
+            UpdateVpmu(m, info, Path.Combine(t.Folder, "pinmame"));
+            return Changed();
+        }
         // A name the script gives, or no ROM at all, takes over from a zip you added.
         m.RomPicked &= info.RomName == null && !info.NoRomNeeded && !TaggedNoRom(m);
         if (info.NoRomNeeded || TaggedNoRom(m))
@@ -111,14 +118,48 @@ public static class RomRequirements
 
         bool Changed() => before != State();
 
-        (string, string, string?, bool, bool) State() =>
+        (string, string, string?, bool, bool, bool) State() =>
             (
                 string.Join(",", m.RomNames),
                 string.Join(",", m.RomParents),
                 m.RomAlias,
                 m.RomPicked,
-                m.ScriptUsesNoPinMame
+                m.ScriptUsesNoPinMame,
+                m.UsesVpmu
             );
+    }
+
+    /// <summary>
+    /// A VPMU table's ROM is the one its script names. PinMAME doesn't know these sets, so it isn't asked. The script
+    /// decides even when the catalog says "no ROM". Another version chosen for the table
+    /// (<see cref="VpmuRoms.UseOtherVersion"/>) stays while the script asks for the same ROM.
+    /// </summary>
+    static void UpdateVpmu(TableManifest m, VpxRomInfo info, string pinmameDir)
+    {
+        m.RomCheck = Version;
+        m.RomParents = [];
+        if (info.RomName is not { } name)
+        {
+            return;
+        }
+        m.RomPicked = false;
+        if (
+            m.RomNames.Count == 1
+            && name.Equals(m.RomAlias, StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            WriteAlias(pinmameDir, name, m.RomNames[0]);
+            return;
+        }
+        // alias.txt already sends it to a set that's here (set up by hand, or by an earlier manifest): VPMU runs that.
+        if (ReadAlias(pinmameDir, name) is { } other && RomZip(pinmameDir, other))
+        {
+            m.RomNames = [other];
+            m.RomAlias = name;
+            return;
+        }
+        m.RomNames = [name];
+        m.RomAlias = null;
     }
 
     /// <summary>
@@ -127,7 +168,7 @@ public static class RomRequirements
     /// </summary>
     public static void RefreshParents(InstalledTable t, AppSettings s)
     {
-        if (!t.IsVpx || t.Manifest.RomNames.Count != 1)
+        if (!t.IsVpx || t.Manifest.RomNames.Count != 1 || t.Manifest.UsesVpmu)
         {
             return;
         }
@@ -234,6 +275,38 @@ public static class RomRequirements
 
     static bool RomZip(string pinmameDir, string rom) =>
         File.Exists(Path.Combine(pinmameDir, "roms", rom + ".zip"));
+
+    /// <summary>The ROM pinmame\alias.txt gives for this name, or null.</summary>
+    static string? ReadAlias(string pinmameDir, string alias)
+    {
+        var file = Path.Combine(pinmameDir, "alias.txt");
+        return File.Exists(file)
+            ? File.ReadAllLines(file)
+                .Select(l => l.Split(','))
+                .FirstOrDefault(p =>
+                    p.Length > 1 && p[0].Trim().Equals(alias, StringComparison.OrdinalIgnoreCase)
+                )
+                ?[1]
+                .Trim()
+            : null;
+    }
+
+    /// <summary>Takes a name's line out of pinmame\alias.txt.</summary>
+    public static void RemoveAlias(string pinmameDir, string alias)
+    {
+        if (ReadAlias(pinmameDir, alias) == null)
+        {
+            return;
+        }
+        var file = Path.Combine(pinmameDir, "alias.txt");
+        File.WriteAllLines(
+            file,
+            File.ReadAllLines(file)
+                .Where(l =>
+                    !l.Split(',')[0].Trim().Equals(alias, StringComparison.OrdinalIgnoreCase)
+                )
+        );
+    }
 
     /// <summary>Adds "alias,rom" to pinmame\alias.txt (VPX 10.8.1's PinMAME reads it from the table's pinmame folder).</summary>
     public static void WriteAlias(string pinmameDir, string alias, string rom)

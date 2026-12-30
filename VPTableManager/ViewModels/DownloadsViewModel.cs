@@ -326,7 +326,11 @@ public sealed partial class DownloadsViewModel : ChildViewModel, IAsyncDisposabl
     /// <summary>The app is closing: a job cut off by it keeps its saved-queue entry (see <see cref="FinishPending"/>).</summary>
     internal bool IsClosing => _closing;
 
-    internal void PrepareToClose() => _closing = true;
+    internal void PrepareToClose()
+    {
+        _closing = true;
+        VpmuRoms.StopBuild(); // it wouldn't end with the app
+    }
 
     /// <summary>A job is over (finished, failed or cancelled): nothing to resume, unless the app closing cut it off.</summary>
     internal void FinishPending(JobItem job)

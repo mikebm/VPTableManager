@@ -36,7 +36,8 @@ public static partial class RomDetector
             controllerRom = null;
         bool loadsPinMame = false,
             createsController = false,
-            startsGame = false;
+            startsGame = false,
+            vpmu = false;
         bool pup = false,
             pupBackglass = false;
         bool? pupSwitch = null;
@@ -52,7 +53,7 @@ public static partial class RomDetector
         // both answers are in rather than the whole file (tables run to hundreds of MB).
         while (chunksAfter < 2 && (read = fs.Read(buffer, carry, Chunk)) > 0)
         {
-            if (gameName != null && PinMame())
+            if (gameName != null && (vpmu || PinMame()))
             {
                 chunksAfter++;
             }
@@ -63,6 +64,7 @@ public static partial class RomDetector
             loadsPinMame = loadsPinMame || LoadsPinMame(text);
             createsController = createsController || CreatesController(text);
             startsGame = startsGame || StartsGame(text);
+            vpmu = vpmu || UsesVpmu(text);
             controllerRom ??= ControllerRomFromScript(text);
             pup = pup || UsesPup(text);
             pupName ??= PupNameFromScript(text, gameName);
@@ -95,8 +97,9 @@ public static partial class RomDetector
                 aliasTargets.Add(rom);
             }
         }
-        return new(gameName, PinMame())
+        return new(gameName, !vpmu && PinMame())
         {
+            UsesVpmu = vpmu,
             ControllerRom = controllerRom,
             AliasTargets = aliasTargets,
             UsesPup = pup,
@@ -108,6 +111,15 @@ public static partial class RomDetector
 
         bool PinMame() => loadsPinMame || (createsController && startsGame);
     }
+
+    /// <summary>
+    /// The table's code runs its ROM with VPMU: it creates <c>VPMU.Controller</c>, or loads one of VPMU's machine
+    /// scripts the older way (<c>LoadVPMALT "", "spike2.vbs", 3.61</c>).
+    /// </summary>
+    public static bool UsesVpmu(string script) =>
+        ((string[])["\"VPMU.Controller\"", "\"spike2.vbs\"", "\"cgc.vbs\""]).Any(word =>
+            CodeLinesAt(script, word).Any(l => !InLoaderRoutine(script, l.index))
+        );
 
     public static bool UsesPup(string script) => PupRegex().IsMatch(script);
 
@@ -645,8 +657,11 @@ public sealed record VpxRomInfo(string? GameName, bool UsesPinMame)
     /// <summary>The script draws its own DMD with FlexDMD or UltraDMD (created, and not switched off).</summary>
     public bool UsesOwnDmd { get; init; }
 
-    /// <summary>The script was read and it doesn't use PinMAME: no ROM needed, whatever cGameName says.</summary>
-    public bool NoRomNeeded => GameName != null && !UsesPinMame;
+    /// <summary>The script runs its ROM with VPMU, not PinMAME (see <see cref="RomDetector.UsesVpmu"/>).</summary>
+    public bool UsesVpmu { get; init; }
+
+    /// <summary>The script was read and it uses neither PinMAME nor VPMU: no ROM needed, whatever cGameName says.</summary>
+    public bool NoRomNeeded => GameName != null && !UsesPinMame && !UsesVpmu;
 }
 
 /// <summary>
@@ -699,6 +714,7 @@ public static partial class MachineScript
             [
                 Path.GetDirectoryName(vpxPath)!,
                 Path.Combine(s.VpxDir, "scripts"),
+                Path.Combine(VpxIniLayers.PrefsFolder(s) ?? s.VpxDir, "scripts"),
                 Path.Combine(Path.GetDirectoryName(exe)!, "scripts"),
             ];
             return dirs.Any(d => File.Exists(Path.Combine(d, name))) ? null : name;

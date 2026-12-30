@@ -350,7 +350,10 @@ public static class TableInstaller
             // Originals that don't use PinMAME need no ROM even if they set cGameName.
             // VPS's "no ROM" tag on the table file settles it either way.
             var rom = isFp ? new VpxRomInfo(null, false) : RomDetector.Inspect(main);
-            var noRom = rom.NoRomNeeded || VpsCatalog.HasFeature(tf, RomRequirements.NoRomFeature);
+            // Not for a VPMU table: the tag there can mean "no PinMAME ROM".
+            var noRom =
+                rom.NoRomNeeded
+                || (!rom.UsesVpmu && VpsCatalog.HasFeature(tf, RomRequirements.NoRomFeature));
             List<string> romNames =
                 noRom ? []
                 : rom.RomName != null ? [rom.RomName]
@@ -398,6 +401,12 @@ public static class TableInstaller
                         File.Copy(from, into, overwrite: true);
                         PinemhiTable.Keep(from, into, move: false);
                         VrDmdFix.Keep(from, into, move: false);
+                        // The remix can bring a layout for the score window, which replaces the original's.
+                        var layout = Path.ChangeExtension(from, ScoreLayoutExt);
+                        if (File.Exists(layout))
+                        {
+                            File.Copy(layout, KeptLayout(into), overwrite: true);
+                        }
                     },
                     ct
                 );
@@ -497,6 +506,7 @@ public static class TableInstaller
                     : null,
                 VpxFile = Path.GetFileName(installed.tablePath),
                 RomNames = isFp ? [] : romNames,
+                UsesVpmu = rom.UsesVpmu,
                 InstalledAt = DateTime.Now,
                 SourceUpdatedAt = tf.UpdatedAt,
                 PupName = rom.UsesPup ? rom.PupName ?? rom.GameName : null,
@@ -515,6 +525,17 @@ public static class TableInstaller
                         || ReadManifest(ManifestIn(installed.folder))?.UserFolder == true
                     ),
             };
+
+            // Another version of a VPMU ROM chosen for this table stays, while the script asks for the same one.
+            if (
+                rom.UsesVpmu
+                && replacing?.Manifest is { UsesVpmu: true, RomAlias: { } asked } before
+                && asked.Equals(rom.RomName, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                manifest.RomAlias = asked;
+                manifest.RomNames = before.RomNames;
+            }
 
             if (yours && ManifestBeside(downloaded) is { } source)
             {
@@ -648,6 +669,7 @@ public static class TableInstaller
                 if (!isFp)
                 {
                     KeepTableSettings(replacing.TablePath, installed.tablePath, settings);
+                    MoveScoreLayout(replacing.TablePath, installed.tablePath);
                     table.InstallNote = MoveBackglass(replacing, table);
                 }
             }
@@ -756,7 +778,9 @@ public static class TableInstaller
         if (!same)
         {
             PinemhiTable.Forget(remix.TablePath);
+            MoveScoreLayout(remix.TablePath, origPath);
         }
+        RestoreLayout(keptPath, origPath);
         PinemhiTable.Keep(keptPath, origPath, move: true);
         VrDmdFix.Keep(keptPath, origPath, move: true); // the remix's goes, when it was under the same name
         if (!same)
@@ -794,6 +818,7 @@ public static class TableInstaller
         try
         {
             File.Move(kept, tablePath, overwrite: true);
+            RestoreLayout(kept, tablePath);
             PinemhiTable.Keep(kept, tablePath, move: true);
             VrDmdFix.Keep(kept, tablePath, move: true);
             File.Delete(TableInstaller.MarkerIn(Path.GetDirectoryName(tablePath)!));
@@ -804,11 +829,29 @@ public static class TableInstaller
         }
     }
 
+    /// <summary>The score window layout kept with a table a remix replaced (Name.nix.original for Name.vpx.original).</summary>
+    static string KeptLayout(string kept) =>
+        Path.ChangeExtension(kept[..^VpuRemix.KeptSuffix.Length], ScoreLayoutExt)
+        + VpuRemix.KeptSuffix;
+
+    static void RestoreLayout(string kept, string tablePath)
+    {
+        if (File.Exists(KeptLayout(kept)))
+        {
+            File.Move(
+                KeptLayout(kept),
+                Path.ChangeExtension(tablePath, ScoreLayoutExt),
+                overwrite: true
+            );
+        }
+    }
+
     static void DeleteKept(string kept)
     {
         try
         {
             File.Delete(kept);
+            File.Delete(KeptLayout(kept));
             VrDmdFix.Forget(kept);
             PinemhiTable.Forget(kept);
         }
@@ -885,6 +928,39 @@ public static class TableInstaller
                 + $"won't find it: rename {Path.GetFileName(oldB2s)} yourself, or add it again from BACKGLASS on its card.";
         }
     }
+
+    /// <summary>
+    /// After an update to a new table file name: the layout of the score window (<c>&lt;table&gt;.nix</c>), which VPX
+    /// only finds under the table's name, is renamed to match. One the update brought is used instead. Never fails
+    /// the install.
+    /// </summary>
+    static void MoveScoreLayout(string oldPath, string newPath)
+    {
+        var old = Path.ChangeExtension(oldPath, ScoreLayoutExt);
+        var renamed = Path.ChangeExtension(newPath, ScoreLayoutExt);
+        try
+        {
+            if (!File.Exists(old) || SamePath(old, renamed))
+            {
+                return;
+            }
+            if (File.Exists(renamed))
+            {
+                File.Delete(old);
+            }
+            else
+            {
+                File.Move(old, renamed);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The table is updated either way; its scores show in VPX's default layout.
+        }
+    }
+
+    /// <summary>The layout VPX's Nixie plugin reads for a table's score window.</summary>
+    public const string ScoreLayoutExt = ".nix";
 
     /// <summary>
     /// Favourites, plays and collections are kept by table path, and an update usually brings a new file name
@@ -1951,6 +2027,7 @@ public static class TableInstaller
         // the catalog). A ROM set up as an alias (Stern game code) is the one it plays: left as it is.
         if (script != null && table.IsVpx)
         {
+            m.UsesVpmu = script.UsesVpmu;
             if (script.NoRomNeeded || RomRequirements.TaggedNoRom(m))
             {
                 m.RomNames = [];
@@ -2572,6 +2649,12 @@ public static class TableInstaller
     {
         if (keep?.Contains(Path.GetFullPath(dest)) == true)
         {
+            return;
+        }
+
+        if (VpmuRoms.IsSet(dest))
+        {
+            VpmuRoms.Share(src, dest);
             return;
         }
 
