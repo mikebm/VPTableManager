@@ -70,8 +70,8 @@ public static class VpmuRoms
     static extern bool CreateHardLinkW(string link, string existing, IntPtr security);
 
     /// <summary>
-    /// In the table's pinmame folder: each build has a folder in it. It's on the table's drive, so moving the set into
-    /// place is instant.
+    /// In the table's pinmame folder, or the tables folder for a table that isn't there yet: each build has a folder in
+    /// it. It's on the table's drive, so putting the set in place is instant.
     /// </summary>
     const string BuildFolder = "vptm-build";
 
@@ -85,12 +85,13 @@ public static class VpmuRoms
     /// Has VPMU make a ROM set from an SD card image, or another maker's software. Returns the set, still outside the roms folder:
     /// <see cref="Install"/> or <see cref="Discard"/> comes next. VPMU checks every file against its list.
     /// </summary>
+    /// <param name="parent">Where to make it: the table's pinmame folder, or another on the drive the set will be on.</param>
     /// <param name="key">The key of a locked file, as the player typed it. VPMU uses it once, and it isn't saved.</param>
     /// <param name="pluginDir">VPMU's plugin folder: VPMU downloads what the game runs on (Python, Unity's player) and puts
     /// it there. Ask the player first. Without it VPMU installs none, and still says the set was made.</param>
     public static async Task<string> BuildAsync(
         string image,
-        InstalledTable table,
+        string parent,
         Action<string> status,
         IProgress<double>? progress,
         CancellationToken ct,
@@ -101,7 +102,7 @@ public static class VpmuRoms
         var exe =
             VpmuSetup.ExePath
             ?? throw new InvalidOperationException("VPMU isn't installed, and it makes the ROM set.");
-        var root = Path.GetFullPath(Path.Combine(table.Folder, "pinmame", BuildFolder));
+        var root = Path.GetFullPath(Path.Combine(parent, BuildFolder));
         var outDir = Path.Combine(root, Guid.NewGuid().ToString("N")[..8]);
         await OneBuild.WaitAsync(ct);
         try
@@ -124,7 +125,7 @@ public static class VpmuRoms
             {
                 throw new InvalidOperationException(
                     $"Not enough space: the ROM set needs about {TableImport.Gigabytes(expected)} and the table's drive has "
-                        + $"{TableImport.Gigabytes(free)} free. {Path.GetFileName(image)} was kept, so you can try again with ADD ROM."
+                        + $"{TableImport.Gigabytes(free)} free. {Path.GetFileName(image)} was kept, so you can try again."
                 );
             }
 
@@ -425,23 +426,10 @@ public static class VpmuRoms
         }
     }
 
-    /// <summary>The app is closing: stops VPMU, and deletes what it had written.</summary>
+    /// <summary>The app is closing: stops VPMU, and deletes what it wrote, with any set that isn't installed yet.</summary>
     public static void StopBuild()
     {
-        if (_running is not { } process)
-        {
-            return;
-        }
-        try
-        {
-            process.Kill(entireProcessTree: true);
-            process.WaitForExit(3000);
-        }
-        catch (Exception e)
-            when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            // It had just ended.
-        }
+        Stop(_running);
         List<string> dirs;
         lock (InUse)
         {
@@ -450,6 +438,20 @@ public static class VpmuRoms
         foreach (var dir in dirs)
         {
             Discard(Path.Combine(dir, "set.zip"));
+        }
+    }
+
+    internal static void Stop(Process? process)
+    {
+        try
+        {
+            process?.Kill(entireProcessTree: true);
+            process?.WaitForExit(3000);
+        }
+        catch (Exception e)
+            when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // It had just ended.
         }
     }
 

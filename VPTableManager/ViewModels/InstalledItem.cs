@@ -91,6 +91,13 @@ public sealed partial class InstalledItem : ObservableObject
         && !IsRemixInPlace
         && (IsUnlinked || IsCustomLinked || IsUpdateTrackingOff);
 
+    /// <summary>vpmu-patcher can make a copy of this table that runs with VPMU.</summary>
+    public bool CanConvertToVpmu =>
+        OperatingSystem.IsWindows()
+        && IsVpx
+        && !Table.IsIncomplete
+        && Table.Manifest is { UsesVpmu: false, VpmuSet: not null, RomAlias: null };
+
     /// <summary>A custom version of a catalog game (see <see cref="Models.TableManifest.CustomVersion"/>).</summary>
     public bool IsCustomLinked => Table.Manifest is { CustomVersion: true, GameId: not "" };
     public string UpdateTrackingMenuHeader =>

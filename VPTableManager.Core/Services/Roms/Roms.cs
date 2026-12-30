@@ -16,6 +16,23 @@ public static partial class RomDetector
     public static string? FromVpx(string vpxPath) => Inspect(vpxPath).RomName;
 
     /// <summary>
+    /// The table's script. The whole file when that can't be read, as the script is plain text in it. A file that was
+    /// rewritten (by vpmu-patcher, say) can hold an older script too, in a part that's no longer used.
+    /// </summary>
+    static Stream OpenScript(string vpxPath)
+    {
+        try
+        {
+            if (RomAudio.Script(vpxPath) is { Length: > 0 } script)
+            {
+                return new MemoryStream(Encoding.Latin1.GetBytes(script));
+            }
+        }
+        catch (Exception) { } // damaged, or not saved by VPX
+        return File.OpenRead(vpxPath);
+    }
+
+    /// <summary>
     /// Reads the table script for the ROM name (cGameName) and whether it drives PinMAME at all
     /// (LoadVPM / VPinMAME.Controller). Original tables often set cGameName for other things
     /// (high scores, backglass) without using a ROM; those don't need one.
@@ -46,7 +63,7 @@ public static partial class RomDetector
             ownDmdOn = false;
         var aliasTargets = new List<string>();
         var notedAliases = new List<(string alias, string rom)>();
-        using var fs = File.OpenRead(vpxPath);
+        using var fs = OpenScript(vpxPath);
         int read,
             chunksAfter = 0;
         // Alias lines sit near cGameName (Mass Effect's is six lines on), so read one more chunk after

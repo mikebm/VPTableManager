@@ -71,9 +71,23 @@ public class VpmuTests : SmokeBase
             VpmuUpdate.Find("tank_260727b") is { Locked: true } tank
                 && tank.Page.Contains("american-pinball.com")
                 && tank.IsFile("tank-gamecode_26.07.27B (1).pkg")
-                && !tank.IsFile("tank-gamecode_24.04.08.pkg")
-                && VpmuUpdate.Find("mmr_300") == null,
-            "knows the maker's download for its set, and no other version's"
+                && tank.IsFile("tank-gamecode_24.04.08.pkg")
+                && tank.HasVersion("tank-gamecode_26.07.27B (1).pkg") == true
+                && tank.HasVersion("tank-gamecode_24.04.08.pkg") == false
+                && !tank.IsFile("houdini-gamecode_21.10.25.pkg")
+                && VpmuUpdate.Find("tank_270101")?.HasVersion("tank-gamecode_27.01.01.pkg") == true
+                && VpmuUpdate.Find("scooby_260930")!.HasVersion("v2026.09.30.14.scooby") == true
+                && VpmuUpdate.Find("tcm_121")!.HasVersion("tcm-1_21.pkg") == true
+                && VpmuUpdate.Find("acnc_1105")!.HasVersion("ac-gamecode (2).pkg") == null
+                && VpmuUpdate.Find("mmr_300") is { Locked: false, PartsMb: 0 } madness
+                && madness.Page.EndsWith("chicago-gaming.com/coinop/medieval-madness/update")
+                && madness.HasVersion("MedievalMadness300Installer.7z") == true
+                && madness.IsFile("MedievalMadness310Installer.7z")
+                && madness.HasVersion("MedievalMadnessInstaller.7z") == null
+                && !madness.IsFile("MedievalMadness_PuPPack.7z")
+                && !madness.IsFile("MonsterBash103Installer.7z")
+                && VpmuUpdate.Find("ccr_115") == null,
+            "knows the maker's download for its game, and which version the set needs"
         );
     }
 
@@ -429,6 +443,73 @@ public class VpmuTests : SmokeBase
     }
 
     [Fact]
+    public void KnowsWhichTablesCanBeConverted()
+    {
+        const string wpc = "LoadVPM \"01560000\", \"WPC.VBS\", 3.46\r\n";
+        Check(
+            VpmuPatcher.SetFor("Const cGameName = \"afm_113b\"\r\n" + wpc) == "afmr_100"
+                && VpmuPatcher.SetFor("Const cGameName = \"mm_109c\"\r\n" + wpc) == "mmr_300",
+            "a Williams table with a remake gets the remake's set"
+        );
+        Check(
+            VpmuPatcher.SetFor("Const cGameName = \"ft_l5\"\r\n" + wpc) == null
+                && VpmuPatcher.SetFor("Const cGameName = \"afm_113b\"\r\n' " + wpc) == null
+                && VpmuPatcher.SetFor(
+                    "Const cGameName = \"afm_113b\"\r\n" + wpc + "Sub LoadVPMALT(a, b, c)\r\nEnd Sub\r\n"
+                ) == null,
+            "not one without a remake, one that doesn't load PinMAME, or one the patcher refuses"
+        );
+        Check(
+            VpmuPatcher.SetFor("' JP's Deadpool\r\nConst cGameName = \"jpsdeadpool\"") == "dpool_116"
+                && VpmuPatcher.SetFor(
+                    "' JP's Deadpool\r\nConst cGameName = \"jpsdeadpool\"\r\nPupFlasher3.Visible = 1"
+                ) == null,
+            "a table with a map is known by its script"
+        );
+        Check(
+            VpmuPatcher.MadeFor("dpool_116") != null && VpmuPatcher.MadeFor("afmr_100") == null,
+            "only a table with a map needs its set first"
+        );
+        var release = VpmuPatcher.ParseLatest(
+            """{"tag_name":"v0.2.12","assets":[{"name":"vpmu-patcher-windows-x64.zip","digest":"sha256:c0ca","browser_download_url":"https://example.com/p.zip"}]}"""
+        );
+        Check(
+            release is { Version: "0.2.12", Sha256: "c0ca", Url: "https://example.com/p.zip" },
+            "finds the patcher's download and its checksum"
+        );
+        Check(
+            VpmuPatcher.ParseLatest(
+                """{"tag_name":"v1","assets":[{"name":"vpmu-patcher-windows-x64.zip","browser_download_url":"https://example.com/p.zip"}]}"""
+            ) == null,
+            "a download with no checksum isn't used"
+        );
+    }
+
+    [Fact]
+    public void OldScriptLeftInTheFileIsIgnored()
+    {
+        var vpx = Path.Combine(Smoke.NewRoot(), "Converted.vpx");
+        using (var root = OpenMcdf.RootStorage.Create(vpx))
+        {
+            // Read first by a scan of the whole file.
+            using (var old = root.CreateStream("Old"))
+            {
+                old.Write(
+                    System.Text.Encoding.Latin1.GetBytes(
+                        "Const cGameName = \"afm_113b\"\r\nLoadVPM \"01560000\", \"WPC.VBS\", 3.46\r\n".PadRight(8192)
+                    )
+                );
+            }
+            using var data = root.CreateStorage("GameStg").CreateStream("GameData");
+            data.Write([.. Rec("CODE", []), .. Str(Script.PadRight(8192))]);
+        }
+        Check(
+            RomDetector.Inspect(vpx) is { RomName: "dnd_111h", UsesVpmu: true, UsesPinMame: false },
+            "the script VPX runs counts, not an older one still in the file"
+        );
+    }
+
+    [Fact]
     public void ReplacedBackglassGetsAnotherKey()
     {
         var file = Path.Combine(Smoke.NewRoot(), "Table.directb2s");
@@ -446,11 +527,51 @@ public class VpmuTests : SmokeBase
     }
 
     [Fact]
+    public void ReadsTheMakersPage()
+    {
+        const string page =
+            "<a href=\"https://x.example/a/tank-gamecode_25.08.28.pkg\">old</a><a href='/b/tank-gamecode_26.07.27B.pkg'>new</a>"
+            + "<a href=\"https://x.example/v26.11.30/2026.11.24.looney\">v2026.11.24.looney</a><a href=\"/code_H78.pkg\">v1.19</a>";
+        Check(
+            VpmuUpdate.Find("tank_260727b")!.OnPage(page) == "tank-gamecode_26.07.27B.pkg",
+            "picks the version the table needs when the page has several"
+        );
+        var looney = VpmuUpdate.Find("looney_261016")!;
+        Check(
+            looney.OnPage(page) is { } other && looney.HasVersion(other) == false,
+            "sees that the page only has another version"
+        );
+        var halloween = VpmuUpdate.Find("halloween_119")!;
+        Check(
+            halloween.OnPage(page) == "code_H78.pkg" && halloween.HasVersion("code_H78.pkg") == null,
+            "the 78 in a file's name isn't its version"
+        );
+        Check(VpmuUpdate.Find("houdini_211025")!.OnPage(page) == null, "a page without the file");
+        Check(
+            VpmuUpdate.Find("alien_40") != null
+                && VpmuUpdate.Find("alien_414") == null
+                && VpmuUpdate.PageFor("alien_414") != null
+                && VpmuUpdate.PageFor("ccr_115") == null,
+            "a set made from two files is left to the VPMU app"
+        );
+    }
+
+    [Fact]
+    public void KeepsThePatchersWarnings()
+    {
+        var said = VpmuPatcher.Warnings(
+            "table.vpx\r\n  ! the table has no object named sw12\r\n  ! to play, VPMU needs dpool_116.zip in C:\\roms\r\n  done\r\n"
+        );
+        Check(said.SequenceEqual(["the table has no object named sw12"]), "but not where the ROM set goes");
+    }
+
+    [Fact]
     public async Task WaitsForAMakersFile()
     {
         var downloads = Path.Combine(Smoke.NewRoot(), "Downloads");
         Directory.CreateDirectory(downloads);
         var update = VpmuUpdate.Find("tank_260727b")!;
+        const string tank = "tank-gamecode_26.07.27B.pkg";
         var dl = new AssistedDownloader(
             _ =>
                 Task.Run(async () =>
@@ -458,7 +579,7 @@ public class VpmuTests : SmokeBase
                     await Task.Delay(300);
                     File.WriteAllText(Path.Combine(downloads, "houdini-gamecode_21.10.25.pkg"), "h");
                     await Task.Delay(500);
-                    File.WriteAllText(Path.Combine(downloads, update.FileName), "tank");
+                    File.WriteAllText(Path.Combine(downloads, tank), "tank");
                 }),
             downloads
         )
@@ -469,8 +590,8 @@ public class VpmuTests : SmokeBase
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         limit.Token.Register(job.Cts.Cancel);
         Check(
-            await dl.WaitForFileAsync(update.Page, job, update.FileName)
-                == Path.Combine(downloads, update.FileName),
+            await dl.WaitForFileAsync(update.Page, job, update.Files)
+                == Path.Combine(downloads, tank),
             "takes the maker's file it asked for, a type tables don't come in"
         );
     }

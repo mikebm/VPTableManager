@@ -6,7 +6,7 @@ using VPTableManager.Services;
 namespace VPTableManager.ViewModels;
 
 // ROMs for tables that run with VPMU. Stern SPIKE 2 sets are made here, from the SD card images on Stern's site. So
-// are other makers' whose download is known (VpmuUpdate). For the rest, the player makes the set in the VPMU app.
+// are other makers' whose download is known (VpmuUpdate). For the rest, the player picks the file.
 public sealed partial class RomsViewModel
 {
     /// <summary>The SPIKE 2 set the table's script asks for; null when the table isn't one.</summary>
@@ -73,19 +73,46 @@ public sealed partial class RomsViewModel
     /// <summary>Downloads that are running, by the set they make: another table that needs it waits for that one.</summary>
     readonly Dictionary<string, Task> _vpmuDownloads = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>What to do with a set instead of adding it to the table that asked. Returns what the job says at the end.</summary>
+    internal delegate Task<string> UseSet(string file, Spike2Set set, JobItem job);
+
+    /// <summary>Gets a set to convert a table with, the same way GET ROM does.</summary>
+    internal async Task GetSetForAsync(InstalledTable table, Spike2Set asked, UseSet use)
+    {
+        Func<Task>? next;
+        await _vpmuAsking.WaitAsync();
+        try
+        {
+            next = await AskSpike2RomAsync(table, asked, use);
+        }
+        finally
+        {
+            _vpmuAsking.Release();
+        }
+        if (next != null)
+        {
+            await next();
+        }
+    }
+
+    Task<Func<Task>?> AskVpmuRomAsync(InstalledTable table) =>
+        AskedSet(table) is { } asked
+            ? AskSpike2RomAsync(table, asked, null)
+            : AskOtherVpmuRomAsync(table);
+
     /// <summary>Works out where the set can come from, and asks the player. Returns what to do next, if anything.</summary>
-    async Task<Func<Task>?> AskVpmuRomAsync(InstalledTable table)
+    async Task<Func<Task>?> AskSpike2RomAsync(InstalledTable table, Spike2Set asked, UseSet? use)
     {
         var game = table.Manifest.GameName;
-        if (AskedSet(table) is not { } asked)
-        {
-            return await AskOtherVpmuRomAsync(table);
-        }
         if (!await EnsureVpmuAsync(game))
         {
             return null;
         }
-        if (await ShareInstalledSetAsync(table, asked))
+        if (use != null && FindSet(asked) is { } mine)
+        {
+            return () => RunVpmuJobAsync(table, asked, asked, null, mine, use);
+        }
+        if (use == null && await ShareInstalledSetAsync(table, asked))
         {
             return null;
         }
@@ -128,7 +155,7 @@ public sealed partial class RomsViewModel
                     + "If you have the SD card image, or the finished ROM set, you can pick it.",
                 ["I HAVE THE FILE…", "CANCEL"]
             );
-            return only == 0 ? await PickVpmuRomAsync(table, asked) : null;
+            return only == 0 ? await PickVpmuRomAsync(table, asked, use) : null;
         }
 
         var downloads = App.Downloads.Assisted.DownloadsDir;
@@ -136,20 +163,29 @@ public sealed partial class RomsViewModel
         var there = FindSet(offer.Set) ?? ImageIn(downloads, offer.Set, size);
         var pick = await Ui.ChoiceAsync(
             $"ROM for {game}",
-            Describe(table, asked, offer, size, downloads, there),
+            Describe(
+                table,
+                asked,
+                offer,
+                size,
+                downloads,
+                there,
+                use == null ? table.Folder : Settings.TablesDir,
+                converting: use != null
+            ),
             [there != null ? "USE IT" : "OPEN STERN'S PAGE", "I HAVE THE FILE…", "CANCEL"]
         );
         return pick switch
         {
-            0 => () => RunVpmuJobAsync(table, asked, offer.Set, image, there),
-            1 => await PickVpmuRomAsync(table, asked),
+            0 => () => RunVpmuJobAsync(table, asked, offer.Set, image, there, use),
+            1 => await PickVpmuRomAsync(table, asked, use),
             _ => null,
         };
     }
 
     /// <summary>
-    /// A set for another maker's machine: downloaded and made as Stern's are when the app knows the file, else the steps
-    /// to make it in the VPMU app. Returns what to do next, if anything.
+    /// A set for another maker's machine: downloaded and made as Stern's are when the app knows the file, else made
+    /// from a file the player picks. Returns what to do next, if anything.
     /// </summary>
     async Task<Func<Task>?> AskOtherVpmuRomAsync(InstalledTable table)
     {
@@ -181,8 +217,15 @@ public sealed partial class RomsViewModel
         var known = await VpmuRoms.KnownSetsAsync();
         if (VpmuUpdate.Find(rom) is { } update && (known.Count == 0 || known.ContainsKey(rom)))
         {
-            var saved = Path.Combine(App.Downloads.Assisted.DownloadsDir, update.FileName);
-            var have = File.Exists(saved) ? saved : null;
+            var have = UpdateIn(App.Downloads.Assisted.DownloadsDir, update);
+            (string Name, long? Size)? latest = null;
+            if (have == null)
+            {
+                App.Status.Text = "Looking at the maker's page…";
+                latest = await update.OfferedAsync(CancellationToken.None);
+                App.Status.Text = "";
+            }
+            var sure = have != null && update.HasVersion(Path.GetFileName(have)) == true;
             var choice = await Ui.ChoiceAsync(
                 $"ROM for {game}",
                 $"{game} needs {rom}"
@@ -190,23 +233,48 @@ public sealed partial class RomsViewModel
                     + ". VPMU makes it from the machine's software.\n\n"
                     + (
                         have != null
-                            ? $"The file is already in your downloads folder: {update.FileName}."
-                            : $"Download this file from the maker's page:\n{update.FileName}\nThe app picks it up when it's saved. It can be several gigabytes, and the ROM set is about as big."
+                            ? $"The file is already in your downloads folder: {Path.GetFileName(have)}."
+                                + (sure ? "" : " Its name doesn't say which version it is.")
+                        : latest is { } file
+                            ? (
+                                update.HasVersion(file.Name) == false
+                                    ? $"The maker's page has {file.Name}, which looks like another version. The table can't use another version."
+                                    : $"Download this file from the maker's page:\n{file.Name}\nThe app picks it up when it's saved."
+                            )
+                                + (
+                                    file.Size is { } size
+                                        ? $" The download is {DiskUsage.Format(size)}, and the ROM set is about as big."
+                                        : ""
+                                )
+                        : $"Download the file from the maker's page. Its name is like this, where * is the version:\n{update.Files}\n"
+                            + "Take the version named above. The page may have others, which the table can't use. "
+                            + "The app picks the file up when it's saved. It can be several gigabytes, and the ROM set is about as big."
                     )
                     + (
                         update.Locked
-                            ? "\n\nThe file is locked with a key. You have to get the key yourself. The app asks for it when it has the file."
+                            ? $"\n\nThe file is locked with a {update.KeyWord}. You have to get the {update.KeyWord} yourself. The app asks for it when it has the file."
                             : ""
                     )
-                    + "\n\nVPMU may also download what the game runs on, such as Python or Unity's player, from its maker (up to about 50 MB)."
+                    + (
+                        update.PartsMb > 0
+                            ? $"\n\nVPMU may also download what the game runs on, such as Python or a game engine's player, from its maker (up to about {DiskUsage.Format(update.PartsMb * 1024L * 1024)})."
+                            : ""
+                    )
                     + "\n\nThe software belongs to the machine's maker, and the maker's terms apply to it.",
-                [have != null ? "USE IT" : "OPEN MAKER'S PAGE", "I HAVE THE FILE…", "CANCEL"]
+                have == null ? ["OPEN MAKER'S PAGE", "I HAVE THE FILE…", "CANCEL"]
+                    : sure ? ["USE IT", "I HAVE THE FILE…", "CANCEL"]
+                    : ["USE IT", "I HAVE THE FILE…", "CANCEL", "OPEN MAKER'S PAGE"]
             );
+            if (choice == 3)
+            {
+                have = null; // that file may be another version
+                choice = 0;
+            }
             if (choice == 1)
             {
                 have = await Ui.PickFileAsync(
-                    $"Choose {update.FileName}, or the ROM set {rom}.zip",
-                    $"*{Path.GetExtension(update.FileName)};*.zip",
+                    $"Choose the machine's software ({update.Files}), or the ROM set {rom}.zip",
+                    $"*{Path.GetExtension(update.Files)};*.zip",
                     startFolder: App.Downloads.Assisted.DownloadsDir
                 );
             }
@@ -214,59 +282,54 @@ public sealed partial class RomsViewModel
                 ? () => RunVpmuUpdateJobAsync(table, update, have)
                 : null;
         }
+        var page = VpmuUpdate.PageFor(rom);
         var text =
-            $"{game} needs {rom}.zip"
+            $"{game} needs {rom}"
             + (known.TryGetValue(rom, out var title) ? $" ({title})" : "")
             + ". VPMU makes it from the machine's software, which you get from its maker. The version has to match.\n\n"
             + (
                 known.Count > 0 && title == null
                     ? "The VPMU you have doesn't list this set. A newer VPMU may.\n\n"
-                    : ""
+                : rom.StartsWith("ccr_", StringComparison.OrdinalIgnoreCase)
+                    ? "Chicago Gaming's site has no download for Cactus Canyon.\n\n"
+                : page != null
+                    ? "The maker's page has it. This game needs more than one file, or more than one key, so make the ROM set in the VPMU app.\n\n"
+                : ""
             )
-            + $"1. Get the machine's software. VPMU's list says which file each game needs.\n"
-            + "2. In VPMU, click Add a game and pick that file. Some makers lock their files with a key. VPMU asks for it, and "
-            + "you have to get it yourself.\n"
-            + $"3. When VPMU is done, use Add ROM on the table's card and pick {rom}.zip.";
-        List<(string Label, Func<Task>? Do, bool Stay)> choices =
-        [
-            ("OPEN VPMU", () => Open(VpmuSetup.ExePath!), false),
-            ("VPMU'S LIST", () => Open(VpmuRoms.HelpUrl), true),
-            (
-                "I HAVE THE ROM SET…",
-                () =>
-                    App.Library.AllInstalled.FirstOrDefault(i =>
-                        i.Table.TablePath == table.TablePath
-                    )
-                        is { } item
-                        ? AddRomAsync(item)
-                        : Task.CompletedTask,
-                false
-            ),
-            ("CLOSE", null, false),
-        ];
-        // Opening the list leaves the steps up.
+            + (
+                page != null
+                    ? $"VPMU's list says which files it needs. When the set is finished, pick {rom}.zip here."
+                    : $"If you have the file, or the finished ROM set {rom}.zip, pick it here. "
+                        + "If the game needs more than one file, or a key, make the set in the VPMU app first. VPMU's list says what each game needs."
+            );
+        List<string> choices = [page != null ? "I HAVE THE ROM SET…" : "I HAVE THE FILE…", "VPMU'S LIST", "CANCEL"];
+        if (page != null)
+        {
+            choices.Add("OPEN MAKER'S PAGE");
+        }
         while (true)
         {
             var pick = await Ui.ChoiceAsync(
                 $"ROM for {game}",
                 text,
-                [.. choices.Select(c => c.Label)]
+                [.. choices]
             );
-            if (pick < 0 || pick >= choices.Count || choices[pick].Do is not { } act)
+            if (pick is 1 or 3)
             {
-                return null;
+                Ui.OpenExternal(pick == 1 ? VpmuRoms.HelpUrl : page!);
+                continue; // the question stays up
             }
-            await act();
-            if (!choices[pick].Stay)
-            {
-                return null;
-            }
-        }
-
-        Task Open(string target)
-        {
-            Ui.OpenExternal(target);
-            return Task.CompletedTask;
+            var file =
+                pick == 0
+                    ? await Ui.PickFileAsync(
+                        $"Choose the machine's software, or the ROM set {rom}.zip",
+                        "*.zip;*.7z;*.img;*.iso;*.raw;*.bin;*.pkg;*.gz",
+                        startFolder: App.Downloads.Assisted.DownloadsDir
+                    )
+                    : null;
+            return file != null
+                ? () => RunVpmuUpdateJobAsync(table, new VpmuUpdate(rom, "*", ""), file)
+                : null;
         }
     }
 
@@ -280,7 +343,7 @@ public sealed partial class RomsViewModel
         var job = new JobItem($"ROM for {game}")
         {
             FileNames = [update.Rom],
-            FileTypes = [Path.GetExtension(update.FileName).ToLowerInvariant()],
+            FileTypes = [Path.GetExtension(update.Files).ToLowerInvariant()],
             TakesFile = update.IsFile,
         };
         App.Downloads.Jobs.Insert(0, job);
@@ -301,34 +364,40 @@ public sealed partial class RomsViewModel
                 have
                 ?? await App.Downloads.WithBrowserPageSlotAsync(
                     job,
-                    () => App.Downloads.Assisted.WaitForFileAsync(update.Page, job, update.FileName)
+                    () => App.Downloads.Assisted.WaitForFileAsync(update.Page, job, update.Files)
                 );
-            if (file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            // A finished set is named after its ROM. Anything else is the machine's software.
+            var finished = Regex.IsMatch(
+                Path.GetFileName(file),
+                $@"^{Regex.Escape(update.Rom)}( \(\d+\))?\.zip$",
+                RegexOptions.IgnoreCase
+            );
+            if (finished)
             {
-                set = file; // a finished set
+                set = file;
             }
             else
             {
                 string? key = null;
                 if (update.Locked)
                 {
-                    job.Report($"{update.FileName} is locked. Waiting for its key…");
+                    job.Report($"{Path.GetFileName(file)} is locked. Waiting for its {update.KeyWord}…");
                     key = await Ui.AskTextAsync(
-                        $"Key for {update.FileName}",
-                        "This file is locked. Type or paste its key: 32 characters, or 64 hex digits. It goes to VPMU for this ROM set only, and isn't saved.",
+                        $"The {update.KeyWord} for {Path.GetFileName(file)}",
+                        $"This file is locked. Type or paste its {update.KeyWord}{(update.Lock == VpmuUpdate.LockKind.Key ? ": 32 characters, or 64 hex digits" : "")}. It goes to VPMU for this ROM set only, and isn't saved.",
                         "",
                         "MAKE THE ROM SET"
                     );
                     if (string.IsNullOrWhiteSpace(key))
                     {
                         throw new InvalidOperationException(
-                            $"no key was given. {Path.GetFileName(file)} was kept: use GET ROM again when you have the key."
+                            $"no {update.KeyWord} was given. {Path.GetFileName(file)} was kept: use GET ROM again when you have it."
                         );
                     }
                 }
                 set = await VpmuRoms.BuildAsync(
                     file,
-                    table,
+                    Path.Combine(table.Folder, "pinmame"),
                     job.Report,
                     job.ProgressReporter,
                     job.Cts.Token,
@@ -347,7 +416,7 @@ public sealed partial class RomsViewModel
             job.Report("Installing the ROM set…");
             await Task.Run(() => VpmuRoms.Install(set, table, update.Rom));
             App.Library.RefreshTable(TableInstaller.Fresh(table));
-            if (file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            if (finished)
             {
                 job.Report("Checking what the game runs on…");
                 if (await AddMissingPartsAsync(table, update.Rom) is { } problem)
@@ -433,7 +502,9 @@ public sealed partial class RomsViewModel
         Spike2Offer offer,
         long? size,
         string downloads,
-        string? there
+        string? there,
+        string target,
+        bool converting
     )
     {
         var installed = there != null && VpmuRoms.IsSet(there);
@@ -444,7 +515,10 @@ public sealed partial class RomsViewModel
         if (offer.IsOtherVersion)
         {
             parts.Add(
-                $"Stern's page doesn't have {asked.Version}. It has {offer.Set.Version} of the same edition. The table should run with "
+                converting
+                    ? $"Stern's page doesn't have {asked.Version}. It has {offer.Set.Version} of the same edition. The copy is made for "
+                        + "that one, and should run with it, but some lamps, coils or modes may be wrong."
+                : $"Stern's page doesn't have {asked.Version}. It has {offer.Set.Version} of the same edition. The table should run with "
                     + $"that one, but it was made for {asked.Version}, so lamps, coils or modes may be wrong. You can undo this in the "
                     + "table's ⋯ menu."
             );
@@ -464,10 +538,10 @@ public sealed partial class RomsViewModel
         if (size is { } download)
         {
             var set = VpmuRoms.SetSize(download);
-            var tableDrive = TableImport.FreeSpace(table.Folder);
+            var tableDrive = TableImport.FreeSpace(target);
             var sameDrive = string.Equals(
                 Path.GetPathRoot(Path.GetFullPath(downloads)),
-                Path.GetPathRoot(Path.GetFullPath(table.Folder)),
+                Path.GetPathRoot(Path.GetFullPath(target)),
                 StringComparison.OrdinalIgnoreCase
             );
             var needed = sameDrive && there == null ? download + set : set;
@@ -490,6 +564,46 @@ public sealed partial class RomsViewModel
             "The software belongs to Stern, and Stern's license agreement applies to it. Read it on the page before you download."
         );
         return string.Join("\n\n", parts);
+    }
+
+    /// <summary>The newest file in this folder that this set can be made from, going by its name; or null.</summary>
+    static string? UpdateIn(string folder, VpmuUpdate update)
+    {
+        try
+        {
+            return !Directory.Exists(folder)
+                ? null
+                : Directory
+                    .EnumerateFiles(folder)
+                    .Where(f =>
+                        update.IsFile(Path.GetFileName(f))
+                        && update.HasVersion(Path.GetFileName(f)) != false
+                        && IsWhole(f)
+                    )
+                    .MaxBy(File.GetLastWriteTimeUtc);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>No browser is still writing it. Firefox keeps an empty file, and the data in a .part beside it.</summary>
+    static bool IsWhole(string file)
+    {
+        if (new FileInfo(file).Length == 0 || File.Exists(file + ".part"))
+        {
+            return false;
+        }
+        try
+        {
+            using var _ = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false; // open for writing
+        }
     }
 
     /// <summary>The set's image, whole, in this folder; or null.</summary>
@@ -540,7 +654,11 @@ public sealed partial class RomsViewModel
         VpmuRoms.FindInstalled(set, App.Library.AllInstalled.Select(i => i.Table));
 
     /// <summary>Asks for an SD card image or a finished ROM set. Returns the job that installs it.</summary>
-    async Task<Func<Task>?> PickVpmuRomAsync(InstalledTable table, Spike2Set asked)
+    async Task<Func<Task>?> PickVpmuRomAsync(
+        InstalledTable table,
+        Spike2Set asked,
+        UseSet? use = null
+    )
     {
         var file = await Ui.PickFileAsync(
             $"Choose the ROM set {asked.Name}.zip, or the SD card image",
@@ -555,7 +673,7 @@ public sealed partial class RomsViewModel
         {
             return null;
         }
-        return () => RunVpmuJobAsync(table, asked, asked, null, file);
+        return () => RunVpmuJobAsync(table, asked, asked, null, file, use);
     }
 
     /// <summary>The set a finished ROM set's file name says it is, with or without a browser's " (1)"; null for an image.</summary>
@@ -569,31 +687,41 @@ public sealed partial class RomsViewModel
     /// nothing is downloaded.
     /// </summary>
     /// <param name="agreed">The set the player agreed to: the one asked for, or another version of it.</param>
+    /// <param name="use">What to do with the set; null adds it to the table.</param>
     async Task RunVpmuJobAsync(
         InstalledTable table,
         Spike2Set asked,
         Spike2Set agreed,
         SternCard? image,
-        string? have
+        string? have,
+        UseSet? use = null
     )
     {
-        var job = new JobItem($"ROM for {table.Manifest.GameName}")
+        var job = new JobItem(
+            use == null
+                ? $"ROM for {table.Manifest.GameName}"
+                : $"Convert {table.Manifest.GameName} to VPMU"
+        )
         {
             FileNames = [agreed.Name],
             FileTypes = [".zip"],
             TakesFile = name => SternCards.IsImageOf(name, agreed),
         };
         App.Downloads.Jobs.Insert(0, job);
-        App.Downloads.Pending.Add(
-            new PendingDownload
-            {
-                Id = job.Id,
-                Kind = PendingDownload.RomKind,
-                Title = job.Title,
-                GameId = table.Manifest.GameId,
-                TablePath = table.TablePath,
-            }
-        );
+        // A conversion isn't resumed after a restart: started again, it finds the image in the downloads folder.
+        if (use == null)
+        {
+            App.Downloads.Pending.Add(
+                new PendingDownload
+                {
+                    Id = job.Id,
+                    Kind = PendingDownload.RomKind,
+                    Title = job.Title,
+                    GameId = table.Manifest.GameId,
+                    TablePath = table.TablePath,
+                }
+            );
+        }
         var key = agreed.BuiltName;
         TaskCompletionSource? mine = null;
         string? source = null;
@@ -629,9 +757,16 @@ public sealed partial class RomsViewModel
             source = file;
             if (set == null)
             {
+                if (use != null && !File.Exists(table.TablePath))
+                {
+                    throw new InvalidOperationException(
+                        $"{table.Manifest.GameName} isn't there any more. {Path.GetFileName(file)} was kept."
+                    );
+                }
                 source = await VpmuRoms.BuildAsync(
                     file,
-                    table,
+                    // A converted copy goes in the tables folder. The table it's made from isn't touched.
+                    use == null ? Path.Combine(table.Folder, "pinmame") : Settings.TablesDir,
                     job.Report,
                     job.ProgressReporter,
                     job.Cts.Token
@@ -659,12 +794,19 @@ public sealed partial class RomsViewModel
                 && !await Ui.ConfirmAsync(
                     "Another version of the ROM",
                     $"That's version {set.Version}, and {table.Manifest.GameName} was made for {asked.Version}. The table should run with "
-                        + "it, but lamps, coils or modes may be wrong. You can undo this in the table's ⋯ menu.",
+                        + "it, but lamps, coils or modes may be wrong."
+                        + (use == null ? " You can undo this in the table's ⋯ menu." : ""),
                     "Use it"
                 )
             )
             {
                 throw new OperationCanceledException();
+            }
+
+            if (use != null)
+            {
+                job.Finish(await use(source, set, job));
+                return;
             }
 
             job.Report("Installing the ROM set…");

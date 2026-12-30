@@ -318,6 +318,9 @@
                             ToolTip.Tip="Restores the table file saved before the VR patch"
                             Command="{Binding Owner.Play.UndoDmdFixCommand}" CommandParameter="{Binding}" />
                 </MenuItem>
+                <MenuItem Header="Convert to VPMU…" IsVisible="{Binding CanConvertToVpmu}" IsEnabled="{Binding !IsBusy}"
+                          ToolTip.Tip="Makes a copy of this table that runs the real machine's software with VPMU"
+                          Command="{Binding Owner.Library.ConvertToVpmuCommand}" CommandParameter="{Binding}" />
                 <MenuItem Header="VPU Remixes" IsVisible="{Binding IsVpx}" IsEnabled="{Binding !IsBusy}"
                           ToolTip.Tip="Mods of this table published as a patch (VPURemix): made from this table, as a new table or in its place">
                   <MenuItem Header="Get from the catalog" IsVisible="{Binding HasRemixChoices}" ItemsSource="{Binding RemixChoices}">

@@ -329,7 +329,9 @@ public sealed partial class DownloadsViewModel : ChildViewModel, IAsyncDisposabl
     internal void PrepareToClose()
     {
         _closing = true;
-        VpmuRoms.StopBuild(); // it wouldn't end with the app
+        // These wouldn't end with the app. The patcher first: it may be reading a set the other deletes.
+        VpmuPatcher.Stop();
+        VpmuRoms.StopBuild();
     }
 
     /// <summary>A job is over (finished, failed or cancelled): nothing to resume, unless the app closing cut it off.</summary>

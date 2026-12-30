@@ -67,6 +67,9 @@ public sealed class TableManifest
     /// <summary>The table runs its ROM with VPMU (Stern SPIKE 2 and others), not PinMAME.</summary>
     public bool UsesVpmu { get; set; }
 
+    /// <summary>The ROM set this table would run if it was converted to VPMU (VpmuPatcher.SetFor); null when it can't be.</summary>
+    public string? VpmuSet { get; set; }
+
     /// <summary>The ROM check read the table script and it uses neither PinMAME nor VPMU.</summary>
     public bool ScriptUsesNoPinMame { get; set; }
 

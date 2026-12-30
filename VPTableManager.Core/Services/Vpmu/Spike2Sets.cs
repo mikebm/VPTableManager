@@ -36,75 +36,9 @@ public sealed record Spike2Set(Spike2Machine Machine, string Digits)
         && !Name.Equals(other.Name, StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>
-/// The SPIKE 2 machines VPMU runs, from the list in its ROM builder (rombuild/sets_data.cpp). ROM names hold the
-/// version, so one row covers every version of an edition.
-/// </summary>
+/// <summary>Reads ROM set names and table names with the list of machines in <see cref="Spike2Machines"/>.</summary>
 public static partial class Spike2Sets
 {
-    static readonly Spike2Machine[] Machines =
-    [
-        new("aero", "h", "aerosmith_le", "Aerosmith LE"),
-        new("aero", "", "aerosmith", "Aerosmith Pro"),
-        new("aiq", "h", "avengers_infinity_le", "Avengers: Infinity Quest LE"),
-        new("aiq", "", "avengers_infinity_pro", "Avengers: Infinity Quest Pro"),
-        new("beastie", "h", null, "Beastie Boys LE mod"),
-        new("beastie", "", null, "Beastie Boys Pro mod"),
-        new("beatles", "h", "beatles", "The Beatles"),
-        new("bksor", "h", "sword_of_rage_le", "Black Knight: Sword of Rage LE"),
-        new("bksor", "", "sword_of_rage_pro", "Black Knight: Sword of Rage Pro"),
-        new("bm66", "h", "batman", "Batman 66 LE"),
-        new("bm66", "s", "batman", "Batman 66 SLE", BuiltAs: "h"),
-        new("dnd", "h", "dungeons_and_dragons_le", "Dungeons & Dragons LE"),
-        new("dnd", "", "dungeons_and_dragons_pro", "Dungeons & Dragons Pro"),
-        new("dpool", "h", "deadpool_le", "Deadpool LE"),
-        new("dpool", "", "deadpool_pro", "Deadpool Pro"),
-        new("ehoh", "h", "elvira3", "Elvira's House of Horrors LE"),
-        new("ff", "h", "foo_fighters_le", "Foo Fighters LE"),
-        new("ff", "", "foo_fighters_pro", "Foo Fighters Pro"),
-        new("godzilla", "h", "godzilla_le", "Godzilla LE"),
-        new("godzilla", "", "godzilla_pro", "Godzilla Pro"),
-        new("gotg", "h", "guardians_le", "Guardians of the Galaxy LE"),
-        new("gotg", "", "guardians", "Guardians of the Galaxy Pro"),
-        new("iron", "h", "iron_maiden_le", "Iron Maiden: Legacy of the Beast LE"),
-        new("iron", "", "iron_maiden_pro", "Iron Maiden: Legacy of the Beast Pro"),
-        new("jaws", "h", "jaws_le", "JAWS LE"),
-        new("jaws", "", "jaws_pro", "JAWS Pro"),
-        new("jb007", "h", "james_bond_le", "James Bond 007 LE"),
-        new("jb007", "", "james_bond_pro", "James Bond 007 Pro"),
-        new("jb60", "h", "james_bond_60th_le", "James Bond 007 60th Anniversary LE"),
-        new("jpark", "h", "jurassic_park_le", "Jurassic Park LE"),
-        new("jpark", "hc", null, "Jurassic Park LE mod"),
-        new("jpark", "", "jurassic_park_pro", "Jurassic Park Pro"),
-        new("jpark", "e", "jurassic_park_the_pin", "Jurassic Park Home Edition"),
-        new("jw", "h", "john_wick_le", "John Wick LE"),
-        new("jw", "", "john_wick_pro", "John Wick Pro"),
-        new("kkong", "h", "king_kong_le", "King Kong: Myth of Terror Island LE"),
-        new("kkong", "", "king_kong_pro", "King Kong: Myth of Terror Island Pro"),
-        new("lz", "h", "led_zeppelin_le", "Led Zeppelin LE"),
-        new("lz", "", "led_zeppelin_pro", "Led Zeppelin Pro"),
-        new("mando", "h", "mando_le", "The Mandalorian LE"),
-        new("mando", "", "mando_pro", "The Mandalorian Pro"),
-        new("mtlr", "h", "metallica_spike", "Metallica Remastered LE"),
-        new("munsters", "h", "munsters_le", "The Munsters LE"),
-        new("munsters", "", "munsters_pro", "The Munsters Pro"),
-        new("rush", "h", "rush_le", "Rush LE"),
-        new("rush", "", "rush_pro", "Rush Pro"),
-        new("stle", "h", "stranger_things_le", "Stranger Things LE"),
-        new("stp", "", "stranger_things", "Stranger Things Pro"),
-        new("swars", "h", "star_wars_le", "Star Wars LE"),
-        new("swars", "", "star_wars_pro", "Star Wars Pro"),
-        new("swars", "e", "star_wars_elg", "Star Wars Home Edition"),
-        new("tmnt", "h", "turtles_le", "Teenage Mutant Ninja Turtles LE"),
-        new("tmnt", "", "turtles_pro", "Teenage Mutant Ninja Turtles Pro"),
-        new("uxm", "h", "uncanny_xmen_le", "The Uncanny X-Men LE"),
-        new("uxm", "hc", null, "The Uncanny X-Men LE mod"),
-        new("uxm", "", "uncanny_xmen_pro", "The Uncanny X-Men Pro"),
-        new("uxm", "c", null, "The Uncanny X-Men Pro mod"),
-        new("venom", "h", "venom_le", "Venom LE"),
-        new("venom", "", "venom_pro", "Venom Pro"),
-    ];
-
     /// <summary>The set with this ROM name ("dnd_111h"), or null when it isn't a SPIKE 2 machine's.</summary>
     public static Spike2Set? Find(string? romName)
     {
@@ -112,7 +46,7 @@ public static partial class Spike2Sets
         {
             return null;
         }
-        var machine = Machines.FirstOrDefault(x =>
+        var machine = Spike2Machines.All.FirstOrDefault(x =>
             x.Prefix.Equals(m.Groups[1].Value, StringComparison.OrdinalIgnoreCase)
             && x.Suffix.Equals(m.Groups[3].Value, StringComparison.OrdinalIgnoreCase)
         );
@@ -144,7 +78,7 @@ public static partial class Spike2Sets
     /// <summary>" iron maiden " for "Iron Maiden: Legacy of the Beast LE".</summary>
     static readonly string[] MachineNames =
     [
-        .. Machines
+        .. Spike2Machines.All
             .Select(m =>
                 $" {string.Join(' ', TableSearch.Words(m.Title.Split(':')[0]).Where(w => !EditionWords.Contains(w)))} "
             )

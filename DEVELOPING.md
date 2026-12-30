@@ -83,6 +83,17 @@ A ROM table's attract music is recorded by the manager, not the lobby: `VPTableM
 
 From source, the manager starts the lobby in the Godot editor it downloads to `%LOCALAPPDATA%\VPTableManager\godot\`. To return to it with `--play … --return`, point `--return` at that `Godot_v…_mono_win64.exe` and add `--return-arg --path --return-arg "<repo>\PinballLobby"` before the `--`.
 
+## Adding VPMU machines
+
+When a new VPMU version comes out, run [`scripts/update-vpmu-machines.ps1`](scripts/update-vpmu-machines.ps1) and look at the diff:
+
+```powershell
+.\scripts\update-vpmu-machines.ps1
+```
+
+- **Stern SPIKE 2:** it writes `Spike2Machines.cs` from the list in VPMU's latest release. New versions of a listed machine need no change.
+- **Other makers:** it lists the games that Get ROM has no page for. To add one, put the maker's page and the file's name in `VpmuUpdate.cs`. That only works for a game made from one file that the maker has on its site.
+
 ## Releasing
 
 [`scripts/release.ps1`](scripts/release.ps1) builds a Windows release and publishes it on GitHub:

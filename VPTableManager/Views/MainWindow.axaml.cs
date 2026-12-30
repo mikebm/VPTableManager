@@ -190,7 +190,7 @@ public partial class MainWindow : Window, IUiHost
                     running == 1
                         ? "A download is still running"
                         : $"{running} downloads are still running",
-                    "If you close now they stop, and VP Table Manager offers to start downloads again the next time you open it. A table copy you have to start again yourself.",
+                    "If you close now they stop, and VP Table Manager offers to start downloads again the next time you open it. You have to start a table copy or a conversion to VPMU again yourself.",
                     ["KEEP OPEN", "CLOSE ANYWAY"]
                 );
                 if (pick == 1)

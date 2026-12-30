@@ -18,7 +18,7 @@ namespace VPTableManager.Services;
 public static class RomRequirements
 {
     /// <summary>Bump when the check learns something new, so installed tables are checked again.</summary>
-    public const int Version = 11;
+    public const int Version = 12;
 
     /// <summary>The Virtual Pinball Spreadsheet's tag for a table file that runs without PinMAME.</summary>
     public const string NoRomFeature = "no ROM";
@@ -55,6 +55,7 @@ public static class RomRequirements
         var info = RomDetector.Inspect(t.TablePath);
         m.ScriptUsesNoPinMame = !info.UsesPinMame && !info.UsesVpmu;
         m.UsesVpmu = info.UsesVpmu;
+        m.VpmuSet = info.UsesVpmu ? null : ConvertsTo(t.TablePath);
         if (info.UsesVpmu)
         {
             UpdateVpmu(m, info, Path.Combine(t.Folder, "pinmame"));
@@ -118,15 +119,32 @@ public static class RomRequirements
 
         bool Changed() => before != State();
 
-        (string, string, string?, bool, bool, bool) State() =>
+        (string, string, string?, bool, bool, bool, string?) State() =>
             (
                 string.Join(",", m.RomNames),
                 string.Join(",", m.RomParents),
                 m.RomAlias,
                 m.RomPicked,
                 m.ScriptUsesNoPinMame,
-                m.UsesVpmu
+                m.UsesVpmu,
+                m.VpmuSet
             );
+    }
+
+    /// <summary>The set VPMU could run this table with. A script saved beside the table is the one VPX runs.</summary>
+    static string? ConvertsTo(string vpx)
+    {
+        try
+        {
+            var beside = Path.ChangeExtension(vpx, ".vbs");
+            return VpmuPatcher.SetFor(
+                File.Exists(beside) ? File.ReadAllText(beside) : RomAudio.Script(vpx)
+            );
+        }
+        catch (Exception) // damaged, or not a table VPX could open
+        {
+            return null;
+        }
     }
 
     /// <summary>
