@@ -431,7 +431,7 @@ public static partial class RomDetector
     }
 
     /// <summary>
-    /// The ROM the script hands PinMAME when it isn't cGameName: <c>.GameName = "swrds_l2"</c>, or
+    /// The ROM the script hands PinMAME or VPMU when it isn't cGameName: <c>.GameName = "swrds_l2"</c>, or
     /// <c>.GameName = cRomName</c> with <c>Const cRomName = "swrds_l2"</c>. Rethemes keep their own cGameName
     /// for the PuP pack and high scores and run another machine's ROM (Fallout runs Swords of Fury's).
     /// Null when the script passes cGameName itself, or no name can be read.
@@ -447,6 +447,8 @@ public static partial class RomDetector
             var before = line[..m.Index].TrimEnd();
             if (
                 !before.EndsWith("Controller", StringComparison.OrdinalIgnoreCase)
+                // Set c = CreateObject("VPMU.Controller") : c.GameName = VpSet
+                && !before.Contains("\"VPMU.Controller\"", StringComparison.OrdinalIgnoreCase)
                 && !InsideWithController(script, index)
             )
             {

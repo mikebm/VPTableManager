@@ -18,7 +18,7 @@ namespace VPTableManager.Services;
 public static class RomRequirements
 {
     /// <summary>Bump when the check learns something new, so installed tables are checked again.</summary>
-    public const int Version = 10;
+    public const int Version = 11;
 
     /// <summary>The Virtual Pinball Spreadsheet's tag for a table file that runs without PinMAME.</summary>
     public const string NoRomFeature = "no ROM";

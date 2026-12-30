@@ -208,6 +208,20 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
     [RelayCommand]
     Task RefreshCatalog() => LoadCatalogAsync(true);
 
+    /// <summary>
+    /// Downloads the spreadsheet if the copy is over an hour old: a table about to be matched may have been added
+    /// since. Not when it can't be reached (<see cref="RetryCatalogAsync"/> is trying).
+    /// </summary>
+    internal async Task FreshenAsync()
+    {
+        if (VpsCatalog.IsSavedCopyStale && !VpsCatalog.UsingSavedCopy)
+        {
+            App.Status.Text = "Getting the current table list…";
+            await LoadCatalogAsync(true);
+            App.Status.Text = "";
+        }
+    }
+
     readonly SemaphoreSlim _catalogGate = new(1, 1);
 
     /// <summary>Waits for a catalog load that's running, whether or not it works out.</summary>

@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -46,6 +47,13 @@ public sealed partial class InstalledItem : ObservableObject
         Colour = new AddonSlot(this, AddonKind.AltColor);
         Sound = new AddonSlot(this, AddonKind.AltSound);
         Backglass = new AddonSlot(this, AddonKind.Backglass);
+        Backglass.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AddonSlot.State))
+            {
+                PictureChanged();
+            }
+        };
     }
 
     public InstalledTable Table { get; private set; }
@@ -74,7 +82,7 @@ public sealed partial class InstalledItem : ObservableObject
     public bool IsUnlinked =>
         Table.Manifest.TableFileId == "" && !IsCustomLinked && Table.EngineInfo.ManagesFiles;
 
-    /// <summary>Gets no update checks, so the card offers UPDATE TABLE to install a new version from a file.</summary>
+    /// <summary>Gets no update checks, so the ⋯ menu offers Manually update table… to install a new version from a file.</summary>
     public bool CanUpdateFromFile =>
         !Table.IsIncomplete
         && Table.EngineInfo.ManagesFiles
@@ -209,7 +217,18 @@ public sealed partial class InstalledItem : ObservableObject
         ?? NotBlank(Table.Manifest.ImgUrl)
         ?? CatalogEntry
             ?.TableFiles?.Select(f => NotBlank(f.ImgUrl))
-            .FirstOrDefault(url => url != null);
+            .FirstOrDefault(url => url != null)
+        ?? BackglassPicture;
+
+    /// <summary>The picture in the table's .directb2s file, for a table that has no other.</summary>
+    string? BackglassPicture =>
+        Table.IsVpx && Backglass.IsInstalled
+            ? DirectB2s.KeyFor(Backglasses.PathFor(Table))
+            : null;
+
+    /// <summary>A backglass is wide and the card is tall: the whole picture is shown, over a dim copy of itself.</summary>
+    public bool ShowsBackglass => ImgUrl is { } url && DirectB2s.PathOf(url) != null;
+    public Stretch PictureStretch => ShowsBackglass ? Stretch.Uniform : Stretch.UniformToFill;
     public bool HasImage => !string.IsNullOrEmpty(ImgUrl);
 
     VpsGame? CatalogEntry => Owner?.Catalog.CatalogGame(Table.Manifest.GameId);
@@ -221,12 +240,20 @@ public sealed partial class InstalledItem : ObservableObject
     {
         OnPropertyChanged(nameof(ImgUrl));
         OnPropertyChanged(nameof(HasImage));
+        OnPropertyChanged(nameof(ShowsBackglass));
+        OnPropertyChanged(nameof(PictureStretch));
     }
 
     // Your own pictures (art keys, null = none); set by the view model.
     [
         ObservableProperty,
-        NotifyPropertyChangedFor(nameof(ImgUrl), nameof(HasImage), nameof(HasUserArtwork))
+        NotifyPropertyChangedFor(
+            nameof(ImgUrl),
+            nameof(HasImage),
+            nameof(ShowsBackglass),
+            nameof(PictureStretch),
+            nameof(HasUserArtwork)
+        )
     ]
     public partial string? UserCard { get; set; }
 
@@ -386,24 +413,24 @@ public sealed partial class InstalledItem : ObservableObject
     public string GetRomTip =>
         HasSpike2Source
             ? "Make this table's ROM set with VPMU, from the SD card image on Stern's site"
+        : Table.Manifest.UsesVpmu
+            ? "What this table's ROM set is made from, and how to make it with VPMU"
             : "Download this table's ROM from the catalog (usually VPForums) and install it";
 
     /// <summary>Needs a ROM nobody we know of offers.</summary>
     public bool RomUnavailable =>
-        NeedsRom && RomSource == null && !HasSternSource && !HasSpike2Source;
+        NeedsRom && RomSource == null && !HasSternSource && !Table.Manifest.UsesVpmu;
 
     public string RomUnavailableText =>
         !RomUnavailable
             ? ""
-        : Table.Manifest.UsesVpmu
-            ? "This table runs with VPMU, and the app can't get its ROM set. Make the set with VPMU, then use Add ROM."
         : $"The catalog has no download for {string.Join(" / ", Table.MissingRoms.Select(r => r + ".zip"))}. "
                 + "Some ROMs (often modified ones ending in c, like …hc) are made by players rather than published. "
                 + "Search VPUniverse for it, or use Add ROM if you have the file.";
 
     /// <summary>ROM missing and the catalog has a download for it.</summary>
     public bool CanGetRom =>
-        NeedsRom && (RomSource != null || HasSternSource || HasSpike2Source);
+        NeedsRom && (RomSource != null || HasSternSource || Table.Manifest.UsesVpmu);
 
     /// <summary>ROM present; offer to fetch every version from its ROM page (clones need their parent).</summary>
     /// <remarks>

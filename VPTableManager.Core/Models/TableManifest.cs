@@ -44,6 +44,12 @@ public sealed class TableManifest
     /// <summary>You imported it from a .vpx, so a later catalog install doesn't go into its folder.</summary>
     public bool Imported { get; set; }
     public string? Version { get; set; }
+
+    /// <summary>
+    /// The version in the download's file name ("Galactic Tank Force v1.1.2.zip"). The catalog can be behind the download
+    /// page, and <see cref="Version"/> is the catalog's.
+    /// </summary>
+    public string? DownloadVersion { get; set; }
     public List<string> Authors { get; set; } = [];
     public List<string> Features { get; set; } = [];
     public string? SourceUrl { get; set; }

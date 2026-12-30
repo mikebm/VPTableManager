@@ -152,6 +152,7 @@ public sealed partial class LibraryViewModel
     [RelayCommand]
     internal async Task AutoLinkTablesAsync()
     {
+        await App.Catalog.FreshenAsync();
         var games = App.Catalog.AllGames;
         if (games.Count == 0)
         {

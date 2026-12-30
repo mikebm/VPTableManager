@@ -62,7 +62,8 @@
         <Border Background="{StaticResource Stripes}" />
         <TextBlock Classes="mono" Text="NO ARTWORK" HorizontalAlignment="Center" VerticalAlignment="Center"
                    IsVisible="{Binding !HasImage}" />
-        <Image v:ImageLoader.Url="{Binding ImgUrl}" Stretch="UniformToFill" />
+        <Image v:ImageLoader.Url="{Binding ImgUrl}" Stretch="UniformToFill" Opacity="0.3" IsVisible="{Binding ShowsBackglass}" />
+        <Image v:ImageLoader.Url="{Binding ImgUrl}" Stretch="{Binding PictureStretch}" />
         <Border Background="{StaticResource CardFade}" />
         <Border Classes="chip" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top"
                 IsVisible="{Binding Owner.Library.BadgesOnArt}">
@@ -511,6 +512,9 @@
                           IsEnabled="{Binding !IsBusy}"
                           ToolTip.Tip="Include or exclude this table from catalog update checks"
                           Command="{Binding Owner.Library.ToggleTableUpdateTrackingCommand}" CommandParameter="{Binding}" />
+                <MenuItem Header="Manually update table…" IsVisible="{Binding CanUpdateFromFile}" IsEnabled="{Binding !IsBusy}"
+                          ToolTip.Tip="Install a new version from a table file or zip you downloaded. The table keeps its name, ROMs, high scores and settings."
+                          Command="{Binding Owner.Library.UpdateFromFileCommand}" CommandParameter="{Binding}" />
                 <MenuItem Header="Rename…" IsVisible="{Binding CanRename}" IsEnabled="{Binding !IsBusy}"
                           ToolTip.Tip="The name shown in My Tables and the Pinball Lobby. The table keeps its catalog link, collections, play history and pictures."
                           Command="{Binding Owner.Library.RenameTableCommand}" CommandParameter="{Binding}" />
@@ -609,10 +613,6 @@
             <Button Grid.Column="1" Classes="small" Content="UPDATE" Margin="8,0,0,0"
                     IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Library.UpdateTableCommand}" CommandParameter="{Binding}" />
           </Grid>
-          <Button Classes="small" Content="UPDATE TABLE" Margin="0,4,0,0" HorizontalAlignment="Left"
-                  IsVisible="{Binding CanUpdateFromFile}" IsEnabled="{Binding !IsBusy}"
-                  ToolTip.Tip="Install a new version from a table file or zip you downloaded. The table keeps its name, ROMs, high scores and settings."
-                  Command="{Binding Owner.Library.UpdateFromFileCommand}" CommandParameter="{Binding}" />
           <ItemsControl ItemsSource="{Binding Addons}" IsVisible="{Binding Owner.Library.ShowCardDetails}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:AddonSlot">

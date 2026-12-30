@@ -9,6 +9,46 @@ namespace SmokeTest;
 public class TableUpdateTests : SmokeBase
 {
     [Fact]
+    public async Task DownloadNewerThanTheCatalog()
+    {
+        var root = Smoke.NewRoot();
+        var s = new AppSettings { TablesDir = Path.Combine(root, "tables"), VpxDir = root };
+        var zip = Path.Combine(root, "Galactic Tank Force v1.1.2.zip");
+        using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+        {
+            z.CreateEntry("Galactic Tank Force.vpx");
+        }
+        VpsTableFile Listed(string version) =>
+            new()
+            {
+                Id = "t",
+                TableFormat = "VPX",
+                Version = version,
+                Urls = [new VpsUrl { Url = "https://example.com/t" }],
+            };
+        var game = new VpsGame { Id = "g", Name = "Galactic Tank Force" };
+        var t = await TableInstaller.InstallAsync(
+            zip,
+            game,
+            Listed("1.1.1"),
+            s,
+            _ => { },
+            CancellationToken.None
+        );
+        List<TableUpdate> Updates(string version)
+        {
+            game.TableFiles = [Listed(version)];
+            return TableUpdates.Find([t], [game]);
+        }
+        Check(Updates("1.1.1").Count == 0, "no update while the catalog is behind the download");
+        Check(Updates("1.1.2").Count == 0, "no update once the catalog lists what was downloaded");
+        Check(
+            Updates("1.1.3") is [{ Label: "v1.1.2 → v1.1.3" }],
+            "the next version is an update, from the one that was downloaded"
+        );
+    }
+
+    [Fact]
     public async Task UpdatesTablesInPlace()
     {
         var root = Smoke.NewRoot();

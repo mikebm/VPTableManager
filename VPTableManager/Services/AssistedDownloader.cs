@@ -65,6 +65,15 @@ public sealed class AssistedDownloader
         ".pal",
     ];
 
+    /// <summary>A waiting job names this file type: a maker's update for VPMU can end in anything (.pkg, .ed).</summary>
+    bool IsAskedFor(string ext)
+    {
+        lock (_lock)
+        {
+            return _waiting.Exists(w => w.job.FileTypes.Contains(ext));
+        }
+    }
+
     /// <summary>Pictures are taken only by a job that asks for them (<see cref="JobItem.AcceptPicture"/>).</summary>
     static bool IsPicture(string ext) => WheelArt.ImageExts.Contains(ext);
 
@@ -604,7 +613,7 @@ public sealed class AssistedDownloader
     }
 
     /// <summary>Files saved since the wait began whose size has stopped changing and that nothing is still writing.</summary>
-    static IEnumerable<string> FinishedNewFiles(
+    IEnumerable<string> FinishedNewFiles(
         string folder,
         Dictionary<string, DateTime> seen,
         Dictionary<string, long> sizes,
@@ -619,7 +628,7 @@ public sealed class AssistedDownloader
         foreach (var f in Directory.EnumerateFiles(folder).ToList())
         {
             var ext = Path.GetExtension(f).ToLowerInvariant();
-            if (!Wanted.Contains(ext) && !IsPicture(ext))
+            if (!Wanted.Contains(ext) && !IsPicture(ext) && !IsAskedFor(ext))
             {
                 continue; // also skips .crdownload / .part / .tmp
             }

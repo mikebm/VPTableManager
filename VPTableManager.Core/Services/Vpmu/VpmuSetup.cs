@@ -49,26 +49,21 @@ public static class VpmuSetup
         return key?.GetValue("InstallLocation") as string is { Length: > 0 } dir ? dir : null;
     }
 
-    /// <summary>The version of the VPMU plugin the app's VPX loads ("1.4.6"); null when it has none.</summary>
-    public static string? InstalledVersion(AppSettings s)
-    {
-        foreach (var dir in (string?[])[VpxIniLayers.PrefsFolder(s), s.VpxDir])
-        {
-            if (string.IsNullOrEmpty(dir))
-            {
-                continue;
-            }
-            var cfg = Path.Combine(dir, "plugins", "vpmu", "plugin.cfg");
-            if (File.Exists(cfg))
-            {
-                return IniFile
-                    .Read(cfg)
-                    .GetValueOrDefault(("configuration", "version"), "")
-                    .Trim('"');
-            }
-        }
-        return null;
-    }
+    /// <summary>The folder of the VPMU plugin the app's VPX loads; null when it has none.</summary>
+    public static string? PluginDir(AppSettings s) =>
+        ((string?[])[VpxIniLayers.PrefsFolder(s), s.VpxDir])
+            .Where(d => !string.IsNullOrEmpty(d))
+            .Select(d => Path.Combine(d!, "plugins", "vpmu"))
+            .FirstOrDefault(d => File.Exists(Path.Combine(d, "plugin.cfg")));
+
+    /// <summary>The version of that plugin ("1.4.6"); null when there is none.</summary>
+    public static string? InstalledVersion(AppSettings s) =>
+        PluginDir(s) is { } dir
+            ? IniFile
+                .Read(Path.Combine(dir, "plugin.cfg"))
+                .GetValueOrDefault(("configuration", "version"), "")
+                .Trim('"')
+            : null;
 
     /// <summary>Both parts are there: the plugin for the app's VPX, and the program that makes ROM sets.</summary>
     public static bool IsInstalled(AppSettings s) =>

@@ -8,7 +8,7 @@ namespace VPTableManager.Services;
 public static class VpsCatalog
 {
     const string DbUrl = "https://virtualpinballspreadsheet.github.io/vps-db/db/vpsdb.json";
-    static readonly TimeSpan MaxAge = TimeSpan.FromHours(12);
+    static readonly TimeSpan MaxAge = TimeSpan.FromHours(1);
 
     static readonly JsonSerializerOptions Json = new()
     {

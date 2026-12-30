@@ -4,7 +4,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// My Tables → ADD A TABLE FILE…, files dragged onto the window, and a card's UPDATE TABLE: install a table zip
+// My Tables → ADD A TABLE FILE…, files dragged onto the window, and Manually update table… in a card's ⋯ menu: install a table zip
 // (or .vpx / .fpt) you already downloaded yourself.
 // Which table it is comes from the catalog (guessed from the file name, you confirm), so it gets its ROM,
 // add-ons, art and updates like a table installed from Get Tables.
@@ -18,6 +18,7 @@ public sealed partial class LibraryViewModel
     {
         if (IsLoaded && App.Catalog.AllGames.Count > 0)
         {
+            await App.Catalog.FreshenAsync();
             return;
         }
 
@@ -567,7 +568,7 @@ public sealed partial class LibraryViewModel
     }
 
     /// <summary>
-    /// A card's UPDATE TABLE, for a table with no update checks: installs a file you downloaded in its place. It
+    /// ⋯ → Manually update table…, for a table with no update checks: installs a file you downloaded in its place. It
     /// keeps its name and catalog link, so there's nothing to ask but which file.
     /// </summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -846,6 +847,7 @@ public sealed partial class LibraryViewModel
             return;
         }
 
+        await App.Catalog.FreshenAsync();
         await MatchOneAsync(item, null);
     }
 

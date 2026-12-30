@@ -63,8 +63,8 @@ public static class TableUpdates
     }
 
     /// <summary>
-    /// The version of the table you have: the one saved in vptm.json, or the one in the table's file name when
-    /// that's newer. The saved one is too old when the catalog was behind the download page at install, or when
+    /// The version of the table you have: the one saved in vptm.json, or the one in the name of the table's
+    /// file or its download when that's newer. The saved one is too old when the catalog was behind the download page at install, or when
     /// you replaced the file by hand. A file name version above the catalog's is ignored: it may be a VR room's.
     /// So is a remix's: its file is named after the patch, often with the version of the table it patches.
     /// </summary>
@@ -75,20 +75,29 @@ public static class TableUpdates
             string.IsNullOrWhiteSpace(tf.Version)
             || SameVersion(tf.Version, saved)
             || VpuRemix.IsRemix(t.Manifest)
-            || TableFileGuess.NameVersion(t.TablePath) is not { } named
         )
         {
             return saved;
         }
 
-        if (TableFileGuess.EqualVersions(named, tf.Version))
+        foreach (
+            var named in new[] { TableFileGuess.NameVersion(t.TablePath), t.Manifest.DownloadVersion }
+        )
         {
-            return tf.Version;
+            if (named == null)
+            {
+                continue;
+            }
+            if (TableFileGuess.EqualVersions(named, tf.Version))
+            {
+                return tf.Version;
+            }
+            if (TableFileGuess.Older(saved, named) && TableFileGuess.Older(named, tf.Version))
+            {
+                saved = named;
+            }
         }
-
-        return TableFileGuess.Older(saved, named) && TableFileGuess.Older(named, tf.Version)
-            ? named
-            : saved;
+        return saved;
     }
 
     public static bool SameVersion(string? a, string? b) => Normalize(a) == Normalize(b);

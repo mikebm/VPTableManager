@@ -670,5 +670,9 @@ public sealed partial class RomsViewModel(MainViewModel app) : ChildViewModel(ap
                 "The ROM was copied, but the table's vptm.json wasn't saved: " + e.Message;
         }
         App.Library.RefreshTable(item.Table);
+        if (item.Table.Manifest.UsesVpmu && wanted != null)
+        {
+            await AddMissingPartsAsync(item.Table, wanted);
+        }
     }
 }

@@ -53,6 +53,31 @@ public class VpmuTests : SmokeBase
     }
 
     [Fact]
+    public void RomNameComesFromTheVpmuController()
+    {
+        // Galactic Tank Force: cGameName is the backglass's name, and the ROM has a constant of its own.
+        var t = Table(
+            Smoke.NewRoot(),
+            "gtf",
+            "Const VpSet = \"tank_260727b\"\r\nConst cGameName = \"gtf_ap\"\r\nSub Table1_Init\r\n"
+                + "\tSet C = CreateObject(\"VPMU.Controller\") : C.GameName = VpSet : C.HandleMechanics = 1\r\nEnd Sub\r\n"
+        );
+        RomRequirements.Update(t, new AppSettings());
+        Check(
+            t.MissingRoms.SequenceEqual(["tank_260727b"]),
+            "a VPMU table's ROM is the one its controller is given, not cGameName"
+        );
+        Check(
+            VpmuUpdate.Find("tank_260727b") is { Locked: true } tank
+                && tank.Page.Contains("american-pinball.com")
+                && tank.IsFile("tank-gamecode_26.07.27B (1).pkg")
+                && !tank.IsFile("tank-gamecode_24.04.08.pkg")
+                && VpmuUpdate.Find("mmr_300") == null,
+            "knows the maker's download for its set, and no other version's"
+        );
+    }
+
+    [Fact]
     public void ScriptBeatsTheNoRomTag()
     {
         var t = Table(Smoke.NewRoot(), "mando", Script, RomRequirements.NoRomFeature);
@@ -400,6 +425,36 @@ public class VpmuTests : SmokeBase
         Check(
             got == Path.Combine(downloads, Le) && job.TakeSourceFiles().SequenceEqual([got]),
             "takes the image it asked for, not the Pro's, without copying it"
+        );
+    }
+
+    [Fact]
+    public async Task WaitsForAMakersFile()
+    {
+        var downloads = Path.Combine(Smoke.NewRoot(), "Downloads");
+        Directory.CreateDirectory(downloads);
+        var update = VpmuUpdate.Find("tank_260727b")!;
+        var dl = new AssistedDownloader(
+            _ =>
+                Task.Run(async () =>
+                {
+                    await Task.Delay(300);
+                    File.WriteAllText(Path.Combine(downloads, "houdini-gamecode_21.10.25.pkg"), "h");
+                    await Task.Delay(500);
+                    File.WriteAllText(Path.Combine(downloads, update.FileName), "tank");
+                }),
+            downloads
+        )
+        {
+            PollInterval = TimeSpan.FromMilliseconds(100),
+        };
+        var job = new JobItem("test") { FileTypes = [".pkg"], TakesFile = update.IsFile };
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        limit.Token.Register(job.Cts.Cancel);
+        Check(
+            await dl.WaitForFileAsync(update.Page, job, update.FileName)
+                == Path.Combine(downloads, update.FileName),
+            "takes the maker's file it asked for, a type tables don't come in"
         );
     }
 

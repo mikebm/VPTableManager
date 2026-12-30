@@ -102,6 +102,15 @@ public sealed class ImageLoader : AvaloniaObject
     {
         // A picture you chose (UserArtwork): read straight from disk, never cached.
         var own = UserArtwork.PathOf(url);
+        if (DirectB2s.PathOf(url) is { } b2s)
+        {
+            // The backglass in a .directb2s, kept in the same cache as the lobby's.
+            own = await Task.Run(() => DirectB2s.CachedBackglass(b2s, CacheDir)?.File);
+            if (own == null)
+            {
+                return null;
+            }
+        }
         var file =
             own
             ?? Path.Combine(

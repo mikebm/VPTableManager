@@ -34,6 +34,9 @@ public static class VpmuRoms
             .SelectMany(t => new[] { PathIn(t, set.Name), PathIn(t, set.BuiltName) })
             .FirstOrDefault(File.Exists);
 
+    /// <summary>VPMU's list of the file each game's set is made from.</summary>
+    public const string HelpUrl = "https://github.com/VPMUnleashed/vpmu#making-a-rom-set";
+
     /// <summary>
     /// Puts the file at <paramref name="dest"/> as a hard link, so it takes no more space. It's copied when that isn't
     /// possible (another drive). A file already there is replaced, not written into: other tables may share it.
@@ -79,15 +82,20 @@ public static class VpmuRoms
     static volatile Process? _running;
 
     /// <summary>
-    /// Has VPMU make a ROM set from an SD card image. Returns the set, still outside the roms folder:
+    /// Has VPMU make a ROM set from an SD card image, or another maker's software. Returns the set, still outside the roms folder:
     /// <see cref="Install"/> or <see cref="Discard"/> comes next. VPMU checks every file against its list.
     /// </summary>
+    /// <param name="key">The key of a locked file, as the player typed it. VPMU uses it once, and it isn't saved.</param>
+    /// <param name="pluginDir">VPMU's plugin folder: VPMU downloads what the game runs on (Python, Unity's player) and puts
+    /// it there. Ask the player first. Without it VPMU installs none, and still says the set was made.</param>
     public static async Task<string> BuildAsync(
         string image,
         InstalledTable table,
         Action<string> status,
         IProgress<double>? progress,
-        CancellationToken ct
+        CancellationToken ct,
+        string? key = null,
+        string? pluginDir = null
     )
     {
         var exe =
@@ -104,10 +112,13 @@ public static class VpmuRoms
                 InUse.Add(outDir);
             }
             Directory.CreateDirectory(outDir);
-            var expected = SetSize(
-                new FileInfo(image).Length,
-                zipped: image.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-            );
+            var length = new FileInfo(image).Length;
+            var expected = Path.GetExtension(image).ToLowerInvariant() switch
+            {
+                ".zip" => SetSize(length),
+                ".raw" => SetSize(length, zipped: false),
+                _ => length, // another maker's update
+            };
             // The size is an estimate, so only a clear shortage stops it.
             if (TableImport.FreeSpace(outDir) is { } free && free < expected * 0.8)
             {
@@ -124,6 +135,7 @@ public static class VpmuRoms
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
+                RedirectStandardInput = key != null,
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8,
                 WorkingDirectory = Path.GetDirectoryName(exe)!,
@@ -132,11 +144,34 @@ public static class VpmuRoms
             {
                 psi.ArgumentList.Add(arg);
             }
+            if (pluginDir != null)
+            {
+                AddPartsFolders(psi, pluginDir);
+                psi.ArgumentList.Add("--download");
+            }
+            if (key != null)
+            {
+                // Through standard input: other programs can read a command line.
+                psi.ArgumentList.Add("--key-file");
+                psi.ArgumentList.Add("-");
+            }
             using var process =
                 Process.Start(psi) ?? throw new InvalidOperationException("VPMU didn't start.");
             _running = process;
             var output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
             var errors = process.StandardError.ReadToEndAsync(CancellationToken.None);
+            if (key != null)
+            {
+                try
+                {
+                    await process.StandardInput.WriteLineAsync(key.Trim());
+                    process.StandardInput.Close();
+                }
+                catch (IOException)
+                {
+                    // It ended before reading the key: its log says why.
+                }
+            }
             try
             {
                 var exit = process.WaitForExitAsync(ct);
@@ -177,10 +212,98 @@ public static class VpmuRoms
         }
     }
 
-    /// <summary>The names of the sets the installed VPMU runs; empty when it can't say.</summary>
-    public static async Task<HashSet<string>> KnownSetsAsync()
+    /// <summary>With --out, VPMU installs a game's parts only in the folders it's given.</summary>
+    static void AddPartsFolders(ProcessStartInfo psi, string pluginDir)
     {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in (string[])["python", "unity", "godot", "mpf"])
+        {
+            psi.ArgumentList.Add("--" + part);
+            psi.ArgumentList.Add(Path.Combine(pluginDir, part));
+        }
+    }
+
+    public enum Parts
+    {
+        /// <summary>The game has what it runs on, or needs nothing.</summary>
+        Ready,
+
+        /// <summary>VPMU has to download something first.</summary>
+        Missing,
+
+        /// <summary>VPMU couldn't check the set, or couldn't install the parts.</summary>
+        Failed,
+    }
+
+    /// <summary>
+    /// Has VPMU check a finished set where it is, and what its game runs on (Python, Unity's player). A set made on
+    /// another PC comes without that. With <paramref name="fetch"/>, VPMU downloads and installs what's missing.
+    /// </summary>
+    public static async Task<(Parts Result, string Reason)> CheckPartsAsync(
+        string set,
+        string pluginDir,
+        bool fetch,
+        CancellationToken ct
+    )
+    {
+        if (VpmuSetup.ExePath is not { } exe)
+        {
+            return (Parts.Failed, "VPMU isn't installed.");
+        }
+        await OneBuild.WaitAsync(ct);
+        try
+        {
+            var psi = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
+                WorkingDirectory = Path.GetDirectoryName(exe)!,
+            };
+            // The set's folder as --out: VPMU then reads the set, and copies nothing.
+            foreach (var arg in (string[])["--build", set, "--out", Path.GetDirectoryName(set)!])
+            {
+                psi.ArgumentList.Add(arg);
+            }
+            AddPartsFolders(psi, pluginDir);
+            if (fetch)
+            {
+                psi.ArgumentList.Add("--download");
+            }
+            using var process =
+                Process.Start(psi) ?? throw new InvalidOperationException("VPMU didn't start.");
+            _running = process;
+            var output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+            var errors = process.StandardError.ReadToEndAsync(CancellationToken.None);
+            try
+            {
+                await process.WaitForExitAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync(CancellationToken.None);
+                throw;
+            }
+            var log = (await output + "\n" + await errors).Replace('\r', '\n');
+            return process.ExitCode == 0 ? (Parts.Ready, "")
+                : !fetch && log.Contains("run the build again with --download", StringComparison.Ordinal)
+                    ? (Parts.Missing, "")
+                : (Parts.Failed, Reason(log));
+        }
+        finally
+        {
+            _running = null;
+            OneBuild.Release();
+        }
+    }
+
+    /// <summary>The sets the installed VPMU runs, with their games' titles; empty when it can't say.</summary>
+    public static async Task<Dictionary<string, string>> KnownSetsAsync()
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (VpmuSetup.ExePath is not { } exe)
         {
             return names;
@@ -207,9 +330,13 @@ public static class VpmuRoms
                 return names;
             }
             // "dnd_111h <tab> Missing <tab> Dungeons & Dragons (Limited Edition 1.11.0)"
-            names.UnionWith(
-                text.Split('\n').Where(l => l.Contains('\t')).Select(l => l.Split('\t')[0].Trim())
-            );
+            foreach (var line in text.Split('\n').Select(l => l.Split('\t')))
+            {
+                if (line.Length > 1)
+                {
+                    names[line[0].Trim()] = line[^1].Trim();
+                }
+            }
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException) { }
         return names;

@@ -158,7 +158,7 @@ public static class TableInstaller
     }
 
     /// <param name="byHand">
-    /// UPDATE TABLE: the file replaces <paramref name="replacing"/>, which keeps its name. No other table in its
+    /// Manually update table: the file replaces <paramref name="replacing"/>, which keeps its name. No other table in its
     /// folder is written over.
     /// </param>
     public static async Task<InstalledTable> InstallAsync(
@@ -497,6 +497,7 @@ public static class TableInstaller
                     : customName != null && tf.Id == "",
                 Imported = customName != null || replacing?.Manifest.Imported == true,
                 Version = tf.Version,
+                DownloadVersion = TableFileGuess.NameVersion(downloaded),
                 Authors = tf.Authors ?? [],
                 Features = VpuRemix.FeaturesOf(tf),
                 SourceUrl = tf.Urls?.FirstOrDefault()?.Url,
@@ -1490,8 +1491,15 @@ public static class TableInstaller
             ""
         );
         var dest = Path.Combine(table.Folder, "pinmame", "roms", rom + ".zip");
-        CopyFile(romZip, dest);
         var m = table.Manifest;
+        if (m.UsesVpmu)
+        {
+            VpmuRoms.Share(romZip, dest); // some are gigabytes
+        }
+        else
+        {
+            CopyFile(romZip, dest);
+        }
         if (
             (m.RomNames.Count == 0 || m.RomPicked)
             && !m.RomParents.Contains(rom, StringComparer.OrdinalIgnoreCase)
@@ -2011,6 +2019,7 @@ public static class TableInstaller
         // No table file: you said it's a custom version.
         m.CustomVersion = tf.Id == "";
         m.Version = tf.Version;
+        m.DownloadVersion = null; // the version you picked counts
         m.Authors = tf.Authors ?? [];
         m.Features = m.CustomVersion ? m.Features : VpuRemix.FeaturesOf(tf);
         m.SourceUrl = tf.Urls?.FirstOrDefault()?.Url;

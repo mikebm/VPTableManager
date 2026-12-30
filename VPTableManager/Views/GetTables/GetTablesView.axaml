@@ -73,7 +73,8 @@
           </StackPanel>
           <Button Classes="small" Content="CLEAR FILTERS" Margin="0,0,10,8" VerticalAlignment="Center"
                   IsVisible="{Binding HasCatalogFilters}" Command="{Binding ClearCatalogFiltersCommand}" />
-          <Button Classes="icon" Content="⟳" ToolTip.Tip="Refresh catalog" Margin="0,0,12,8"
+          <Button Classes="small" Content="⟳ REFRESH LIST" Margin="0,0,12,8"
+                  ToolTip.Tip="Download the current spreadsheet now, to see tables added in the last hour"
                   Command="{Binding RefreshCatalogCommand}" VerticalAlignment="Center" />
           <TextBlock Classes="mono" Margin="0,0,4,8" VerticalAlignment="Center" Text="{Binding CountLabel}" />
         </WrapPanel>
