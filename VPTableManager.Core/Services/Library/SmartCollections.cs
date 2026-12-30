@@ -73,7 +73,8 @@ public sealed record SmartTable(
     int Plays,
     DateTime? LastPlayed,
     DateTime InstalledAt,
-    bool NeedsRom
+    bool NeedsRom,
+    bool UsesVpmu = false
 )
 {
     /// <summary>
@@ -95,7 +96,8 @@ public sealed record SmartTable(
             stats.PlaysOf(t.TablePath),
             stats.LastPlayedOf(t.TablePath),
             t.Manifest.InstalledAt,
-            t.MissingRoms.Count > 0
+            t.MissingRoms.Count > 0,
+            t.Manifest.UsesVpmu
         );
 }
 
@@ -133,6 +135,11 @@ public static class SmartCollections
             "Needs a ROM",
             "Tables that can't start until their ROM is added",
             (t, _) => t.NeedsRom
+        ),
+        new(
+            "VPMU",
+            "Tables of newer machines that run with VPMU, such as Stern SPIKE 2",
+            (t, _) => t.UsesVpmu
         ),
     ];
 

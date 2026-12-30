@@ -57,9 +57,9 @@
                    ItemsSource="{Binding EngineFilters}" SelectedItem="{Binding EngineFilter}" />
           <ToggleSwitch Margin="0,0,14,8" IsChecked="{Binding VrOnly}" OnContent="VR-ready only" OffContent="VR-ready only"
                         FontWeight="SemiBold" VerticalAlignment="Center" />
-          <ToggleSwitch Margin="0,0,14,8" IsChecked="{Binding Spike2Only}" OnContent="SPIKE 2 only" OffContent="SPIKE 2 only"
+          <ToggleSwitch Margin="0,0,14,8" IsChecked="{Binding VpmuOnly}" OnContent="VPMU only" OffContent="VPMU only"
                         FontWeight="SemiBold" VerticalAlignment="Center"
-                        ToolTip.Tip="Only tables of newer Stern machines that run with VPMU" />
+                        ToolTip.Tip="Only tables that run with VPMU: Stern SPIKE 2 and other newer machines" />
           <ToggleSwitch Margin="0,0,14,8" IsChecked="{Binding HideInstalled}" OnContent="Hide installed" OffContent="Hide installed"
                         FontWeight="SemiBold" VerticalAlignment="Center"
                         ToolTip.Tip="Leave out tables you already have in My Tables" />

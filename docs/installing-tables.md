@@ -113,14 +113,14 @@ Some tables of newer Stern machines, such as Dungeons & Dragons, run with [VPMU]
 
 To set one up:
 
-1. Install the table from **Get Tables**, or add one you downloaded with **ADD A TABLE FILE**. Turn on **SPIKE 2 only** in Get Tables to see just these tables.
+1. Install the table from **Get Tables**, or add one you downloaded with **ADD A TABLE FILE**. Turn on **VPMU only** in Get Tables to see just the tables that run with VPMU.
 2. When the app asks to install VPMU, click **Install**.
 3. Click **OPEN STERN'S PAGE** and download the SD card image the app names. If the app doesn't ask, click **GET ROM** on the table's card.
 4. Wait for VPMU to make the ROM set. Then play the table.
 
 More about each part:
 
-- **SPIKE 2 only:** the spreadsheet doesn't mark these tables, so the filter goes by the comment, link and release date. It can miss one or show one that doesn't use VPMU. After installing, the app checks the table's script.
+- **VPMU only:** the spreadsheet doesn't mark these tables, so the filter goes by the comment, link and release date. It can miss one or show one that doesn't use VPMU. After installing, the app checks the table's script. Installed ones are in the **VPMU** collection in My Tables and the Pinball Lobby.
 - **VPMU:** the first time a table needs it, the app offers to install it. It downloads VPMU's setup from GitHub, checks it against the release's checksum and runs it for the VPX the app uses. VPX has to be closed, and must have been started once before. Updates are listed under **Setup → Updates**. Your tables and ROM sets stay as they are when VPMU is updated. To remove it, use Windows Settings → Apps.
   - The VPX plugin goes in `%APPDATA%\VPinballX\10.9\plugins\vpmu`, and VPMU's scripts in the `scripts` folder beside `plugins`. If your VPX program folder already has the plugin, it's updated there.
   - The VPMU program, which makes the ROM sets, goes in `%LOCALAPPDATA%\Programs\VPMU`.
@@ -128,6 +128,7 @@ More about each part:
   1. The app tells you which image the table needs, how big it is and how much space you have. Expect a download of several gigabytes, and a ROM set a bit bigger than that.
   2. Stern's page opens in your browser. The software belongs to Stern, so read the license agreement there. Then download the image.
   3. The app picks the image up from your Downloads folder, has VPMU make the ROM set and puts it in the table's `pinmame\roms` folder. The image is deleted afterwards if **Delete downloaded files after installing** is ticked. An image that was already there, or that you picked yourself, is kept.
+- **Other makers:** VPMU also runs newer machines from American Pinball, Spooky Pinball, Chicago Gaming and others. The app recognises those tables and installs VPMU, but **Get ROM** only covers Stern SPIKE 2. Make the ROM set with **Add a game** in the VPMU app, then use **Add ROM** on the table's card.
 - **I have the file…** and **Add ROM** take an SD card image or a finished ROM set you already have.
 - **Another version:** Stern's page usually only has the latest version of each machine's software. If the table was made for an older one, the app offers the version Stern has, for the same edition. The table should run, but lamps, coils or modes may be wrong. To undo it, use **Go back to ROM…** in the table's **⋯** menu.
 - **One copy:** when two tables use the same ROM set, the second one uses the file that's already there, so it takes no extra space. If the tables are on different drives, the set is copied.

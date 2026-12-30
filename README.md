@@ -8,7 +8,7 @@
 
 ## Download
 
-- **The whole catalog.** Every VPX and Future Pinball table in the [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/), with its versions, authors and features. Filter by VR-ready, Stern SPIKE 2, maker, era, type and theme.
+- **The whole catalog.** Every VPX and Future Pinball table in the [Virtual Pinball Spreadsheet](https://virtualpinballspreadsheet.github.io/), with its versions, authors and features. Filter by VR-ready, VPMU, maker, era, type and theme.
 - **One-click install.** For VPUniverse, VPForums and the other community sites, the table's page opens in your web browser, where you accept the site's terms. Click Download there and the app picks the file up from your downloads folder and installs it. GitHub and direct links just download. Installs queue up, and if you close the app mid-download it offers to finish them next time.
 - **Already have the file?** **ADD A TABLE FILE…** in My Tables installs a zip, `.vpx` or `.fpt` you already downloaded. The app works out which catalog table it is from the file name and you confirm, so it still gets its ROM, add-ons and updates.
 - **Already have tables?** The app copies the tables of another VPX install (with their ROMs, NVRAM, AltSound, AltColor, PuP packs and shared music) into the per-table layout, leaving the other install alone.
@@ -87,7 +87,7 @@ Press **COUCH MODE** on My Tables, or F11, to see your tables full screen with b
 - **Controllers and cabinet buttons.** You can use the whole app without a mouse. The flipper, magna-save and Start buttons you set up in VPX move around the screens and menus, and so does an Xbox or PlayStation pad. See [Moving around the manager](docs/cabinet-buttons.md#moving-around-the-manager).
 - **Favourites, play history and high scores**, shared between the app and the lobby. Grand champion scores are read from each table's saved memory.
 - **Online leaderboards.** Optionally send your scores to [PINemHi](https://www.pinemhi.com/) and see its boards in the lobby and beside the table. See [Online leaderboards](docs/leaderboards.md).
-- **Collections.** Group tables any way you like ("Party night", "Learning the rules"), or save a search as a smart collection that keeps itself up to date. Ready-made ones include Never played, New this month and Forgotten favourites. They're filters in the Pinball Lobby too.
+- **Collections.** Group tables any way you like ("Party night", "Learning the rules"), or save a search as a smart collection that keeps itself up to date. Ready-made ones include Never played, New this month, Forgotten favourites and VPMU. They're filters in the Pinball Lobby too.
 - **Pinball FX and Pinball M** launch in VR through UEVR, with pinball-tuned VR settings. See [Pinball FX and Pinball M](docs/pinball-fx-and-pinball-m.md).
 
 ## Screenshots

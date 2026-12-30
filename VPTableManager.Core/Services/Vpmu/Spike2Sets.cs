@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using VPTableManager.Models;
 
 namespace VPTableManager.Services;
 
@@ -120,44 +119,8 @@ public static partial class Spike2Sets
         return machine == null ? null : new Spike2Set(machine, m.Groups[2].Value);
     }
 
-    /// <summary>VPMU's first release. A table that came out before it can't run with VPMU.</summary>
-    static readonly long VpmuReleased = new DateTimeOffset(
-        2026,
-        12,
-        6,
-        0,
-        0,
-        0,
-        TimeSpan.Zero
-    ).ToUnixTimeMilliseconds();
-
-    /// <summary>
-    /// A table on the spreadsheet that runs a SPIKE 2 machine's software with VPMU. The spreadsheet has no tag for them,
-    /// but many say VPMU in their comment or link. One that doesn't counts when it's a table of the real machine, came
-    /// out after VPMU did, and isn't marked "no ROM". Once it's installed, its script decides.
-    /// </summary>
-    public static bool IsSpike2Table(VpsGame game, VpsTableFile file)
-    {
-        if (!VpsCatalog.IsVpx(file) || !IsMachineName(game.Name))
-        {
-            return false;
-        }
-        var text = string.Join(
-            ' ',
-            [file.Comment, file.Edition, .. (file.Urls ?? []).Select(u => u.Url)]
-        );
-        return MentionRegex().IsMatch(text)
-            || (
-                string.Equals(game.Manufacturer, "Stern", StringComparison.OrdinalIgnoreCase)
-                && game.Year >= 2016 // the first SPIKE 2 machine; Stern has used some names before
-                && file.ReleasedAt >= VpmuReleased
-                && !VpsCatalog.HasFeature(file, RomRequirements.NoRomFeature)
-                && !VpuRemix.IsRemix(file) // a patch for an older table
-            );
-    }
-
     /// <summary>The name has a SPIKE 2 machine's in it: "Batman (66 Premium)" has Batman 66's.</summary>
-    static bool IsMachineName(string name)
+    public static bool IsMachineName(string name)
     {
         var words = $" {string.Join(' ', TableSearch.Words(name))} ";
         return MachineNames.Any(words.Contains);
@@ -187,9 +150,6 @@ public static partial class Spike2Sets
             )
             .Distinct(),
     ];
-
-    [GeneratedRegex("vpmu|spike[ -]?2", RegexOptions.IgnoreCase)]
-    private static partial Regex MentionRegex();
 
     [GeneratedRegex("^([a-z0-9]+)_([0-9]{3})([a-z]*)$", RegexOptions.IgnoreCase)]
     private static partial Regex NameRegex();

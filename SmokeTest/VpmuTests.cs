@@ -140,7 +140,7 @@ public class VpmuTests : SmokeBase
     }
 
     [Fact]
-    public void Spike2TablesOnTheSpreadsheet()
+    public void VpmuTablesOnTheSpreadsheet()
     {
         static bool Is(
             string name,
@@ -151,7 +151,7 @@ public class VpmuTests : SmokeBase
             string url = "https://vpuniverse.com/files/file/1-a-table/",
             params string[] features
         ) =>
-            Spike2Sets.IsSpike2Table(
+            VpmuTables.Matches(
                 new VpsGame { Name = name, Manufacturer = maker, Year = year },
                 new VpsTableFile
                 {
@@ -172,6 +172,7 @@ public class VpmuTests : SmokeBase
         );
         Check(
             Is("The Mandalorian", "VPMU MOD of The Mandalorian", features: ["no ROM"])
+                && Is("Galactic Tank Force", "VPMU", maker: "American Pinball", year: 2023)
                 && Is("The Beatles", date: "2026-12-01", url: "https://x/33981-the-beatles-vpmu/"),
             "one that says VPMU in its comment or link counts"
         );
@@ -182,7 +183,7 @@ public class VpmuTests : SmokeBase
                 && !Is("Iron Maiden", year: 1982)
                 && !Is("Avengers", year: 2012)
                 && !Is("John Wick Legend", maker: "Original")
-                && !Is("Pulp Fiction", "VPMU", maker: "Chicago Gaming"),
+                && !Is("Houdini", maker: "American Pinball"),
             "older tables, ones without a ROM, remixes and other machines don't"
         );
     }
@@ -266,6 +267,32 @@ public class VpmuTests : SmokeBase
         );
         File.Delete(second);
         Check(File.Exists(first), "removing one table's set leaves the other's");
+    }
+
+    [Fact]
+    public void VpmuCollection()
+    {
+        static bool In(TableManifest m) =>
+            SmartCollections
+                .FindBuiltIn("VPMU")!
+                .Test(
+                    SmartTable.From(new InstalledTable(m, "t.vpx", ""), null, new PlayStats()),
+                    DateTime.Now
+                );
+        Check(
+            In(new TableManifest { UsesVpmu = true, RomNames = ["dnd_111h"] })
+                && In(
+                    new TableManifest
+                    {
+                        UsesVpmu = true,
+                        RomNames = ["dnd_111h"],
+                        RomAlias = "dnd_110h",
+                    }
+                )
+                && In(new TableManifest { UsesVpmu = true, RomNames = ["alien_40"] })
+                && !In(new TableManifest { RomNames = ["mm_109c"] }),
+            "the VPMU collection holds installed VPMU tables of any maker, and no PinMAME ones"
+        );
     }
 
     [Fact]

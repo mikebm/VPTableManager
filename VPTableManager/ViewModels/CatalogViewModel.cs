@@ -133,9 +133,9 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
     [ObservableProperty]
     public partial bool HideInstalled { get; set; }
 
-    /// <summary>Only tables of Stern SPIKE 2 machines that run with VPMU.</summary>
+    /// <summary>Only tables that run with VPMU: Stern SPIKE 2 and other newer machines.</summary>
     [ObservableProperty]
-    public partial bool Spike2Only { get; set; }
+    public partial bool VpmuOnly { get; set; }
 
     [ObservableProperty]
     public partial string EngineFilter { get; set; } = "VPX";
@@ -158,7 +158,7 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
 
     partial void OnHideInstalledChanged(bool value) => ApplyFilter();
 
-    partial void OnSpike2OnlyChanged(bool value) => ApplyFilter();
+    partial void OnVpmuOnlyChanged(bool value) => ApplyFilter();
 
     partial void OnEngineFilterChanged(string value) => ApplyFilter();
 
@@ -338,7 +338,7 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
         && (!HideAdult || !VpsCatalog.IsAdult(t))
         // FP VR goes through BAM-OpenVR, which works with most FP tables, so the VR filter is VPX-only.
         && (!VrOnly || GameItem.IsFp(t) || VpsCatalog.IsVrReady(t))
-        && (!Spike2Only || Spike2Sets.IsSpike2Table(g, t));
+        && (!VpmuOnly || VpmuTables.Matches(g, t));
 
     /// <summary>When the newest of a machine's shown table files was released.</summary>
     long LastUpdated(VpsGame g) =>
@@ -518,7 +518,7 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
             || EraFilter != AnyEra
             || TypeFilter != AnyType
             || ThemeFilter != AnyTheme
-            || Spike2Only;
+            || VpmuOnly;
         if (Manufacturers.Count > 1 || _allGames.Count == 0)
         {
             return;
@@ -550,7 +550,7 @@ public sealed partial class CatalogViewModel(MainViewModel app) : ChildViewModel
         EraFilter = AnyEra;
         TypeFilter = AnyType;
         ThemeFilter = AnyTheme;
-        Spike2Only = false;
+        VpmuOnly = false;
     }
 
     void AddPage()
