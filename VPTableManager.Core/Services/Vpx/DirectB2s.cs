@@ -18,12 +18,21 @@ public static class DirectB2s
 
     const string Scheme = "b2s:";
 
-    /// <summary>Stands for this file's backglass picture where a picture's address goes (a table card).</summary>
-    public static string KeyFor(string path) => Scheme + path;
+    /// <summary>
+    /// Stands for this file's backglass picture where a picture's address goes (a table card). Another backglass put
+    /// in its place gets another key, so the card shows the new one.
+    /// </summary>
+    public static string KeyFor(string path)
+    {
+        var file = new FileInfo(path);
+        return file.Exists
+            ? $"{Scheme}{file.LastWriteTimeUtc.Ticks}-{file.Length}|{path}"
+            : $"{Scheme}|{path}";
+    }
 
     /// <summary>The .directb2s file behind a <see cref="KeyFor"/>; null for any other address.</summary>
     public static string? PathOf(string key) =>
-        key.StartsWith(Scheme, StringComparison.Ordinal) ? key[Scheme.Length..] : null;
+        key.StartsWith(Scheme, StringComparison.Ordinal) ? key[(key.IndexOf('|') + 1)..] : null;
 
     /// <summary>The backglass picture (PNG/JPEG bytes) and the grille height in pixels, or null when there's none.</summary>
     public static (byte[] Image, int GrillHeight)? ReadBackglass(string path)

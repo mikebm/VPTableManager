@@ -190,7 +190,13 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             {
                 var item = new InstalledItem(c.Files.Table, App)
                 {
-                    SavedPicture = c.Picture is { } p && UserArtwork.PathOf(p) == null ? p : null,
+                    // Not the backglass's: the card reads that from the table's folder.
+                    SavedPicture =
+                        c.Picture is { } p
+                        && UserArtwork.PathOf(p) == null
+                        && DirectB2s.PathOf(p) == null
+                            ? p
+                            : null,
                     TopScore = c.TopScore,
                     MoreScores = c.MoreScores,
                     IsChecked = false,

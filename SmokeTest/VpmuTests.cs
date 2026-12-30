@@ -429,6 +429,23 @@ public class VpmuTests : SmokeBase
     }
 
     [Fact]
+    public void ReplacedBackglassGetsAnotherKey()
+    {
+        var file = Path.Combine(Smoke.NewRoot(), "Table.directb2s");
+        File.WriteAllText(file, "first");
+        var first = DirectB2s.KeyFor(file);
+        Check(first == DirectB2s.KeyFor(file), "the same file keeps its key");
+        File.WriteAllText(file, "another one");
+        var second = DirectB2s.KeyFor(file);
+        Check(first != second, "a replaced backglass gets another key, so the card loads it");
+        Check(
+            DirectB2s.PathOf(first) == file && DirectB2s.PathOf(second) == file,
+            "both name the file"
+        );
+        Check(DirectB2s.PathOf("https://example.com/a.webp") == null, "a web picture isn't one");
+    }
+
+    [Fact]
     public async Task WaitsForAMakersFile()
     {
         var downloads = Path.Combine(Smoke.NewRoot(), "Downloads");
