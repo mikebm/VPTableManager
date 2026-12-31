@@ -16,4 +16,12 @@ public partial class VpxSection : UserControl
             vm.VpxDir = box.Text ?? "";
         }
     }
+
+    void OnVpmuDirKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && sender is TextBox box && DataContext is VpxViewModel vm)
+        {
+            vm.VpmuDir = box.Text ?? "";
+        }
+    }
 }

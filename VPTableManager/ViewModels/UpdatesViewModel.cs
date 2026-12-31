@@ -208,6 +208,7 @@ public sealed partial class UpdatesViewModel(MainViewModel app) : ChildViewModel
         finally
         {
             _installingVpmu = false;
+            App.Vpx.ShowVpmuFolder();
             await CheckUpdatesAsync();
         }
     }

@@ -90,6 +90,7 @@ public static class VpmuRoms
     /// <param name="pluginDir">VPMU's plugin folder: VPMU downloads what the game runs on (Python, Unity's player) and puts
     /// it there. Ask the player first. Without it VPMU installs none, and still says the set was made.</param>
     public static async Task<string> BuildAsync(
+        AppSettings s,
         string image,
         string parent,
         Action<string> status,
@@ -100,8 +101,12 @@ public static class VpmuRoms
     )
     {
         var exe =
-            VpmuSetup.ExePath
-            ?? throw new InvalidOperationException("VPMU isn't installed, and it makes the ROM set.");
+            VpmuSetup.ExePath(s)
+            ?? throw new InvalidOperationException(
+                s.VpmuDir.Length > 0
+                    ? $"VPMU.exe, which makes the ROM set, isn't in the VPMU folder you chose ({s.VpmuDir})."
+                    : "VPMU isn't installed, and it makes the ROM set."
+            );
         var root = Path.GetFullPath(Path.Combine(parent, BuildFolder));
         var outDir = Path.Combine(root, Guid.NewGuid().ToString("N")[..8]);
         await OneBuild.WaitAsync(ct);
@@ -240,13 +245,14 @@ public static class VpmuRoms
     /// another PC comes without that. With <paramref name="fetch"/>, VPMU downloads and installs what's missing.
     /// </summary>
     public static async Task<(Parts Result, string Reason)> CheckPartsAsync(
+        AppSettings s,
         string set,
         string pluginDir,
         bool fetch,
         CancellationToken ct
     )
     {
-        if (VpmuSetup.ExePath is not { } exe)
+        if (VpmuSetup.ExePath(s) is not { } exe)
         {
             return (Parts.Failed, "VPMU isn't installed.");
         }
@@ -302,10 +308,10 @@ public static class VpmuRoms
     }
 
     /// <summary>The sets the installed VPMU runs, with their games' titles; empty when it can't say.</summary>
-    public static async Task<Dictionary<string, string>> KnownSetsAsync()
+    public static async Task<Dictionary<string, string>> KnownSetsAsync(AppSettings s)
     {
         var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (VpmuSetup.ExePath is not { } exe)
+        if (VpmuSetup.ExePath(s) is not { } exe)
         {
             return names;
         }

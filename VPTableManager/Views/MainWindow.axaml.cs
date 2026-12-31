@@ -201,16 +201,22 @@ public partial class MainWindow : Window, IUiHost
                 }
                 return;
             }
-            // The VPX folder box saves when it is left: closing while still in it saves it too.
+            // The VPX and VPMU folder boxes save when they're left: closing while still in one saves it too.
             if (
                 FocusManager?.GetFocusedElement() is TextBox
                 {
-                    Name: "VpxDirBox",
                     DataContext: ViewModels.VpxViewModel vpx
                 } box
             )
             {
-                vpx.VpxDir = box.Text ?? "";
+                if (box.Name == "VpxDirBox")
+                {
+                    vpx.VpxDir = box.Text ?? "";
+                }
+                else if (box.Name == "VpmuDirBox")
+                {
+                    vpx.VpmuDir = box.Text ?? "";
+                }
             }
             SavePlacement();
             _vm.Controls.CancelKeyCapture();

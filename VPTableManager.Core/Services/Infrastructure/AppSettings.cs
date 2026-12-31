@@ -10,6 +10,12 @@ public sealed class AppSettings
     public string VpxDir { get; set; } = Path.Combine(Home, "VPinball", "VPinballX");
 
     /// <summary>
+    /// The folder of the VPMU program (VPMU.exe), when the player chose one. Empty: it's found by itself
+    /// (<see cref="VpmuSetup.DetectDir"/>).
+    /// </summary>
+    public string VpmuDir { get; set; } = "";
+
+    /// <summary>
     /// The table folder new tables install (and import) into: Setup's "install here" one. My Tables and the Pinball Lobby
     /// list the tables in it and in <see cref="OtherTablesDirs"/> alike.
     /// </summary>

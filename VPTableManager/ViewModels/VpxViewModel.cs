@@ -14,6 +14,18 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
     [ObservableProperty]
     public partial string VpxDir { get; set; } = "";
 
+    /// <summary>The VPMU folder the player chose; empty to have it found.</summary>
+    [ObservableProperty]
+    public partial string VpmuDir { get; set; } = "";
+
+    /// <summary>What the empty VPMU folder box says: the copy that was found.</summary>
+    [ObservableProperty]
+    public partial string VpmuDirPlaceholder { get; set; } = "";
+
+    /// <summary>Says that the chosen folder has no VPMU, or "".</summary>
+    [ObservableProperty]
+    public partial string VpmuDirNote { get; set; } = "";
+
     /// <summary>Every table folder, the install one first (<see cref="AppSettings.AllTablesDirs"/>).</summary>
     public ObservableCollection<TableFolderRow> TableFolders { get; } = [];
 
@@ -54,9 +66,45 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
             return;
         }
         SaveSetting(s => s.VpxDir = value);
+        ShowVpmuFolder(); // one in or beside the VPX folder is found
         App.Graphics.LoadGraphics();
         App.RefreshSetupStatus();
         App.Library.RefreshInstalled();
+    }
+
+    partial void OnVpmuDirChanged(string value)
+    {
+        var dir = value.Trim().Trim('"');
+        // VPMU.exe itself was pasted: its folder is meant.
+        if (Path.GetFileName(dir).Equals("VPMU.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            dir = Path.GetDirectoryName(dir) ?? "";
+        }
+        if (dir != value)
+        {
+            VpmuDir = dir;
+            return;
+        }
+        SaveSetting(s => s.VpmuDir = dir);
+        ShowVpmuFolder();
+        App.RefreshSetupStatus();
+        App.Library.RefreshInstalled();
+    }
+
+    /// <summary>Looks for VPMU again: after it's installed, or the folders change.</summary>
+    internal void ShowVpmuFolder()
+    {
+        VpmuDirPlaceholder =
+            VpmuSetup.DetectDir(Settings) is { } found
+                ? "Found: " + found
+                : "Not found. VPMU is only needed for some tables.";
+        var missing = Settings.VpmuDir.Length > 0 && VpmuSetup.ExePath(Settings) == null;
+        var note = missing ? "VPMU.exe isn't in this folder. " : "";
+        VpmuDirNote =
+            VpmuSetup.ChosenFolderProblem(Settings) is { } why
+                ? $"{note}Installing and updating VPMU won't work: {why}"
+            : missing ? note + "Installing VPMU puts it there."
+            : "";
     }
 
     /// <summary>Saves the table folders (<paramref name="install"/> first, the one new tables go into) and lists them again.</summary>
@@ -93,6 +141,7 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
     internal void RefreshFolderWarnings()
     {
         WarnIfOldVpx(Settings.VpxDir);
+        ShowVpmuFolder();
         ShowTableFolders(Settings);
     }
 
@@ -102,6 +151,8 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
     internal override void LoadSettings(AppSettings s)
     {
         VpxDir = s.VpxDir;
+        VpmuDir = s.VpmuDir;
+        ShowVpmuFolder();
         ShowTableFolders(s);
         VpxUseNightlyBuilds = s.VpxUseNightlyBuilds;
     }
@@ -390,6 +441,28 @@ public sealed partial class VpxViewModel(MainViewModel app) : ChildViewModel(app
         )
         {
             await CopyTablesAsync(d);
+        }
+    }
+
+    [RelayCommand]
+    async Task BrowseVpmuDirAsync()
+    {
+        if (await Ui.PickFolderAsync("VPMU folder (the one with VPMU.exe)") is { } d)
+        {
+            VpmuDir = d;
+        }
+    }
+
+    [RelayCommand]
+    void OpenVpmuFolder()
+    {
+        if (VpmuSetup.ExePath(Settings) is { } exe)
+        {
+            App.OpenFolder(Path.GetDirectoryName(exe)!);
+        }
+        else
+        {
+            App.Status.Text = "VPMU wasn't found, so there's no folder to open.";
         }
     }
 

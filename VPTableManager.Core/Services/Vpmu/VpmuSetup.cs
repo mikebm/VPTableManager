@@ -16,27 +16,41 @@ public static class VpmuSetup
     const string UninstallKey =
         @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{346FABBE-4FB7-43BF-B145-3C9D53E00803}_is1";
 
-    /// <summary>VPMU.exe, which makes ROM sets; null when it isn't installed. VPTM_VPMU_DIR is its folder, for tests.</summary>
-    public static string? ExePath
+    /// <summary>
+    /// VPMU.exe, which makes ROM sets; null when it isn't there. It's looked for in the folder the player chose, else
+    /// found by itself. VPTM_VPMU_DIR is its folder, for tests.
+    /// </summary>
+    public static string? ExePath(AppSettings s) =>
+        Environment.GetEnvironmentVariable("VPTM_VPMU_DIR") is { Length: > 0 } test ? ExeIn(test)
+        : s.VpmuDir.Length > 0 ? ExeIn(s.VpmuDir)
+        : DetectDir(s) is { } dir ? ExeIn(dir)
+        : null;
+
+    static string? ExeIn(string dir) =>
+        Path.Combine(dir, "VPMU.exe") is var exe && File.Exists(exe) ? exe : null;
+
+    /// <summary>
+    /// The folder of a VPMU that's on this PC: where its setup put it, else its usual folder or one in or beside the
+    /// VPX folder. Null when none of them has VPMU.exe.
+    /// </summary>
+    public static string? DetectDir(AppSettings s)
     {
-        get
-        {
-            List<string?> dirs = Environment.GetEnvironmentVariable("VPTM_VPMU_DIR")
-                is { Length: > 0 } test
-                ? [test]
-                :
-                [
-                    InstallLocation(),
-                    Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        "Programs",
-                        "VPMU"
-                    ),
-                ];
-            return dirs.OfType<string>()
-                .Select(d => Path.Combine(d, "VPMU.exe"))
-                .FirstOrDefault(File.Exists);
-        }
+        string?[] dirs =
+        [
+            InstallLocation(),
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Programs",
+                "VPMU"
+            ),
+            InFolder(s.VpxDir),
+            InFolder(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(s.VpxDir))),
+            InFolder(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)),
+        ];
+        return dirs.OfType<string>().FirstOrDefault(d => ExeIn(d) != null);
+
+        static string? InFolder(string? parent) =>
+            string.IsNullOrEmpty(parent) ? null : Path.Combine(parent, "VPMU");
     }
 
     static string? InstallLocation()
@@ -49,12 +63,37 @@ public static class VpmuSetup
         return key?.GetValue("InstallLocation") as string is { Length: > 0 } dir ? dir : null;
     }
 
-    /// <summary>The folder of the VPMU plugin the app's VPX loads; null when it has none.</summary>
+    /// <summary>
+    /// The folder of the VPMU plugin the app's VPX loads; null when it has none. As VPX and VPMU's setup find it: any
+    /// plugin folder whose plugin.cfg has VPMU's id, in VPX's program folder first.
+    /// </summary>
     public static string? PluginDir(AppSettings s) =>
-        ((string?[])[VpxIniLayers.PrefsFolder(s), s.VpxDir])
+        ((string?[])[s.VpxDir, VpxIniLayers.PrefsFolder(s)])
             .Where(d => !string.IsNullOrEmpty(d))
-            .Select(d => Path.Combine(d!, "plugins", "vpmu"))
-            .FirstOrDefault(d => File.Exists(Path.Combine(d, "plugin.cfg")));
+            .Select(d => Path.Combine(d!, "plugins"))
+            .Where(Directory.Exists)
+            .SelectMany(d => Directory.GetDirectories(d).Order(StringComparer.OrdinalIgnoreCase))
+            .FirstOrDefault(IsPlugin);
+
+    /// <summary>A folder VPX takes for VPMU: a plugin without its library, such as a leftover, isn't one.</summary>
+    static bool IsPlugin(string dir)
+    {
+        var cfg = Path.Combine(dir, "plugin.cfg");
+        if (!File.Exists(cfg))
+        {
+            return false;
+        }
+        var ini = IniFile.Read(cfg);
+        string Get(string section, string key) =>
+            ini.GetValueOrDefault((section, key), "").Trim('"');
+        if (!Get("configuration", "id").Equals(PluginId, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        var library = Get("libraries", "windows.x64");
+        return !OperatingSystem.IsWindows()
+            || (library.Length > 0 && File.Exists(Path.Combine(dir, library)));
+    }
 
     /// <summary>The version of that plugin ("1.4.6"); null when there is none.</summary>
     public static string? InstalledVersion(AppSettings s) =>
@@ -67,7 +106,7 @@ public static class VpmuSetup
 
     /// <summary>Both parts are there: the plugin for the app's VPX, and the program that makes ROM sets.</summary>
     public static bool IsInstalled(AppSettings s) =>
-        ExePath != null && InstalledVersion(s) != null;
+        ExePath(s) != null && InstalledVersion(s) != null;
 
     /// <summary>A VPMU release: its setup, and the file with the checksums.</summary>
     public sealed record Release(string Version, string FileName, string Url, string SumsUrl);
@@ -130,6 +169,96 @@ public static class VpmuSetup
         : VpxIniLayers.PrefsFolder(s) is not { } prefs
         || !File.Exists(Path.Combine(prefs, "VPinballX.ini"))
             ? "Start Visual Pinball X once and close it. VPMU needs the settings file it makes."
+        : ChosenFolderProblem(s);
+
+    /// <summary>Why VPMU can't be installed or updated in the folder the player chose; null when it can, or none is.</summary>
+    public static string? ChosenFolderProblem(AppSettings s)
+    {
+        if (s.VpmuDir.Length == 0)
+        {
+            return null;
+        }
+        if (FolderProblem(s, s.VpmuDir) is { } why)
+        {
+            return why + " Change the VPMU folder on Setup → Visual Pinball X.";
+        }
+        // VPMU's own rule for moving it: the old files would stay, and uninstalling would put the old plugin back.
+        return InstallLocation() is { } last && ExeIn(last) != null && !SameFolder(last, s.VpmuDir)
+            ? $"VPMU's setup installed it in {Path.TrimEndingDirectorySeparator(last)}. To move it, uninstall it first "
+                + "(Windows Settings → Apps), or clear the VPMU folder on Setup → Visual Pinball X to keep using it there."
+            : null;
+    }
+
+    /// <summary>Why VPMU's setup would refuse the folder, or null. It asks for no administrator rights.</summary>
+    static string? FolderProblem(AppSettings s, string dir)
+    {
+        if (!Path.IsPathFullyQualified(dir))
+        {
+            return $"{dir} isn't a full folder path.";
+        }
+        var exists = Directory.Exists(dir);
+        if (
+            SameFolder(dir, s.VpxDir)
+            || (exists && Directory.EnumerateFiles(dir, "VPinballX*.exe").Any())
+        )
+        {
+            return $"{dir} is Visual Pinball X's program folder. VPMU needs a folder of its own, such as {Path.Combine(dir, "VPMU")}.";
+        }
+        if (File.Exists(Path.Combine(dir, "VPinballX.ini")))
+        {
+            return $"{dir} is Visual Pinball X's settings folder. VPMU needs a folder of its own.";
+        }
+        if (File.Exists(Path.Combine(dir, "plugin.cfg")))
+        {
+            return $"{dir} is a plugin's folder. VPMU needs a folder of its own.";
+        }
+        return CanWriteIn(dir)
+            ? null
+            : $"VPMU's setup can't write in {dir}: it doesn't ask for administrator rights.";
+    }
+
+    static bool SameFolder(string a, string b) =>
+        b.Length > 0
+        && Path.TrimEndingDirectorySeparator(Path.GetFullPath(a))
+            .Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)),
+                StringComparison.OrdinalIgnoreCase
+            );
+
+    /// <summary>A file can be made in the folder, or in the nearest one above it that exists.</summary>
+    static bool CanWriteIn(string dir)
+    {
+        var there = dir;
+        while (!Directory.Exists(there) && Path.GetDirectoryName(there) is { } parent)
+        {
+            there = parent;
+        }
+        try
+        {
+            using var file = new FileStream(
+                Path.Combine(there, $"vptm-write-check-{Guid.NewGuid():N}.tmp"),
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                1,
+                FileOptions.DeleteOnClose
+            );
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The folder to give VPMU's setup; null to leave it to the setup, which keeps the folder of its last install. A
+    /// copy the setup didn't make is updated where it is, unless the setup would refuse that folder.
+    /// </summary>
+    static string? TargetDir(AppSettings s) =>
+        s.VpmuDir.Length > 0 ? s.VpmuDir
+        : InstallLocation() is { } last && ExeIn(last) != null ? null
+        : DetectDir(s) is { } found && FolderProblem(s, found) == null ? found
         : null;
 
     public static async Task InstallAsync(
@@ -179,6 +308,7 @@ public static class VpmuSetup
             status($"Installing VPMU {release.Version}…");
             var log = Path.Combine(AppSettings.DataDir, "vpmu-setup.log");
             Directory.CreateDirectory(AppSettings.DataDir);
+            var target = TargetDir(s);
             var psi = new ProcessStartInfo(setup) { UseShellExecute = false };
             foreach (
                 var arg in (string[])
@@ -193,6 +323,11 @@ public static class VpmuSetup
             )
             {
                 psi.ArgumentList.Add(arg);
+            }
+            // Without it, the setup keeps the folder of its last install, else takes its usual one.
+            if (target != null)
+            {
+                psi.ArgumentList.Add("/DIR=" + target);
             }
             using var process =
                 Process.Start(psi)

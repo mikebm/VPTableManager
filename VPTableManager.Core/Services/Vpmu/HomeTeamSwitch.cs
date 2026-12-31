@@ -96,7 +96,7 @@ public static class HomeTeamSwitch
         {
             return IsWanted(s, table)
                 && Saved(table) == null
-                && Viewer != null
+                && Viewer(s) != null
                 && Sets(table).FirstOrDefault() is { } set
                 && Numbers(set).Enable > 0;
         }
@@ -165,7 +165,7 @@ public static class HomeTeamSwitch
         }
         if (on)
         {
-            MakeSettings(table);
+            MakeSettings(s, table);
         }
         var (nv, set) = Find(table);
         var (enable, signIn, game) = Numbers(set);
@@ -252,14 +252,14 @@ public static class HomeTeamSwitch
     /// seconds with VPMU's viewer, without a window or sound, and puts the file it made in place. Does nothing when
     /// the viewer isn't there or the game makes none.
     /// </summary>
-    static void MakeSettings(InstalledTable table)
+    static void MakeSettings(AppSettings s, InstalledTable table)
     {
         if (Saved(table) != null || Sets(table).FirstOrDefault() is not { } set)
         {
             return;
         }
         var game = Numbers(set).All; // throws for a game without the setting, before it's run for nothing
-        if (Viewer is not { } viewer)
+        if (Viewer(s) is not { } viewer)
         {
             return;
         }
@@ -293,8 +293,8 @@ public static class HomeTeamSwitch
     }
 
     /// <summary>VPMU's viewer, which runs a game without VPX; null when it isn't there.</summary>
-    static string? Viewer =>
-        VpmuSetup.ExePath is { } vpmu
+    static string? Viewer(AppSettings s) =>
+        VpmuSetup.ExePath(s) is { } vpmu
         && Path.Combine(Path.GetDirectoryName(vpmu)!, "vpmu_view.exe") is var viewer
         && File.Exists(viewer)
             ? viewer

@@ -136,7 +136,7 @@ public sealed partial class RomsViewModel
                 : offer.Card == null
                     ? $"Stern's page has no SD card image for {asked.Machine.Title} at the moment."
                 : offer.IsOtherVersion
-                && await VpmuRoms.KnownSetsAsync() is { Count: > 0 } known
+                && await VpmuRoms.KnownSetsAsync(Settings) is { Count: > 0 } known
                 && !known.ContainsKey(offer.Set.BuiltName)
                     ? $"The table needs version {asked.Version}. Stern's page only has {offer.Set.Version}, which this version of VPMU doesn't run yet. A newer VPMU may."
                 : null;
@@ -214,7 +214,7 @@ public sealed partial class RomsViewModel
             return null;
         }
 
-        var known = await VpmuRoms.KnownSetsAsync();
+        var known = await VpmuRoms.KnownSetsAsync(Settings);
         if (VpmuUpdate.Find(rom) is { } update && (known.Count == 0 || known.ContainsKey(rom)))
         {
             var have = UpdateIn(App.Downloads.Assisted.DownloadsDir, update);
@@ -396,6 +396,7 @@ public sealed partial class RomsViewModel
                     }
                 }
                 set = await VpmuRoms.BuildAsync(
+                    Settings,
                     file,
                     Path.Combine(table.Folder, "pinmame"),
                     job.Report,
@@ -460,7 +461,7 @@ public sealed partial class RomsViewModel
         string? problem = null;
         try
         {
-            var (parts, _) = await VpmuRoms.CheckPartsAsync(set, plugin, fetch: false, default);
+            var (parts, _) = await VpmuRoms.CheckPartsAsync(Settings, set, plugin, fetch: false, default);
             if (parts != VpmuRoms.Parts.Missing)
             {
                 return null; // ready, or a set VPMU doesn't check this way
@@ -475,7 +476,7 @@ public sealed partial class RomsViewModel
             )
             {
                 App.Status.Text = $"VPMU is downloading what {game} runs on…";
-                (parts, var reason) = await VpmuRoms.CheckPartsAsync(set, plugin, fetch: true, default);
+                (parts, var reason) = await VpmuRoms.CheckPartsAsync(Settings, set, plugin, fetch: true, default);
                 problem =
                     parts == VpmuRoms.Parts.Ready
                         ? null
@@ -764,6 +765,7 @@ public sealed partial class RomsViewModel
                     );
                 }
                 source = await VpmuRoms.BuildAsync(
+                    Settings,
                     file,
                     // A converted copy goes in the tables folder. The table it's made from isn't touched.
                     use == null ? Path.Combine(table.Folder, "pinmame") : Settings.TablesDir,

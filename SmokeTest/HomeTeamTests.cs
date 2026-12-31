@@ -26,8 +26,10 @@ public class HomeTeamTests : SmokeBase, IDisposable
         Environment.SetEnvironmentVariable("VPTM_VPX_PREFS", prefs);
         Write(
             Path.Combine(prefs, "10.9", "plugins", "vpmu", "plugin.cfg"),
-            "[configuration]\r\nversion = \"1.4.6\"\r\n"
+            "[configuration]\r\nid = \"VPMU\"\r\nversion = \"1.4.6\"\r\n"
+                + "[libraries]\r\nwindows.x64 = \"vpmu64.dll\"\r\n"
         );
+        Write(Path.Combine(prefs, "10.9", "plugins", "vpmu", "vpmu64.dll"), "");
         _settings = new AppSettings { VpxDir = vpx };
         _plugin = Path.Combine(prefs, "10.9", "plugins", "vpmu-net");
     }
