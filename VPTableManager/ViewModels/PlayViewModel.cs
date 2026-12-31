@@ -298,7 +298,7 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
                             PlaySession.Log($"table exited: {Path.GetFileName(path)}");
                             Avalonia.Threading.Dispatcher.UIThread.Post(() => TableRunning = false);
                             TrySaveStats(st => st.AddTime(path, DateTime.Now - started));
-                            RecordScore(item.Table, scoresBefore, player);
+                            RecordScore(item.Table, scoresBefore, player, LiveScores.Of(running));
                             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                                 App.Library.TablePlayed(item)
                             );
@@ -326,7 +326,7 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
             PlaySession.Log($"table exited: {Path.GetFileName(path)}");
             TableRunning = false;
             TrySaveStats(st => st.AddTime(path, DateTime.Now - started));
-            RecordScore(item.Table, scoresBefore, player);
+            RecordScore(item.Table, scoresBefore, player, LiveScores.Of(proc));
             item.ApplyStats(App.Library.Stats);
             App.Library.TablePlayed(item);
             App.Status.Text = $"Finished {item.Title}. Pick your next table.";
@@ -376,14 +376,16 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
     void RecordScore(
         InstalledTable table,
         IReadOnlyList<HighScores.Snapshot> before,
-        Profile? player
+        Profile? player,
+        IReadOnlyList<long> games
     )
     {
         var scores = GameScores.Of(
             before,
             HighScores.TakeSnapshots(table),
             UserProfiles.All(Settings),
-            player
+            player,
+            games
         );
         if (scores.Count > 0)
         {

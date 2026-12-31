@@ -49,9 +49,36 @@ public static class Leaderboards
     public static IReadOnlyList<LeaderboardPage> WithBest(AppSettings s, InstalledTable table)
     {
         var pages = Read(s, table);
-        if (!table.IsVpx || UserProfiles.Current(s) is not { } player)
+        return Best(s, table) is var (name, score)
+            ? [new("Best", [name, score], null), .. pages]
+            : pages;
+    }
+
+    /// <summary>
+    /// The manager's scores window: the current player's best heads this PC's board, whether or not it made the
+    /// machine's list.
+    /// </summary>
+    public static IReadOnlyList<LeaderboardPage> ForWindow(AppSettings s, InstalledTable table)
+    {
+        var pages = Read(s, table);
+        if (Best(s, table) is not var (name, score))
         {
             return pages;
+        }
+
+        var local = pages.FirstOrDefault(p => p.Title == LocalTitle);
+        var mine = new LeaderboardPage(LocalTitle, [name, score, .. local?.Lines ?? []], null)
+        {
+            Rows = [new("", name, score, ""), .. local?.Rows ?? []],
+        };
+        return [mine, .. pages.Where(p => p != local)];
+    }
+
+    static (string Name, string Score)? Best(AppSettings s, InstalledTable table)
+    {
+        if (!table.IsVpx || UserProfiles.Current(s) is not { } player)
+        {
+            return null;
         }
 
         var best = GameScores.Best(
@@ -60,14 +87,12 @@ public static class Leaderboards
             PlayStats.Load(),
             table.TablePath
         );
-        if (best <= 0)
-        {
-            return pages;
-        }
-
-        var name = player.IsOwner ? "YOUR BEST" : $"{player.Name.ToUpperInvariant()}'S BEST";
-        var score = best.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-        return [new("Best", [name, score], null), .. pages];
+        return best > 0
+            ? (
+                player.IsOwner ? "YOUR BEST" : $"{player.Name.ToUpperInvariant()}'S BEST",
+                best.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
+            )
+            : null;
     }
 
     /// <summary>Every board there is for a table; empty when there's nothing to show. Reads files.</summary>

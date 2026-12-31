@@ -7,11 +7,13 @@ public sealed record ProfileScore(Profile Player, HighScore Score);
 public static class GameScores
 {
     /// <param name="current">Who was playing when the table started; null for a guest.</param>
+    /// <param name="games">Each game's score, when they were followed as they were played (<see cref="LiveScores"/>).</param>
     public static IReadOnlyList<ProfileScore> Of(
         IReadOnlyList<HighScores.Snapshot> before,
         IReadOnlyList<HighScores.Snapshot> after,
         IReadOnlyList<Profile> profiles,
-        Profile? current
+        Profile? current,
+        IReadOnlyList<long>? games = null
     )
     {
         if (
@@ -34,25 +36,32 @@ public static class GameScores
             }
         }
 
-        // A score too low for the machine's list is asked no initials: it's the current player's.
-        if (
-            current != null
-            && HighScores.NewLastScore(before, after) is { } last
+        // A score too low for the machine's list is asked no initials: it's the current player's. The best of those
+        // played is kept.
+        if (current != null)
+        {
             // Already counted above when it's on the list under a profile's initials. Under initials nobody has,
             // it's someone else's, unless the current player hasn't given theirs: then there's no telling.
-            && !added.Any(x =>
-                x.Score == last
-                && (
-                    current.InitialsList.Count > 0
-                    || profiles.Any(p =>
-                        p.InitialsList.Contains(x.Initials.Trim().ToUpperInvariant())
+            bool Taken(long score) =>
+                added.Any(x =>
+                    x.Score == score
+                    && (
+                        current.InitialsList.Count > 0
+                        || profiles.Any(p =>
+                            p.InitialsList.Contains(x.Initials.Trim().ToUpperInvariant())
+                        )
                     )
-                )
-            )
-        )
-        {
-            var initials = current.InitialsList.Count > 0 ? current.InitialsList[0] : "";
-            result.Add(new(current, new("Last game", initials, last)));
+                );
+            var best = (games ?? [])
+                .Append(HighScores.NewLastScore(before, after) ?? 0)
+                .Where(score => score > 0 && !Taken(score))
+                .DefaultIfEmpty()
+                .Max();
+            if (best > 0)
+            {
+                var initials = current.InitialsList.Count > 0 ? current.InitialsList[0] : "";
+                result.Add(new(current, new("Last game", initials, best)));
+            }
         }
 
         return [.. result.OrderBy(x => x.Score.Score)];

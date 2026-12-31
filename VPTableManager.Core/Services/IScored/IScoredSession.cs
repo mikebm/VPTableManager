@@ -63,7 +63,7 @@ public sealed partial class IScoredSession
     }
 
     /// <summary>The game is running: its new scores are sent once this process exits.</summary>
-    public void Watch(Process game)
+    public void Watch(Process game, LiveScores? live = null)
     {
         Process? vpx = null;
         try
@@ -81,7 +81,7 @@ public sealed partial class IScoredSession
                     vpx?.WaitForExit();
                 }
 
-                if (SendAsync().GetAwaiter().GetResult())
+                if (SendAsync(live?.Games()).GetAwaiter().GetResult())
                 {
                     IScoredOutbox.ResendAsync(settings, logAll).GetAwaiter().GetResult();
                 }
@@ -98,7 +98,7 @@ public sealed partial class IScoredSession
     }
 
     /// <summary>False when iScored couldn't be reached, and scores were left for later.</summary>
-    async Task<bool> SendAsync()
+    async Task<bool> SendAsync(IReadOnlyList<long>? games)
     {
         var afterAll = HighScores.TakeSnapshots(table);
         if (afterAll is not [{ Scores.Count: > 0 } after, ..])
@@ -116,7 +116,7 @@ public sealed partial class IScoredSession
             return true;
         }
 
-        var played = GameScores.Of(this.before, afterAll, profiles, current);
+        var played = GameScores.Of(this.before, afterAll, profiles, current, games);
         var mine = played.Where(x => IScored.Sends(x.Player)).GroupBy(x => x.Player).ToList();
         if (mine.Count == 0)
         {

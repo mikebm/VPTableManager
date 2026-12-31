@@ -411,7 +411,7 @@ public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildView
     async Task ShowAsync(InstalledItem item, bool achievements)
     {
         var settings = Settings;
-        var pages = await Task.Run(() => Leaderboards.Read(settings, item.Table));
+        var pages = await Task.Run(() => Leaderboards.ForWindow(settings, item.Table));
         // "24 (Stern 2009)": a name like "24" alone reads as a count under "HIGH SCORES".
         var m = item.Table.Manifest;
         var made = $"{m.Manufacturer} {m.Year}".Trim();

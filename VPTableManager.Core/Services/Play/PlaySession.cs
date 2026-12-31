@@ -161,7 +161,8 @@ public static class PlaySession
                 scoresBefore,
                 HighScores.TakeSnapshots(table),
                 UserProfiles.All(s),
-                player
+                player,
+                LiveScores.Of(proc)
             );
             TryRecord(() => GameScores.Record(table.TablePath, scores, stats));
 

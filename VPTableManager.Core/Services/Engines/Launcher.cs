@@ -58,7 +58,8 @@ public static class Launcher
                 roomSwitchLaunch,
                 s.UsePupPlugin,
                 pinemhi,
-                IScoredSession.Begin(s, tablePath, table, PlaySession.Log)
+                IScoredSession.Begin(s, tablePath, table, PlaySession.Log),
+                LiveScores.Prepare(s, tablePath, table, PlaySession.Log)
             );
         }
 
@@ -185,7 +186,8 @@ public static class Launcher
             launch,
             s.UsePupPlugin,
             pinemhi,
-            IScoredSession.Begin(s, tablePath, table, PlaySession.Log)
+            IScoredSession.Begin(s, tablePath, table, PlaySession.Log),
+            LiveScores.Prepare(s, tablePath, table, PlaySession.Log)
         );
         VpxIniLayers.SaveBackOnExit(proc, play, PlaySession.Log);
         return proc;
@@ -288,7 +290,8 @@ public static class Launcher
         VrRoomSwitch.Launch roomSwitchLaunch,
         bool fixPupRoot,
         PinemhiLaunch? pinemhi,
-        IScoredSession? iscored
+        IScoredSession? iscored,
+        LiveScores? live
     )
     {
         // Before VPX: its monitor reads the table's score as it was before the game.
@@ -305,7 +308,8 @@ public static class Launcher
             throw;
         }
         scores?.Watch(proc);
-        iscored?.Watch(proc);
+        live?.Watch(proc);
+        iscored?.Watch(proc, live);
         VrRoomSwitch.RestoreOnExit(proc, roomSwitchLaunch, fixPupRoot, PlaySession.Log);
         return proc;
     }

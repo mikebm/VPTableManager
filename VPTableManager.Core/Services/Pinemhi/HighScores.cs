@@ -217,29 +217,38 @@ public static class HighScores
     {
         try
         {
-            if (MapPathFor(romName) is not { } mapPath)
-            {
-                return 0;
-            }
-
-            var map = File.ReadAllText(mapPath);
-            var platformName = (
-                JsonNode.Parse(map)?["_metadata"]?["platform"] as JsonValue
-            )?.ToString();
-            var platformPath =
-                platformName == null
-                    ? null
-                    : Path.Combine(MapsDir, "platforms", platformName + ".json");
-            var platform =
-                platformPath != null && File.Exists(platformPath)
-                    ? File.ReadAllText(platformPath)
-                    : null;
-            return DecodeLastScore(map, platform, File.ReadAllBytes(nvPath));
+            return MapFor(romName) is var (map, platform)
+                ? DecodeLastScore(map, platform, File.ReadAllBytes(nvPath))
+                : 0;
         }
         catch
         {
             return 0;
         }
+    }
+
+    /// <summary>A ROM's memory map and its platform file, or null when there's none.</summary>
+    internal static (string Map, string? Platform)? MapFor(string romName)
+    {
+        if (MapPathFor(romName) is not { } mapPath)
+        {
+            return null;
+        }
+
+        var map = File.ReadAllText(mapPath);
+        var platformName = (
+            JsonNode.Parse(map)?["_metadata"]?["platform"] as JsonValue
+        )?.ToString();
+        var platformPath =
+            platformName == null
+                ? null
+                : Path.Combine(MapsDir, "platforms", platformName + ".json");
+        return (
+            map,
+            platformPath != null && File.Exists(platformPath)
+                ? File.ReadAllText(platformPath)
+                : null
+        );
     }
 
     /// <summary>From the map's game_state (for tests). 0 when it has none, or more than one player played.</summary>

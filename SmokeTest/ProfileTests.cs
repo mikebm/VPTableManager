@@ -172,4 +172,39 @@ public sealed class ProfileTests
         var p = new Profile { Name = "guest", Initials = "GGG" };
         Assert.NotNull(UserProfiles.Check(Settings(), p));
     }
+
+    [Fact]
+    public void Each_games_score_is_kept_as_it_holds_still()
+    {
+        var games = new GameFinals(before: 900);
+        void Show(params long[] scores)
+        {
+            foreach (var score in scores)
+            {
+                games.Read(score);
+                games.Read(score);
+                games.Read(score);
+            }
+        }
+
+        Show(900, 0, 200, 800, 0, 300, 500);
+        games.Read(7_000_000); // a reading caught halfway through
+        games.Read(500);
+        Assert.Equal([800, 500], games.Done());
+    }
+
+    [Fact]
+    public void A_better_game_than_the_last_is_the_one_recorded()
+    {
+        var s = Settings();
+        var owner = UserProfiles.Current(s)!;
+        var scores = GameScores.Of(
+            [Shot(0, Factory)],
+            [Shot(400, Factory)],
+            UserProfiles.All(s),
+            owner,
+            [900, 400]
+        );
+        Assert.Equal(900, Assert.Single(scores).Score.Score);
+    }
 }
