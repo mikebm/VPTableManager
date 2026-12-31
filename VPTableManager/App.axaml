@@ -342,6 +342,15 @@
       <Setter Property="Padding" Value="11,5" />
       <Setter Property="FontSize" Value="13" />
     </Style>
+    <!-- − + × beside a value: square, and as tall as the box they change. -->
+    <Style Selector="Button.step">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="38" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontSize" Value="21" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
 
     <!-- ===== Inputs ===== -->
     <Style Selector="TextBox">

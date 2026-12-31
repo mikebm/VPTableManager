@@ -27,31 +27,49 @@
                        Text="Playing at a pinball cabinet or a controller stand? Measure it, put its lockbar height below, and pick &quot;The same width for every table&quot; for Table size with its width, so every table's lockbar lands on your real one. Then, standing where you play, recenter once in the headset (keypad 5, or the cabinet button you set for Align VR view)." />
             <CheckBox IsChecked="{Binding FitByVpx}" Content="Leave table size and position to VPX"
                       ToolTip.Tip="VR play adds nothing for where tables stand or how big they are, so VPX places them exactly as it does without this app: from your own VPinballX.ini, or VPX's defaults. Turning it on clears the values saved here." />
-            <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8" IsEnabled="{Binding FitIsOn}">
+            <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8" IsEnabled="{Binding FitIsOn}" Grid.IsSharedSizeScope="True">
               <TextBlock Text="Your height" VerticalAlignment="Center" FontWeight="SemiBold" />
-              <Grid Grid.Column="1" Width="210" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
-                <Button Classes="small" Content="−" Command="{Binding FitHeightLessCommand}" ToolTip.Tip="Shorter" />
-                <TextBox Grid.Column="1" Text="{Binding FitHeightText}" PlaceholderText="optional" HorizontalContentAlignment="Center" MinWidth="0" />
-                <Button Grid.Column="2" Classes="small" Content="+" Command="{Binding FitHeightMoreCommand}" ToolTip.Tip="Taller" />
-                <Button Grid.Column="3" Classes="small" Content="×" Command="{Binding FitHeightClearCommand}" ToolTip.Tip="Clear (your height is optional)" />
+              <Grid Grid.Column="1" Width="230" ColumnSpacing="4" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="clear" />
+                </Grid.ColumnDefinitions>
+                <Button Classes="step" Content="−" Command="{Binding FitHeightLessCommand}" ToolTip.Tip="Shorter" />
+                <TextBox Grid.Column="1" Text="{Binding FitHeightText}" PlaceholderText="optional" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Height="38" />
+                <Button Grid.Column="2" Classes="step" Content="+" Command="{Binding FitHeightMoreCommand}" ToolTip.Tip="Taller" />
+                <Button Grid.Column="3" Classes="step" Content="×" Command="{Binding FitHeightClearCommand}" ToolTip.Tip="Clear (your height is optional)" />
               </Grid>
               <TextBlock Grid.Column="2" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap"
                          Text="Optional: fills in the lockbar height below, and × clears it. − and + move 1 cm (1&quot;). The headset already knows how tall you are." />
 
               <TextBlock Grid.Row="1" Text="Lockbar height" VerticalAlignment="Center" FontWeight="SemiBold" />
-              <Grid Grid.Row="1" Grid.Column="1" Width="210" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
-                <Button Classes="small" Content="−" Command="{Binding FitLockbarLowerCommand}" ToolTip.Tip="Lower" />
-                <TextBox Grid.Column="1" Text="{Binding FitLockbarText}" HorizontalContentAlignment="Center" MinWidth="0" />
-                <Button Grid.Column="2" Classes="small" Content="+" Command="{Binding FitLockbarHigherCommand}" ToolTip.Tip="Higher" />
+              <Grid Grid.Row="1" Grid.Column="1" Width="230" ColumnSpacing="4" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="clear" />
+                </Grid.ColumnDefinitions>
+                <Button Classes="step" Content="−" Command="{Binding FitLockbarLowerCommand}" ToolTip.Tip="Lower" />
+                <TextBox Grid.Column="1" Text="{Binding FitLockbarText}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Height="38" />
+                <Button Grid.Column="2" Classes="step" Content="+" Command="{Binding FitLockbarHigherCommand}" ToolTip.Tip="Higher" />
               </Grid>
               <TextBlock Grid.Row="1" Grid.Column="2" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap"
                          Text="Floor to the top of the lockbar. A real cabinet's is about 91 cm (36&quot;), which is what this uses until you change it; VPX's default is 85 cm. On a real cabinet or a controller stand, measure yours. − and + move 1 cm (1&quot;)." />
 
               <TextBlock Grid.Row="2" Text="Eyes behind it" VerticalAlignment="Center" FontWeight="SemiBold" />
-              <Grid Grid.Row="2" Grid.Column="1" Width="210" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
-                <Button Classes="small" Content="−" Command="{Binding FitEyesCloserCommand}" ToolTip.Tip="Closer to the table" />
-                <TextBox Grid.Column="1" Text="{Binding FitEyesText}" HorizontalContentAlignment="Center" MinWidth="0" />
-                <Button Grid.Column="2" Classes="small" Content="+" Command="{Binding FitEyesFurtherCommand}" ToolTip.Tip="Further back" />
+              <Grid Grid.Row="2" Grid.Column="1" Width="230" ColumnSpacing="4" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="clear" />
+                </Grid.ColumnDefinitions>
+                <Button Classes="step" Content="−" Command="{Binding FitEyesCloserCommand}" ToolTip.Tip="Closer to the table" />
+                <TextBox Grid.Column="1" Text="{Binding FitEyesText}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Height="38" />
+                <Button Grid.Column="2" Classes="step" Content="+" Command="{Binding FitEyesFurtherCommand}" ToolTip.Tip="Further back" />
               </Grid>
               <TextBlock Grid.Row="2" Grid.Column="2" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap"
                          Text="How far your eyes are behind the lockbar: − and + move 1 cm (1&quot; in feet and inches), or type it. About 10 cm (4&quot;) feels like standing at a real cabinet, which is what this uses until you change it. VPX's default is -10 cm: a negative number leans you over the glass. It's exact once you recenter (keypad 5) where you stand." />
