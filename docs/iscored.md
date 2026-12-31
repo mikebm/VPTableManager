@@ -35,7 +35,11 @@ If iScored can't be reached, the app tries three times over about a minute, then
 
 ## Which game is which table
 
-A gameroom's owner can link each game to its table on the Virtual Pinball Spreadsheet. The app goes by those links, so tables installed from **Get Tables**, or linked to the catalog, are found without any setup. A link can be to one version of a table; then only that version counts.
+A gameroom's owner can link each game to its table on the Virtual Pinball Spreadsheet. The app goes by those links, so tables installed from **Get Tables**, or linked to the catalog, are found without any setup. A link can be to one version of a table; then only that version counts, unless you choose yours.
+
+**GAMES** beside a gameroom in **Setup → Leaderboards → iScored** lists its games and which of your tables each one is. A game linked to a different version of your table has **USE MY VERSION**; the gameroom's owner may want one version so scores compare fairly, so it stays off until you choose it.
+
+A table whose new high scores go to a gameroom has an **ISCORED** badge naming it in My Tables. Point at the badge for the games.
 
 For a game without a link, choose it in the table's **⋯ → Scores & achievements → iScored**. The same menu turns iScored off for one table. A `.vpx` lying loose in the tables folder has no such menu, and its scores aren't sent.
 

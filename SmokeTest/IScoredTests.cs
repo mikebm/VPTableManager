@@ -75,6 +75,10 @@ public class IScoredTests
         Assert.Equal(["Old one"], For(picked));
         picked.IScoredGames = new() { ["room"] = 10 }; // its link says it's another table
         Assert.Empty(For(picked));
+
+        var other = Table("9Paf7-CL", "another");
+        other.IScoredGames = new() { ["room"] = 10 }; // your version, by your choice
+        Assert.Equal(["Attack from Mars"], For(other));
     }
 
     [Fact]

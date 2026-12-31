@@ -37,6 +37,10 @@ public sealed record IScoredGame(int Id, string Name)
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsTagged => Tags.Any(t => IScored.TableOf(t) != null);
 
+    /// <summary>One of its links is to this table, whichever version.</summary>
+    public bool IsFor(string gameId) =>
+        gameId.Length > 0 && Tags.Any(t => IScored.TableOf(t)?.Game == gameId);
+
     /// <summary>One of its links is to this table, and to this version of it unless every version counts.</summary>
     public bool Matches(string gameId, string versionId) =>
         gameId.Length > 0
@@ -144,7 +148,10 @@ public static partial class IScored
             : null;
     }
 
-    /// <summary>The room's games for a table: by its spreadsheet links, and the untagged one you picked.</summary>
+    /// <summary>
+    /// The room's games for a table: by its spreadsheet links, and the one you picked. A pick counts for a game
+    /// without a link, or one linked to another version of this table, never one linked to another table.
+    /// </summary>
     public static IReadOnlyList<IScoredGame> GamesFor(IScoredRoom room, TableManifest table)
     {
         int? picked = table.IScoredGames?.FirstOrDefault(p =>
@@ -158,7 +165,10 @@ public static partial class IScored
             .. room.Games.Where(g =>
                 !g.Hidden
                 && !g.Disabled
-                && (g.IsTagged ? g.Matches(table.GameId, table.TableFileId) : g.Id == picked)
+                && (
+                    g.Matches(table.GameId, table.TableFileId)
+                    || g.Id == picked && (!g.IsTagged || g.IsFor(table.GameId))
+                )
             ),
         ];
     }
@@ -375,7 +385,7 @@ public static partial class IScored
 
         var room = new IScoredRoom(
             user,
-            Text(settings["roomName"]) is { Length: > 0 } title ? title : user
+            Text(settings["roomName"])?.Trim() is { Length: > 0 } title ? title : user
         )
         {
             RoomId = id,

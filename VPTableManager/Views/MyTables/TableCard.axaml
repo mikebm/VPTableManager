@@ -40,6 +40,9 @@
         <Border Classes="chip" IsVisible="{Binding Sound.IsInstalled}" ToolTip.Tip="{Binding Sound.Status}"><TextBlock Text="ALTSOUND" /></Border>
         <Border Classes="chip" IsVisible="{Binding Backglass.IsInstalled}" ToolTip.Tip="{Binding Backglass.Status}"><TextBlock Text="B2S" /></Border>
         <Border Classes="chip green" IsVisible="{Binding PinemhiShown}" ToolTip.Tip="{Binding PinemhiTip}"><TextBlock Text="PINEMHI" /></Border>
+        <Border Classes="chip green" IsVisible="{Binding IScoredBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{Binding IScoredTip}">
+          <TextBlock Text="{Binding IScoredBadge}" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+        </Border>
       </WrapPanel>
     </DataTemplate>
   </UserControl.Resources>
@@ -436,7 +439,7 @@
                     </MenuItem.Styles>
                   </MenuItem>
                   <MenuItem Header="{Binding IScoredMenuHeader}" IsVisible="{Binding IScoredAvailable}" ItemsSource="{Binding IScoredChoices}"
-                            ToolTip.Tip="Sends this table's new high scores to your iScored gamerooms that have it. Games listed here don't say which table they're for: pick one if it's this table.">
+                            ToolTip.Tip="Sends this table's new high scores to your iScored gamerooms that have it. Pick a game listed here if it's this table: it has no link to one, or is linked to another version.">
                     <MenuItem.ItemTemplate>
                       <DataTemplate x:DataType="vm:IScoredChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
                     </MenuItem.ItemTemplate>

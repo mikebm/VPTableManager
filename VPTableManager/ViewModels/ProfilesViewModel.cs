@@ -190,6 +190,7 @@ public sealed partial class ProfilesViewModel(MainViewModel app) : ChildViewMode
 
         ShowChoices();
         App.IScored.ShowProblem();
+        App.Library.RefreshIScored(); // who sends decides the cards' badges
         App.Library.RefreshScores();
     }
 
@@ -699,6 +700,7 @@ public sealed partial class ProfilesViewModel(MainViewModel app) : ChildViewMode
     {
         ShowChoices();
         App.IScored.ShowProblem();
+        App.Library.RefreshIScored(); // who sends decides the cards' badges
         Refresh();
     }
 }

@@ -130,17 +130,50 @@
                 <ItemsControl ItemsSource="{Binding Rooms}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:IScoredRoomItem">
-                      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,6">
+                      <StackPanel Spacing="6" Margin="0,0,0,6">
+                      <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                         <StackPanel>
                           <TextBlock Classes="body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Classes="muted" Text="{Binding Info}" TextWrapping="Wrap" />
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="small" Content="CHECK" Margin="8,0,0,0" VerticalAlignment="Center"
+                        <Button Grid.Column="1" Classes="small" Content="{Binding GamesLabel}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                IsVisible="{Binding HasGames}" ToolTip.Tip="The gameroom's games, and which of your tables each one is"
+                                Command="{Binding $parent[ItemsControl].((vm:IScoredViewModel)DataContext).ToggleGamesCommand}" CommandParameter="{Binding}" />
+                        <Button Grid.Column="2" Classes="small" Content="CHECK" Margin="8,0,0,0" VerticalAlignment="Center"
                                 ToolTip.Tip="Reads the gameroom again, for games added since"
                                 Command="{Binding $parent[ItemsControl].((vm:IScoredViewModel)DataContext).CheckRoomCommand}" CommandParameter="{Binding}" />
-                        <Button Grid.Column="2" Classes="small" Content="REMOVE" Margin="8,0,0,0" VerticalAlignment="Center"
+                        <Button Grid.Column="3" Classes="small" Content="REMOVE" Margin="8,0,0,0" VerticalAlignment="Center"
                                 Command="{Binding $parent[ItemsControl].((vm:IScoredViewModel)DataContext).RemoveRoomCommand}" CommandParameter="{Binding}" />
                       </Grid>
+                      <StackPanel Spacing="6" IsVisible="{Binding IsOpen}">
+                        <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+                        <ScrollViewer MaxHeight="360">
+                          <ItemsControl ItemsSource="{Binding Games}" Margin="0,0,14,0">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:IScoredGameRow">
+                                <StackPanel Margin="0,0,0,8">
+                                  <TextBlock Classes="body" Text="{Binding Name}" TextWrapping="Wrap" />
+                                  <TextBlock Classes="muted" Text="{Binding Note}" TextWrapping="Wrap"
+                                             IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                  <ItemsControl ItemsSource="{Binding Tables}">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate x:DataType="vm:IScoredTableLine">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+                                          <TextBlock Classes="muted" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                          <Button Grid.Column="1" Classes="small" Content="{Binding Action}" Margin="8,0,0,0"
+                                                  IsVisible="{Binding Action, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                  Command="{Binding Choice.Item.Owner.IScored.SetTableCommand}" CommandParameter="{Binding Choice}" />
+                                        </Grid>
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                </StackPanel>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </ScrollViewer>
+                      </StackPanel>
+                      </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -150,7 +183,7 @@
                 </Grid>
                 <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBlock Classes="muted" TextWrapping="Wrap"
-                           Text="A gameroom's games are matched to your tables by the links its owner gave them. For a game without one, pick it in the table's ⋯ → Scores &amp; achievements → iScored." />
+                           Text="A gameroom's games are matched to your tables by the links its owner gave them. For a game without one, or one linked to another version of your table, pick it under GAMES or in the table's ⋯ → Scores &amp; achievements → iScored." />
                 <Button Classes="small" HorizontalAlignment="Left" Content="ISCORED.INFO" Command="{Binding App.OpenPageCommand}" CommandParameter="https://www.iscored.info/" />
               </StackPanel>
             </Border>
