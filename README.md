@@ -95,7 +95,7 @@ Press **COUCH MODE** on My Tables, or F11, to see your tables full screen with b
 
 | | |
 |---|---|
-| ![Table cards with PUP, COLOUR DMD, ALTSOUND and RULES menus, and the PUP menu open](docs/screenshots/table-cards.jpg) | ![Get Tables: the whole Virtual Pinball Spreadsheet catalog](docs/screenshots/get-tables.jpg) |
+| ![A table card's ⋯ menu, open at Add-ons: PuP pack, backglass and the VR patch](docs/screenshots/table-cards.jpg) | ![Get Tables: the whole Virtual Pinball Spreadsheet catalog](docs/screenshots/get-tables.jpg) |
 | **Add-ons and rules** on every table card, with Play and a ⋯ menu | **Get Tables:** 2,000+ tables, with filters |
 | ![A table's versions, authors and features, each with Install](docs/screenshots/table-versions.jpg) | ![Setup: installing Visual Pinball X, your table folders and the layered VPX settings](docs/screenshots/setup.jpg) |
 | **Every version** of a table, with one-click Install | **Setup:** installing VPX, your table folders, and the VR, desktop and cabinet settings that go on top of VPinballX.ini |
