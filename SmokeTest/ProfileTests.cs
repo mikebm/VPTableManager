@@ -233,7 +233,7 @@ public sealed class ProfileTests
     public void Player_ones_part_of_a_game_with_others_is_not_their_game()
     {
         var games = new GameFinals(before: 0);
-        foreach (var score in new long[] { 0, 500, -1, 0, 300 })
+        foreach (var score in new long[] { 0, 500, -501, 0, 300 })
         {
             games.Read(score);
             games.Read(score);
@@ -264,5 +264,21 @@ public sealed class ProfileTests
     public void Two_saved_lists_in_one_file_are_neither_tables()
     {
         Assert.Empty(HighScores.ScriptScores(["[a]", "HighScore1=5", "[b]", "HighScore1=9"]));
+    }
+
+    [Fact]
+    public void A_game_that_ended_is_kept_when_a_two_player_game_follows()
+    {
+        var games = new GameFinals(before: 0);
+        // Start pressed twice at once: player 1's new game at 0 is never seen on its own.
+        foreach (
+            var score in new long[] { 8_000_000, 8_000_000, 8_000_000, -1, -1, -5_001, -9_001 }
+        )
+        {
+            games.Read(score);
+        }
+
+        Assert.Equal([8_000_000], games.Done());
+        Assert.True(games.Ends(-9_001));
     }
 }

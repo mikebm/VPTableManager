@@ -20,6 +20,8 @@ public sealed partial class LiveScores
     static readonly ConcurrentDictionary<int, LiveScores> Running = new();
 
     readonly string path; // the score file
+    readonly string machine; // what a pointer to the memory is remembered under
+    bool byPointer;
     readonly byte[] nv; // the saved memory, as it was before the game
     readonly long before;
     readonly Func<byte[], long?> score; // reads player 1's score out of the memory
@@ -40,20 +42,17 @@ public sealed partial class LiveScores
 
     LiveScores(
         string path,
+        string machine,
         byte[] nv,
         long before,
         Func<byte[], long?> score,
         Func<byte[], IReadOnlyList<HighScore>> list,
         Action<string> log
-    ) =>
-        (this.path, this.nv, this.before, this.score, this.list, this.log) = (
-            path,
-            nv,
-            before,
-            score,
-            list,
-            log
-        );
+    )
+    {
+        (this.path, this.machine, this.nv, this.before) = (path, machine, nv, before);
+        (this.score, this.list, this.log) = (score, list, log);
+    }
 
     /// <summary>
     /// Before VPX starts. Null when there's nothing to follow: a guest, no saved scores to know the memory by, or a
@@ -91,6 +90,8 @@ public sealed partial class LiveScores
                 ? null
                 : new(
                     latest.Path,
+                    (string?)JsonNode.Parse(map)?["_metadata"]?["platform"]
+                        ?? Path.GetFileNameWithoutExtension(latest.Path),
                     nv,
                     latest.LastScore,
                     score,
@@ -147,6 +148,25 @@ public sealed partial class LiveScores
     /// </summary>
     public LiveSession? Session()
     {
+        // The local record and iScored both ask, on their own threads: read and logged once.
+        lock (sessionLock)
+        {
+            if (!sessionRead)
+            {
+                session = ReadSession();
+                sessionRead = true;
+            }
+
+            return session;
+        }
+    }
+
+    readonly Lock sessionLock = new();
+    LiveSession? session;
+    bool sessionRead;
+
+    LiveSession? ReadSession()
+    {
         if (thread?.Join(TimeSpan.FromSeconds(10)) == false)
         {
             return null;
@@ -163,15 +183,30 @@ public sealed partial class LiveScores
         }
 
         var trusted = places.Where(p => saved is { } last && p.Game.Ends(last)).ToList();
-        if (places.Count > 0 && trusted.Count == 0)
+        if (trusted.Count == 0 && places.Any(p => p.Game.HasReadings))
         {
             log("the score followed doesn't match the saved one, so only the saved one counts");
         }
 
-        return new(
-            [.. trusted.SelectMany(p => p.Game.Done())],
-            [.. trusted.SelectMany(p => p.Listed.Values)]
-        );
+        List<long> games = [.. trusted.SelectMany(p => p.Game.Done())];
+        // What led to the wrong memory isn't worth keeping.
+        if (byPointer && trusted.Count == 0 && places.Any(p => p.Game.HasReadings))
+        {
+            Remember([]);
+        }
+
+        if (games.Count > 0)
+        {
+            log(
+                "games seen: "
+                    + string.Join(
+                        "; ",
+                        games.Select(g => g.ToString("N0", CultureInfo.InvariantCulture))
+                    )
+            );
+        }
+
+        return new(games, [.. trusted.SelectMany(p => p.Listed.Values)]);
     }
 
     [SupportedOSPlatform("windows")]
@@ -192,11 +227,39 @@ public sealed partial class LiveScores
             var memory = new byte[nv.Length];
             var reads = 0;
             var again = 0;
+            var remembered = Pointers().GetValueOrDefault(machine);
+            var quick = remembered != null;
+            var waited = 0; // seconds spent on the remembered pointer
+            var learned = false;
             // The machine takes a while to start up.
-            while (!vpx.WaitForExit(places.Count == 0 ? 10_000 : 500))
+            while (
+                !vpx.WaitForExit(
+                    places.Count > 0 ? 500
+                    : quick ? 1000
+                    : 10_000
+                )
+            )
             {
                 if (places.Count == 0)
                 {
+                    if (quick)
+                    {
+                        waited++;
+                        if (Follow(vpx, handle, remembered!) is { } known)
+                        {
+                            byPointer = true;
+                            places.Add(new Place(known, new GameFinals(before)));
+                            log($"following each game's score (remembered pointer, {waited} s)");
+                        }
+                        else if (waited == 30)
+                        {
+                            quick = false;
+                            log("the remembered pointer led nowhere, searching");
+                        }
+
+                        continue;
+                    }
+
                     if (tries == 6 || searching.Elapsed > TimeSpan.FromMinutes(1))
                     {
                         log("scores aren't followed, the machine's memory wasn't found");
@@ -224,7 +287,22 @@ public sealed partial class LiveScores
                     continue;
                 }
 
-                reads++;
+                // Only memory that is changing is the running machine's, so worth a pointer to.
+                if (++reads >= 20 && !learned && !byPointer && places.Any(p => p.Changed))
+                {
+                    learned = true;
+                    var pointers = places
+                        .Where(p => p.Changed)
+                        .SelectMany(p => PointersTo(vpx, handle, p.At))
+                        .ToList();
+                    Remember(pointers);
+                    log(
+                        pointers.Count > 0
+                            ? $"remembered {pointers.Count} pointer(s) to the score, so the next start needn't search"
+                            : "no pointer to the score's memory in PinMAME, so it's searched for each time"
+                    );
+                }
+
                 foreach (var place in places)
                 {
                     // Memory that no longer looks like the machine's has been given to something else.
@@ -258,7 +336,7 @@ public sealed partial class LiveScores
                 // A running machine's memory keeps changing: none that does means only dead copies were found.
                 if (reads == 60 && again < 2 && places.All(p => !p.Changed))
                 {
-                    (again, reads, tries) = (again + 1, 0, 0);
+                    (again, reads, tries, quick, byPointer) = (again + 1, 0, 0, false, false);
                     places.Clear();
                 }
             }
@@ -480,10 +558,21 @@ public sealed class GameFinals(long before)
     int times;
     long game;
     bool several; // more than one player, until a one-player game starts
+    int multi; // readings running with more than one player
+    long first; // player 1's score at the first of them
 
-    /// <param name="score">Player 1's; -1 while more than one player is playing.</param>
+    /// <param name="score">
+    /// Player 1's; while more than one player is playing, -1 less player 1's score.
+    /// </param>
     public void Read(long score)
     {
+        if (score < 0)
+        {
+            ReadSeveral(score);
+            return;
+        }
+
+        multi = 0;
         if (score != seen)
         {
             (seen, times) = (score, 1);
@@ -496,12 +585,6 @@ public sealed class GameFinals(long before)
         }
 
         held = score;
-        if (score < 0)
-        {
-            (game, several) = (0, true); // player 1's part of it isn't a game of their own
-            return;
-        }
-
         if (several && score != 0)
         {
             return;
@@ -520,6 +603,38 @@ public sealed class GameFinals(long before)
 
         game = score;
     }
+
+    // Player 1's score changes as the game is played, so it's the number of players that has to hold, not the score.
+    void ReadSeveral(long score)
+    {
+        seen = score;
+        times = 1;
+        if (multi++ == 0)
+        {
+            first = -1 - score;
+        }
+
+        if (multi < Held)
+        {
+            return;
+        }
+
+        held = score;
+        if (!several)
+        {
+            // Lower than the game held: that one had ended before this one began. Else it was player 1's part of
+            // this one, which isn't a game of their own.
+            if (first < game)
+            {
+                finals.Add(game);
+            }
+
+            (game, several) = (0, true);
+        }
+    }
+
+    /// <summary>A score has held still long enough to count.</summary>
+    public bool HasReadings => held != null;
 
     /// <summary>The readings end with what the score file holds.</summary>
     public bool Ends(long saved) => saved == seen || saved == held;

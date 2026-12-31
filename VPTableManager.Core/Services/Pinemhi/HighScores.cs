@@ -266,8 +266,8 @@ public static partial class HighScores
         Math.Max(0, LastScoreDecoder(mapJson, platformJson)(nv) ?? 0);
 
     /// <summary>
-    /// The same with the map parsed once, for reading over and over, and saying why there's no score: -1 when more
-    /// than one player is playing, null when the map's place for it isn't in the saved memory.
+    /// The same with the map parsed once, for reading over and over, and saying why there's no score: negative when
+    /// more than one player is playing (-1 less player 1's score), null when the map's place for it isn't in the saved memory.
     /// </summary>
     internal static Func<byte[], long?> LastScoreDecoder(string mapJson, string? platformJson)
     {
@@ -289,7 +289,8 @@ public static partial class HighScores
                 || scores.Skip(1).OfType<JsonObject>().Any(p => Number(p, mem) is > 0)
             )
             {
-                return -1;
+                // Player 1's score still tells whether the game before this one had ended.
+                return -1 - (scores[0] is JsonObject one ? Number(one, mem) ?? 0 : 0);
             }
 
             return scores[0] is JsonObject first ? Number(first, mem) : null;
