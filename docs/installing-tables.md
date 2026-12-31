@@ -99,10 +99,10 @@ Most tables based on a real machine need its ROM to run. The app gets it for you
 
 - **What it does:** a table loads exactly one ROM, named in its script (`Const cGameName = "mm_109c"`). The app reads that name out of the `.vpx`, so it gets the exact version the table wants, not just one for the right machine. It fetches it from the catalog's ROM link, usually VPForums, in your browser like a table download. The ROM is saved as `pinmame\roms\<rom>.zip` in the table's folder. If the download is a pack of several ROMs, the right one is taken out. Stern's free game code is included.
 - **Parent ROMs:** some ROMs are "clones" that only hold the files that differ from another version. They need their parent set beside them, and the app gets that too.
-- **ROM ▾ on a table card:**
+- **⋯ → ROM on a table card:**
   - **Get ROM** fetches it again, or for the first time if it was missing.
   - **Get all ROM versions** downloads every version on the ROM page, each under its original name. That's handy if you switch between versions in the script.
-  - **Add a ROM zip you have…** copies in one you already have. It's also offered, as **ADD ROM**, on an unlinked table whose ROM name isn't known. You can add another zip there if you picked the wrong one.
+  - **Add a ROM zip you have…** copies in one you already have. It's also offered on an unlinked table whose ROM name isn't known. You can add another zip there if you picked the wrong one.
   - **Search VPUniverse for the ROM** shows up when the catalog has no download for it, and opens a search.
 
 Tables without a ROM (original tables, most EMs) skip all this.
@@ -153,6 +153,7 @@ A table has to be linked to a catalog entry to get updates, add-ons and the righ
 Besides add-ons and updates, the **⋯** menu on a table card has:
 
 - **Play on desktop**, **Rename…** and **Collections**
+- **Rules**: how to play the real machine
 - **Scores & achievements**: [high scores](leaderboards.md), [Stern achievements](stern-achievements.md), whether the table uses PINemHi, and links to their Setup pages
 - **Table settings**: edit the table's `.ini`, clear its texture cache, and the VR backglass setting
 - **Open**: the table folder, ROM folder or high score (NVRAM) folder, or open the table in VPX
@@ -160,7 +161,7 @@ Besides add-ons and updates, the **⋯** menu on a table card has:
 
 ## Add-ons
 
-Each table card has a menu for each kind of add-on the catalog has for that table. Choose one and it downloads and installs like a table. Each menu also has **Add a … you already have**, for an archive or unpacked folder you already have. It's copied in, and the original is left where it is.
+**⋯ → Add-ons** on a table card (or **ADD-ONS ▾** on Wide cards) has a menu for each kind of add-on the catalog has for that table. Choose one and it downloads and installs like a table. Each menu also has **Add a … you already have**, for an archive or unpacked folder you already have. It's copied in, and the original is left where it is.
 
 Add-ons are recorded in `vptm.json`, so when a newer version comes out you get an update for it, and updating the table keeps them.
 
@@ -199,7 +200,7 @@ A `.directb2s` backglass, shown beside the table on the desktop, or in VR when V
 
 ### Rules
 
-**RULES ▾** opens The Pinball Primer's rules and strategy page for the real machine, and the catalog's instruction cards, in your browser. Nothing is installed.
+**⋯ → Rules** opens The Pinball Primer's rules and strategy page for the real machine, and the catalog's instruction cards, in your browser. Nothing is installed.
 
 ## Fixes made for VR
 

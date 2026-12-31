@@ -226,7 +226,11 @@ public sealed partial class InstalledItem : ObservableObject
     public CardFiles? Files { get; set; }
 
     /// <summary>The table was renamed in place (same Table): show the new name.</summary>
-    public void NameChanged() => OnPropertyChanged(nameof(Title));
+    public void NameChanged()
+    {
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(TitleTip));
+    }
 
     /// <summary>The ⋯ menu's Collections submenu: one tick per collection, then New collection….</summary>
     [ObservableProperty]
@@ -250,9 +254,7 @@ public sealed partial class InstalledItem : ObservableObject
 
     /// <summary>The picture in the table's .directb2s file, for a table that has no other.</summary>
     string? BackglassPicture =>
-        Table.IsVpx && Backglass.IsInstalled
-            ? DirectB2s.KeyFor(Backglasses.PathFor(Table))
-            : null;
+        Table.IsVpx && Backglass.IsInstalled ? DirectB2s.KeyFor(Backglasses.PathFor(Table)) : null;
 
     /// <summary>A backglass is wide and the card is tall: the whole picture is shown, over a dim copy of itself.</summary>
     public bool ShowsBackglass => ImgUrl is { } url && DirectB2s.PathOf(url) != null;
@@ -354,22 +356,19 @@ public sealed partial class InstalledItem : ObservableObject
         };
     }
 
-    public string Subtitle
-    {
-        get
-        {
-            var engine = Engines.For(Table.Manifest.Engine).DisplayName;
-            var version = (InstalledVersion ?? Table.Manifest.Version) is { } v ? $" · v{v}" : "";
-            return $"{engine}{version} · {Table.Manifest.VpxFile}";
-        }
-    }
+    /// <summary>"Table version: 1.3", or "" when it isn't known.</summary>
+    public string VersionInfo =>
+        (InstalledVersion ?? Table.Manifest.Version)?.Trim().TrimStart('v', 'V')
+            is { Length: > 0 } v
+            ? $"Table version: {v}"
+            : "";
 
     /// <summary>See <see cref="TableUpdates.InstalledVersion"/>. Null until checked against the catalog.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Subtitle))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VersionInfo))]
     public partial string? InstalledVersion { get; set; }
 
-    /// <summary>Hover on the subtitle: the full path of the table file, to tell copies in different folders apart.</summary>
-    public string TablePathTip => Table.TablePath;
+    /// <summary>Hover on the title: the whole name, and the table file with its full path, to tell copies in different folders apart.</summary>
+    public string TitleTip => $"{Title}\n{Table.TablePath}";
 
     /// <summary>
     /// "ROM mm_109c": the ROM this table loads (the one in its pinmame\roms when VPS listed several), so versions
@@ -443,7 +442,7 @@ public sealed partial class InstalledItem : ObservableObject
             ? "Make this table's ROM set with VPMU, from the SD card image on Stern's site"
         : Table.Manifest.UsesVpmu
             ? "What this table's ROM set is made from, and how to make it with VPMU"
-            : "Download this table's ROM from the catalog (usually VPForums) and install it";
+        : "Download this table's ROM from the catalog (usually VPForums) and install it";
 
     /// <summary>Needs a ROM nobody we know of offers.</summary>
     public bool RomUnavailable =>
@@ -452,7 +451,7 @@ public sealed partial class InstalledItem : ObservableObject
     public string RomUnavailableText =>
         !RomUnavailable
             ? ""
-        : $"The catalog has no download for {string.Join(" / ", Table.MissingRoms.Select(r => r + ".zip"))}. "
+            : $"The catalog has no download for {string.Join(" / ", Table.MissingRoms.Select(r => r + ".zip"))}. "
                 + "Some ROMs (often modified ones ending in c, like …hc) are made by players rather than published. "
                 + "Search VPUniverse for it, or use Add ROM if you have the file.";
 
@@ -551,10 +550,6 @@ public sealed partial class InstalledItem : ObservableObject
     /// <summary>medias\lobby-video is in the table folder (the Pinball Lobby plays it on the table's cabinet while it's in view).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(LobbyVideoMenuHeader))]
     public partial bool HasLobbyVideo { get; set; }
-
-    /// <summary>Cards smaller than Large: only Play and MORE show, everything else is in MORE's menu (set by the view model).</summary>
-    [ObservableProperty]
-    public partial bool Compact { get; set; }
 
     /// <summary>The table's PuP DMD was fixed for VPX 10.8.1 and its original is kept (<see cref="VrDmdFix"/>).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanApplyDmdFix))]

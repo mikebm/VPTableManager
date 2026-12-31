@@ -543,7 +543,7 @@ public sealed class AppSettings
         }
     }
 
-    /// <summary>How big the cards in My Tables are: "Large", "Medium", "Small" or "Text" (no pictures).</summary>
+    /// <summary>How big the cards in My Tables are: "Large", "Wide" (landscape), "Medium", "Small" or "Text" (no pictures).</summary>
     public string CardSize { get; set; } = "Large";
 
     /// <summary>

@@ -429,13 +429,6 @@ public sealed partial class InstalledItem
     [ObservableProperty]
     public partial bool PinemhiShown { get; set; }
 
-    /// <summary>PINemHi is on for this table, whether or not it can take its scores yet: the badge shows it.</summary>
-    [ObservableProperty]
-    public partial bool PinemhiOn { get; set; }
-
-    [ObservableProperty]
-    public partial string PinemhiBadge { get; set; } = "PINEMHI";
-
     [ObservableProperty]
     public partial string PinemhiMenuHeader { get; set; } = "";
 
@@ -458,11 +451,6 @@ public sealed partial class InstalledItem
         var on = Pinemhi.EnabledFor(s, Table.Manifest);
         var why = on ? unsupported : null;
         PinemhiShown = on && why == null;
-        PinemhiOn = on;
-        PinemhiBadge =
-            why == null ? "PINEMHI"
-            : Pinemhi.IsInstall(s.PinemhiDir) ? "PINEMHI · NOT SUPPORTED"
-            : "PINEMHI · NOT SET UP";
         PinemhiTip = why ?? "Sends this table's scores to pinemhi.com";
     }
 

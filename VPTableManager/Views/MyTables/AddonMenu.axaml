@@ -1,0 +1,22 @@
+<!-- One kind of add-on (PuP pack, DMD colours, AltSound, backglass) as a sub-menu: the catalog's files, a file you have, open folder, remove. -->
+<MenuItem xmlns="https://github.com/avaloniaui"
+          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+          xmlns:vm="using:VPTableManager.ViewModels"
+          x:Class="VPTableManager.Views.MyTables.AddonMenu"
+          x:DataType="vm:AddonSlot"
+          Header="{Binding Name}" ToolTip.Tip="{Binding Tip}" IsEnabled="{Binding !Item.IsBusy}" IsVisible="{Binding ShowButton}">
+  <MenuItem Header="{Binding MenuHeader}" IsVisible="{Binding HasChoices}" ItemsSource="{Binding Choices}">
+    <MenuItem.ItemTemplate>
+      <DataTemplate x:DataType="vm:AddonChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+    </MenuItem.ItemTemplate>
+    <MenuItem.Styles>
+      <Style Selector="MenuItem > MenuItem" x:DataType="vm:AddonChoice">
+        <Setter Property="Command" Value="{Binding Slot.Item.Owner.Addons.GetAddonCommand}" />
+        <Setter Property="CommandParameter" Value="{Binding}" />
+      </Style>
+    </MenuItem.Styles>
+  </MenuItem>
+  <MenuItem Header="{Binding FileMenuHeader}" IsVisible="{Binding CanAddFile}" Command="{Binding Item.Owner.Addons.InstallAddonFileCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="Open folder" IsVisible="{Binding IsInstalled}" Command="{Binding Item.Owner.Addons.OpenAddonFolderCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="Remove" IsVisible="{Binding IsInstalled}" Command="{Binding Item.Owner.Addons.RemoveAddonCommand}" CommandParameter="{Binding}" />
+</MenuItem>

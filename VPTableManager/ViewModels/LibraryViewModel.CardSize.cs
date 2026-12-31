@@ -3,10 +3,10 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// My Tables → SIZE: large cards (the original), medium, small, or text only (no pictures), remembered in settings.
+// My Tables → SIZE: large cards (the original), wide (the picture beside the details), medium, small, or text only (no pictures), remembered in settings.
 public sealed partial class LibraryViewModel
 {
-    public string[] CardSizes { get; } = ["Large", "Medium", "Small", "Text"];
+    public string[] CardSizes { get; } = ["Large", "Wide", "Medium", "Small", "Text"];
 
     [
         ObservableProperty,
@@ -15,6 +15,8 @@ public sealed partial class LibraryViewModel
             nameof(CardArtHeight),
             nameof(ShowCardArt),
             nameof(ShowCardDetails),
+            nameof(ShowCardAddons),
+            nameof(IsWideCards),
             nameof(BadgesOnArt),
             nameof(BadgesInText),
             nameof(PlayLabel)
@@ -29,8 +31,6 @@ public sealed partial class LibraryViewModel
             CardSize = "Large";
             return;
         }
-        foreach (var i in _allInstalled)
-            i.Compact = IsCompactCards;
         if (Settings.CardSize == value)
             return;
         Settings.CardSize = value;
@@ -51,13 +51,14 @@ public sealed partial class LibraryViewModel
         _refillingChoices = false;
     }
 
-    /// <summary>Below Large, a card's buttons are just Play and MORE; the rest move into MORE's menu (narrow cards got tall otherwise).</summary>
-    public bool IsCompactCards => CardSize != "Large";
+    /// <summary>Landscape cards: the picture on the left, the details beside it.</summary>
+    public bool IsWideCards => CardSize == "Wide";
 
     /// <summary>Card width in px. Text-only cards keep the large width: without the picture, the name is what you read.</summary>
     public double CardWidth =>
         CardSize switch
         {
+            "Wide" => 400,
             "Medium" => 220,
             "Small" => 184,
             _ => 264,
@@ -65,18 +66,22 @@ public sealed partial class LibraryViewModel
     public double CardArtHeight =>
         CardSize switch
         {
+            "Wide" => 170,
             "Medium" => 250,
             "Small" => 200,
             _ => 300,
         };
     public bool ShowCardArt => CardSize != "Text";
 
-    /// <summary>Large cards keep their badges on the picture; on narrower ones (and text-only) they would overlap, so they get a row of their own.</summary>
+    /// <summary>Large cards keep their badges on the picture; the others show them under the title.</summary>
     public bool BadgesOnArt => CardSize == "Large";
     public bool BadgesInText => CardSize != "Large";
 
-    /// <summary>Small cards leave out the longer lines (disk use, add-on versions, why a ROM can't be downloaded); the badges still say what's installed.</summary>
-    public bool ShowCardDetails => CardSize != "Small";
+    /// <summary>Small and wide cards leave out the longer lines (disk use, add-on versions, why a ROM can't be downloaded); the badges still say what's installed.</summary>
+    public bool ShowCardDetails => CardSize is not ("Small" or "Wide");
+
+    /// <summary>The add-on lines; wide cards show only the ones with an update.</summary>
+    public bool ShowCardAddons => CardSize != "Small";
 
     /// <summary>Small cards are too narrow for the full label beside the ⋯ button.</summary>
     public string PlayLabel =>

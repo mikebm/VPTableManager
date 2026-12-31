@@ -838,7 +838,6 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             files.Artwork.Backglass,
             files.Artwork.Wheel
         );
-        item.Compact = IsCompactCards;
         App.Addons.RefreshAddonState(item, files.Addons);
         if (item.Table.IsVpx)
         {

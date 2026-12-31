@@ -19,7 +19,7 @@ Files you add are used instead of what the app picks. Remove them and the defaul
 ### From the app
 
 1. Go to **My Tables**.
-2. Open the table's **⋯** menu (or **MORE ▾** on Large cards) and choose **My artwork**.
+2. Open the table's **⋯** menu and choose **My artwork**.
 3. Pick one:
    - **Card picture in My Tables…**
    - **Pinball Lobby playfield picture…**
@@ -116,4 +116,4 @@ To use a different sound, put a file named `attract.mp3` (or `.ogg` / `.wav`) in
 
 ## Card size
 
-The **SIZE** buttons next to **SORT** in My Tables switch between **Large**, **Medium**, **Small** and **Text** (no pictures). The app remembers your choice. Below Large, each card shows only **Play** and **⋯**; everything else is in the **⋯** menu.
+The **SIZE** buttons next to **SORT** in My Tables switch between **Large**, **Wide** (the picture beside the details), **Medium**, **Small** and **Text** (no pictures). The app remembers your choice. Each card has **Play** and **⋯**, and everything else is in the **⋯** menu. Wide cards also have **ADD-ONS ▾**. A table that is missing something it needs to play has a button for that too, such as **GET ROM**.
