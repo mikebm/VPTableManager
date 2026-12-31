@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
+using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
 using VPTableManager.Models;
@@ -16,20 +19,39 @@ public sealed partial class LiveScores
 {
     static readonly ConcurrentDictionary<int, LiveScores> Running = new();
 
+    readonly string path; // the score file
     readonly byte[] nv; // the saved memory, as it was before the game
     readonly long before;
-    readonly string map;
-    readonly string? platform;
+    readonly Func<byte[], long?> score; // reads player 1's score out of the memory
+    readonly Func<byte[], IReadOnlyList<HighScore>> list; // and the high score list
     readonly Action<string> log;
-    readonly List<GameFinals> games = [];
+    readonly List<Place> places = [];
     Thread? thread;
 
-    LiveScores(byte[] nv, long before, string map, string? platform, Action<string> log) =>
-        (this.nv, this.before, this.map, this.platform, this.log) = (
+    sealed record Place(nint At, GameFinals Game)
+    {
+        public byte[]? First { get; set; }
+        public bool Changed { get; set; }
+        public HashSet<HighScore> Sampled { get; set; } = [];
+
+        /// <summary>List entries seen twice running, by score: the latest initials for it.</summary>
+        public Dictionary<long, HighScore> Listed { get; } = [];
+    }
+
+    LiveScores(
+        string path,
+        byte[] nv,
+        long before,
+        Func<byte[], long?> score,
+        Func<byte[], IReadOnlyList<HighScore>> list,
+        Action<string> log
+    ) =>
+        (this.path, this.nv, this.before, this.score, this.list, this.log) = (
+            path,
             nv,
             before,
-            map,
-            platform,
+            score,
+            list,
             log
         );
 
@@ -56,20 +78,25 @@ public sealed partial class LiveScores
                 HighScores.TakeSnapshots(table) is not [var latest, ..]
                 || HighScores.MapFor(Path.GetFileNameWithoutExtension(latest.Path))
                     is not var (map, platform)
-                || JsonNode.Parse(map)?["game_state"]?["scores"] == null
             )
             {
                 return null;
             }
 
             var name = Path.GetFileName(vpx);
-            return new(
-                File.ReadAllBytes(latest.Path),
-                latest.LastScore,
-                map,
-                platform,
-                line => log($"{name}: {line}")
-            );
+            var score = HighScores.LastScoreDecoder(map, platform);
+            var nv = File.ReadAllBytes(latest.Path);
+            // A map whose place for the score isn't in the saved memory can't be followed.
+            return score(nv) == null
+                ? null
+                : new(
+                    latest.Path,
+                    nv,
+                    latest.LastScore,
+                    score,
+                    memory => HighScores.Decode(map, platform, memory, champions: false),
+                    line => log($"{name}: {line}")
+                );
         }
         catch (Exception e)
         {
@@ -107,19 +134,44 @@ public sealed partial class LiveScores
         thread.Start();
     }
 
-    /// <summary>Each game's score from a table that has closed; empty when it wasn't followed.</summary>
-    public static IReadOnlyList<long> Of(Process game) =>
-        Running.TryGetValue(game.Id, out var live) ? live.Games() : [];
+    /// <summary>What a table that has closed was seen to score; null when it wasn't followed.</summary>
+    public static LiveSession? Of(Process game) =>
+        Running.TryRemove(game.Id, out var live) ? live.Session() : null;
 
-    /// <summary>Waits for the table to have closed.</summary>
-    public IReadOnlyList<long> Games()
+    /// <summary>A table that isn't followed: nothing left under its process id is its own.</summary>
+    public static void Forget(Process game) => Running.TryRemove(game.Id, out _);
+
+    /// <summary>
+    /// Waits for the table to have closed. Only readings that end as the score file does are trusted: anything else
+    /// was a copy, or memory that had been given to something else.
+    /// </summary>
+    public LiveSession? Session()
     {
-        if (thread?.Join(TimeSpan.FromSeconds(30)) == false)
+        if (thread?.Join(TimeSpan.FromSeconds(10)) == false)
         {
-            return [];
+            return null;
         }
 
-        return [.. games.SelectMany(g => g.Done())];
+        long? saved;
+        try
+        {
+            saved = score(File.ReadAllBytes(path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        var trusted = places.Where(p => saved is { } last && p.Game.Ends(last)).ToList();
+        if (places.Count > 0 && trusted.Count == 0)
+        {
+            log("the score followed doesn't match the saved one, so only the saved one counts");
+        }
+
+        return new(
+            [.. trusted.SelectMany(p => p.Game.Done())],
+            [.. trusted.SelectMany(p => p.Listed.Values)]
+        );
     }
 
     [SupportedOSPlatform("windows")]
@@ -135,40 +187,79 @@ public sealed partial class LiveScores
 
         try
         {
-            List<nint> places = [];
-            // The machine takes a while to start up.
-            for (var tries = 0; places.Count == 0; tries++)
-            {
-                if (vpx.WaitForExit(10_000))
-                {
-                    return;
-                }
-
-                if (tries == 6)
-                {
-                    log("scores aren't followed, the machine's memory wasn't found");
-                    return;
-                }
-
-                places = Find(handle, nv);
-            }
-
-            log("following each game's score");
-            var followed = places.Select(at => (At: at, Game: new GameFinals(before))).ToList();
-            games.AddRange(followed.Select(x => x.Game));
+            var searching = new Stopwatch(); // the searching only, not the waiting
+            var (tries, wholeSearched) = (0, false);
             var memory = new byte[nv.Length];
-            while (!vpx.WaitForExit(500))
+            var reads = 0;
+            var again = 0;
+            // The machine takes a while to start up.
+            while (!vpx.WaitForExit(places.Count == 0 ? 10_000 : 500))
             {
-                foreach (var (at, game) in followed)
+                if (places.Count == 0)
+                {
+                    if (tries == 6 || searching.Elapsed > TimeSpan.FromMinutes(1))
+                    {
+                        log("scores aren't followed, the machine's memory wasn't found");
+                        return;
+                    }
+
+                    searching.Start();
+                    var found = Find(handle, nv, aligned: true);
+                    // Once, in case this memory doesn't start on an 8-byte boundary.
+                    if (found.Count == 0 && ++tries >= 3 && !wholeSearched)
+                    {
+                        found = Find(handle, nv, aligned: false);
+                        wholeSearched = true;
+                    }
+
+                    searching.Stop();
+                    if (found.Count > 0)
+                    {
+                        places.AddRange(found.Select(at => new Place(at, new GameFinals(before))));
+                        log(
+                            $"following each game's score (found in {searching.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s)"
+                        );
+                    }
+
+                    continue;
+                }
+
+                reads++;
+                foreach (var place in places)
                 {
                     // Memory that no longer looks like the machine's has been given to something else.
                     if (
-                        ReadProcessMemory(handle, at, memory, memory.Length, out _)
-                        && Alike(memory, nv) > nv.Length / 2
+                        !ReadProcessMemory(handle, place.At, memory, memory.Length, out _)
+                        || Alike(memory, nv) <= nv.Length / 2
                     )
                     {
-                        game.Read(HighScores.DecodeLastScore(map, platform, memory));
+                        continue;
                     }
+
+                    place.First ??= [.. memory];
+                    place.Changed = place.Changed || !memory.AsSpan().SequenceEqual(place.First);
+                    if (score(memory) is { } reading)
+                    {
+                        place.Game.Read(reading);
+                    }
+
+                    if (reads % 4 == 0)
+                    {
+                        var now = list(memory).ToHashSet();
+                        foreach (var entry in now.Where(place.Sampled.Contains))
+                        {
+                            place.Listed[entry.Score] = entry;
+                        }
+
+                        place.Sampled = now;
+                    }
+                }
+
+                // A running machine's memory keeps changing: none that does means only dead copies were found.
+                if (reads == 60 && again < 2 && places.All(p => !p.Changed))
+                {
+                    (again, reads, tries) = (again + 1, 0, 0);
+                    places.Clear();
                 }
             }
         }
@@ -180,8 +271,14 @@ public sealed partial class LiveScores
 
     static int Alike(byte[] a, byte[] b)
     {
-        var same = 0;
-        for (var i = 0; i < a.Length; i++)
+        var (same, i) = (0, 0);
+        for (; i <= a.Length - Vector256<byte>.Count; i += Vector256<byte>.Count)
+        {
+            var equal = Vector256.Equals(Vector256.Create(a, i), Vector256.Create(b, i));
+            same += BitOperations.PopCount(equal.ExtractMostSignificantBits());
+        }
+
+        for (; i < a.Length; i++)
         {
             same += a[i] == b[i] ? 1 : 0;
         }
@@ -190,22 +287,26 @@ public sealed partial class LiveScores
     }
 
     /// <summary>
-    /// Where the process holds memory like the saved one. Every telling 8-byte piece of the file is looked for, and
-    /// each find points to where the whole would start, so bytes that have changed since don't matter.
+    /// Where the process holds memory like the saved one. Telling 8-byte pieces of the file are looked for, and each
+    /// find points to where the whole would start, so bytes that have changed since don't matter.
     /// </summary>
+    /// <param name="aligned">
+    /// Only whole 8-byte words, for memory that starts on an 8-byte boundary: an eighth of the looking.
+    /// </param>
     [SupportedOSPlatform("windows")]
-    static List<nint> Find(nint process, byte[] nv)
+    static List<nint> Find(nint process, byte[] nv, bool aligned)
     {
+        var step = aligned ? 8 : 1;
         var pieces = new Dictionary<ulong, int>();
         var seen = new HashSet<ulong>();
-        for (var o = 0; o + 8 <= nv.Length; o++)
+        for (var o = 0; o + 8 <= nv.Length; o += step)
         {
-            if (nv.AsSpan(o, 8).ToArray().Distinct().Count() < 5)
+            var v = BitConverter.ToUInt64(nv, o);
+            if (Kinds(v) < 5)
             {
                 continue;
             }
 
-            var v = BitConverter.ToUInt64(nv, o);
             if (seen.Add(v))
             {
                 pieces[v] = o;
@@ -216,6 +317,19 @@ public sealed partial class LiveScores
             }
         }
 
+        static int Kinds(ulong v)
+        {
+            Span<byte> bytes = stackalloc byte[8];
+            BitConverter.TryWriteBytes(bytes, v);
+            var kinds = 0;
+            for (var i = 0; i < bytes.Length; i++)
+            {
+                kinds += bytes[..i].Contains(bytes[i]) ? 0 : 1;
+            }
+
+            return kinds;
+        }
+
         static int Hash(ulong v) => (int)((v * 0x9E3779B97F4A7C15UL) >> 44);
         var maybe = new bool[1 << 20]; // skips the dictionary for almost every position
         foreach (var v in pieces.Keys)
@@ -223,17 +337,39 @@ public sealed partial class LiveScores
             maybe[Hash(v)] = true;
         }
 
+        if (pieces.Count == 0)
+        {
+            return [];
+        }
+
         var found = new Dictionary<nint, int>();
+        void Look(ulong v, nint at)
+        {
+            if (maybe[Hash(v)] && pieces.TryGetValue(v, out var offset))
+            {
+                var start = at - offset;
+                found[start] = found.GetValueOrDefault(start) + 1;
+            }
+        }
+
         var chunk = new byte[1 << 22];
+        // Regions start on a page, so whole chunks stay on 8-byte boundaries. Unaligned pieces may straddle two.
+        var advance = aligned ? chunk.Length : chunk.Length - 7;
         nint address = 0;
         var size = Marshal.SizeOf<Region>();
         while (VirtualQueryEx(process, address, out var region, size) != 0)
         {
             var end = region.BaseAddress + region.RegionSize;
-            // Committed and readable (not no-access, not a guard page).
-            if (region.State == Committed && (region.Protect & NoAccessOrGuard) == 0)
+            // Committed and writable: the machine's memory is written as it plays. Code and fixed data are skipped.
+            // Not files mapped in, nor graphics memory (uncached, write-combined), which is very slow to read.
+            if (
+                region.State == Committed
+                && region.Type != Mapped
+                && (region.Protect & Writable) != 0
+                && (region.Protect & (Guard | NoCache | WriteCombine)) == 0
+            )
             {
-                for (var at = region.BaseAddress; at < end; at += chunk.Length - 7)
+                for (var at = region.BaseAddress; at < end; at += advance)
                 {
                     var want = (int)Math.Min(chunk.Length, end - at);
                     if (!ReadProcessMemory(process, at, chunk, want, out var got))
@@ -241,13 +377,20 @@ public sealed partial class LiveScores
                         continue;
                     }
 
-                    for (var i = 0; i + 8 <= got; i++)
+                    var read = chunk.AsSpan(0, (int)got);
+                    if (aligned)
                     {
-                        var v = BitConverter.ToUInt64(chunk, i);
-                        if (maybe[Hash(v)] && pieces.TryGetValue(v, out var offset))
+                        var words = MemoryMarshal.Cast<byte, ulong>(read);
+                        for (var i = 0; i < words.Length; i++)
                         {
-                            var start = at + i - offset;
-                            found[start] = found.GetValueOrDefault(start) + 1;
+                            Look(words[i], at + i * 8);
+                        }
+                    }
+                    else
+                    {
+                        for (var i = 0; i + 8 <= read.Length; i++)
+                        {
+                            Look(BitConverter.ToUInt64(chunk, i), at + i);
                         }
                     }
                 }
@@ -268,7 +411,8 @@ public sealed partial class LiveScores
                 .OrderByDescending(x => x.Value)
                 .Take(8)
                 .Where(x =>
-                    ReadProcessMemory(process, x.Key, all, all.Length, out _)
+                    x.Value >= Math.Min(8, pieces.Count)
+                    && ReadProcessMemory(process, x.Key, all, all.Length, out _)
                     && Alike(all, nv) > nv.Length / 2
                 )
                 .Select(x => x.Key),
@@ -277,7 +421,11 @@ public sealed partial class LiveScores
 
     const int QueryAndRead = 0x0400 | 0x0010;
     const uint Committed = 0x1000;
-    const uint NoAccessOrGuard = 0x101;
+    const uint Writable = 0x04 | 0x08 | 0x40 | 0x80;
+    const uint Guard = 0x100;
+    const uint NoCache = 0x200;
+    const uint WriteCombine = 0x400;
+    const uint Mapped = 0x40000;
 
     [StructLayout(LayoutKind.Sequential)]
     struct Region
@@ -299,7 +447,7 @@ public sealed partial class LiveScores
     static extern bool CloseHandle(nint handle);
 
     [DllImport("kernel32.dll")]
-    static extern int VirtualQueryEx(nint process, nint address, out Region region, int length);
+    static extern nint VirtualQueryEx(nint process, nint address, out Region region, nint length);
 
     [DllImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -307,10 +455,15 @@ public sealed partial class LiveScores
         nint process,
         nint address,
         byte[] buffer,
-        int size,
+        nint size,
         out nint read
     );
 }
+
+/// <summary>What a followed table was seen to score.</summary>
+/// <param name="Games">Each one-player game's score.</param>
+/// <param name="Listed">Entries seen on the high score list meanwhile, some since pushed off it.</param>
+public sealed record LiveSession(IReadOnlyList<long> Games, IReadOnlyList<HighScore> Listed);
 
 /// <summary>
 /// Turns the score as read over and over into one score per game. A number counts once it has held still, and a
@@ -322,10 +475,13 @@ public sealed class GameFinals(long before)
     const int Held = 3; // readings, half a second apart
 
     readonly List<long> finals = [];
-    long seen = -1;
+    long? seen;
+    long? held;
     int times;
     long game;
+    bool several; // more than one player, until a one-player game starts
 
+    /// <param name="score">Player 1's; -1 while more than one player is playing.</param>
     public void Read(long score)
     {
         if (score != seen)
@@ -334,7 +490,25 @@ public sealed class GameFinals(long before)
             return;
         }
 
-        if (++times != Held || (game == 0 && finals.Count == 0 && score == before))
+        if (++times != Held)
+        {
+            return;
+        }
+
+        held = score;
+        if (score < 0)
+        {
+            (game, several) = (0, true); // player 1's part of it isn't a game of their own
+            return;
+        }
+
+        if (several && score != 0)
+        {
+            return;
+        }
+
+        several = false;
+        if (game == 0 && finals.Count == 0 && score == before)
         {
             return;
         }
@@ -346,6 +520,9 @@ public sealed class GameFinals(long before)
 
         game = score;
     }
+
+    /// <summary>The readings end with what the score file holds.</summary>
+    public bool Ends(long saved) => saved == seen || saved == held;
 
     public IReadOnlyList<long> Done() => game > 0 ? [.. finals, game] : [.. finals];
 }

@@ -17,7 +17,7 @@ Other people who play here can send their scores too: see [Profiles](profiles.md
 
 ## What gets sent
 
-When you quit a Visual Pinball table, the app compares its high scores with those from before the game. New ones entered with your initials are sent to every gameroom that has the table. A score too low for the table's list, which the machine asks no initials for, is sent too, for the [profile](profiles.md) that is playing. That works for one-player games. If there are several, only the best goes, unless the gameroom's game keeps several scores from each player.
+When you quit a Visual Pinball table, the app compares its high scores with those from before the game. New ones entered with your initials are sent to every gameroom that has the table. A score too low for the table's list, which the machine asks no initials for, is sent too (the best one, where the app can follow each game), for the [profile](profiles.md) that is playing. That works for one-player games. If there are several, only the best goes, unless the gameroom's game keeps several scores from each player.
 
 These aren't sent:
 

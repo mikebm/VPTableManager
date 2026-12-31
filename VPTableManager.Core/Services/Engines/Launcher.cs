@@ -308,6 +308,11 @@ public static class Launcher
             throw;
         }
         scores?.Watch(proc);
+        if (live == null)
+        {
+            LiveScores.Forget(proc);
+        }
+
         live?.Watch(proc);
         iscored?.Watch(proc, live);
         VrRoomSwitch.RestoreOnExit(proc, roomSwitchLaunch, fixPupRoot, PlaySession.Log);

@@ -81,7 +81,7 @@ public sealed partial class IScoredSession
                     vpx?.WaitForExit();
                 }
 
-                if (SendAsync(live?.Games()).GetAwaiter().GetResult())
+                if (SendAsync(live?.Session()).GetAwaiter().GetResult())
                 {
                     IScoredOutbox.ResendAsync(settings, logAll).GetAwaiter().GetResult();
                 }
@@ -98,7 +98,7 @@ public sealed partial class IScoredSession
     }
 
     /// <summary>False when iScored couldn't be reached, and scores were left for later.</summary>
-    async Task<bool> SendAsync(IReadOnlyList<long>? games)
+    async Task<bool> SendAsync(LiveSession? live)
     {
         var afterAll = HighScores.TakeSnapshots(table);
         if (afterAll is not [{ Scores.Count: > 0 } after, ..])
@@ -116,7 +116,7 @@ public sealed partial class IScoredSession
             return true;
         }
 
-        var played = GameScores.Of(this.before, afterAll, profiles, current, games);
+        var played = GameScores.Of(this.before, afterAll, profiles, current, live);
         var mine = played.Where(x => IScored.Sends(x.Player)).GroupBy(x => x.Player).ToList();
         if (mine.Count == 0)
         {

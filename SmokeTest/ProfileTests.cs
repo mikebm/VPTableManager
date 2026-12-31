@@ -203,7 +203,7 @@ public sealed class ProfileTests
             [Shot(400, Factory)],
             UserProfiles.All(s),
             owner,
-            [900, 400]
+            new LiveSession([900, 400], [])
         );
         Assert.Equal(900, Assert.Single(scores).Score.Score);
     }
@@ -221,11 +221,48 @@ public sealed class ProfileTests
             "HighScore3=0",
             "WaffleScore1=999999999",
             "[other]",
-            "HighScore1=5",
+            "Credits=1",
         ]);
         Assert.Equal(
             [("MBM", 6_670_200L), ("AAA", 100L)],
             scores.Select(x => (x.Initials, x.Score))
         );
+    }
+
+    [Fact]
+    public void Player_ones_part_of_a_game_with_others_is_not_their_game()
+    {
+        var games = new GameFinals(before: 0);
+        foreach (var score in new long[] { 0, 500, -1, 0, 300 })
+        {
+            games.Read(score);
+            games.Read(score);
+            games.Read(score);
+        }
+
+        Assert.Equal([300], games.Done());
+        Assert.True(games.Ends(300));
+        Assert.False(games.Ends(999));
+    }
+
+    [Fact]
+    public void An_entry_pushed_off_the_list_stays_with_whoever_entered_it()
+    {
+        var s = Settings();
+        var owner = UserProfiles.Current(s)!;
+        var scores = GameScores.Of(
+            [Shot(0, Factory)],
+            [Shot(400_000, Factory, new HighScore("First", "BOB", 400_000))],
+            UserProfiles.All(s),
+            owner,
+            new LiveSession([350_000], [new("Second", "BOB", 350_000)])
+        );
+        Assert.Empty(scores);
+    }
+
+    [Fact]
+    public void Two_saved_lists_in_one_file_are_neither_tables()
+    {
+        Assert.Empty(HighScores.ScriptScores(["[a]", "HighScore1=5", "[b]", "HighScore1=9"]));
     }
 }

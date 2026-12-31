@@ -326,7 +326,8 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
             PlaySession.Log($"table exited: {Path.GetFileName(path)}");
             TableRunning = false;
             TrySaveStats(st => st.AddTime(path, DateTime.Now - started));
-            RecordScore(item.Table, scoresBefore, player, LiveScores.Of(proc));
+            var seen = await Task.Run(() => LiveScores.Of(proc));
+            RecordScore(item.Table, scoresBefore, player, seen);
             item.ApplyStats(App.Library.Stats);
             App.Library.TablePlayed(item);
             App.Status.Text = $"Finished {item.Title}. Pick your next table.";
@@ -377,7 +378,7 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
         InstalledTable table,
         IReadOnlyList<HighScores.Snapshot> before,
         Profile? player,
-        IReadOnlyList<long> games
+        LiveSession? played
     )
     {
         var scores = GameScores.Of(
@@ -385,7 +386,7 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
             HighScores.TakeSnapshots(table),
             UserProfiles.All(Settings),
             player,
-            games
+            played
         );
         if (scores.Count > 0)
         {

@@ -7,13 +7,13 @@ public sealed record ProfileScore(Profile Player, HighScore Score);
 public static class GameScores
 {
     /// <param name="current">Who was playing when the table started; null for a guest.</param>
-    /// <param name="games">Each game's score, when they were followed as they were played (<see cref="LiveScores"/>).</param>
+    /// <param name="played">What was seen while they were played (<see cref="LiveScores"/>).</param>
     public static IReadOnlyList<ProfileScore> Of(
         IReadOnlyList<HighScores.Snapshot> before,
         IReadOnlyList<HighScores.Snapshot> after,
         IReadOnlyList<Profile> profiles,
         Profile? current,
-        IReadOnlyList<long>? games = null
+        LiveSession? played = null
     )
     {
         if (
@@ -25,7 +25,15 @@ public static class GameScores
         }
 
         // With no list to compare with, the machine's own entries would look new.
-        var added = had.Scores.Count > 0 ? IScoredSession.Added(had.Scores, now.Scores) : [];
+        // A list whose best has gone down was reset: what's on it wasn't made now.
+        var reset =
+            now.Scores.Count > 0
+            && had.Scores.Count > 0
+            && now.Scores.Max(x => x.Score) < had.Scores.Max(x => x.Score);
+        var added =
+            had.Scores.Count > 0 && !reset
+                ? IScoredSession.Added(had.Scores, [.. now.Scores, .. played?.Listed ?? []])
+                : [];
         List<ProfileScore> result = [];
         foreach (var score in added)
         {
@@ -52,7 +60,9 @@ public static class GameScores
                         )
                     )
                 );
-            var best = (games ?? [])
+            // A number already on the list before may be the machine showing it, not a game.
+            var best = (played?.Games ?? [])
+                .Where(score => had.Scores.All(x => x.Score != score))
                 .Append(HighScores.NewLastScore(before, after) ?? 0)
                 .Where(score => score > 0 && !Taken(score))
                 .DefaultIfEmpty()

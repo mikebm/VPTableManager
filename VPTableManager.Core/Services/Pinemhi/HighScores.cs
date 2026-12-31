@@ -262,28 +262,38 @@ public static partial class HighScores
     }
 
     /// <summary>From the map's game_state (for tests). 0 when it has none, or more than one player played.</summary>
-    public static long DecodeLastScore(string mapJson, string? platformJson, byte[] nv)
+    public static long DecodeLastScore(string mapJson, string? platformJson, byte[] nv) =>
+        Math.Max(0, LastScoreDecoder(mapJson, platformJson)(nv) ?? 0);
+
+    /// <summary>
+    /// The same with the map parsed once, for reading over and over, and saying why there's no score: -1 when more
+    /// than one player is playing, null when the map's place for it isn't in the saved memory.
+    /// </summary>
+    internal static Func<byte[], long?> LastScoreDecoder(string mapJson, string? platformJson)
     {
         if (
             JsonNode.Parse(mapJson) is not JsonObject map
             || map["game_state"]?["scores"] is not JsonArray { Count: > 0 } scores
         )
         {
-            return 0;
+            return _ => null;
         }
 
         var meta = map["_metadata"] as JsonObject ?? new JsonObject();
         var platform = platformJson == null ? null : JsonNode.Parse(platformJson) as JsonObject;
-        var mem = new Memory(platform, meta, nv);
-        if (
-            map["game_state"]?["player_count"] is JsonObject count && Number(count, mem) is > 1
-            || scores.Skip(1).OfType<JsonObject>().Any(p => Number(p, mem) is > 0)
-        )
+        return nv =>
         {
-            return 0;
-        }
+            var mem = new Memory(platform, meta, nv);
+            if (
+                map["game_state"]?["player_count"] is JsonObject count && Number(count, mem) is > 1
+                || scores.Skip(1).OfType<JsonObject>().Any(p => Number(p, mem) is > 0)
+            )
+            {
+                return -1;
+            }
 
-        return scores[0] is JsonObject first ? Number(first, mem) ?? 0 : 0;
+            return scores[0] is JsonObject first ? Number(first, mem) : null;
+        };
     }
 
     /// <summary>Same, from a ROM name and nv file path (for tests).</summary>
@@ -343,26 +353,27 @@ public static partial class HighScores
 
     /// <summary>
     /// The high score list a script saves the usual way, as HighScore1 with HighScore1Name and so on, best first.
-    /// The first section that has one.
+    /// Empty when more than one section has a list: there's no telling which is the table's.
     /// </summary>
     public static IReadOnlyList<HighScore> ScriptScores(IEnumerable<string> lines)
     {
-        Dictionary<string, string> values = new(StringComparer.OrdinalIgnoreCase);
+        List<Dictionary<string, string>> sections = [new(StringComparer.OrdinalIgnoreCase)];
         foreach (var line in lines)
         {
             if (line.TrimStart().StartsWith('['))
             {
-                if (values.Keys.Any(k => ScriptScoreKey().IsMatch(k)))
-                {
-                    break;
-                }
-
-                values.Clear();
+                sections.Add(new(StringComparer.OrdinalIgnoreCase));
             }
             else if (line.Split('=', 2) is [var key, var value])
             {
-                values[key.Trim()] = value.Trim();
+                sections[^1][key.Trim()] = value.Trim();
             }
+        }
+
+        var lists = sections.Where(x => x.Keys.Any(k => ScriptScoreKey().IsMatch(k))).ToList();
+        if (lists is not [var values])
+        {
+            return [];
         }
 
         var entries =
