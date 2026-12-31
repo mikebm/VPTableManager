@@ -54,6 +54,10 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
     [ObservableProperty]
     public partial bool DesktopBloomOff { get; set; }
 
+    /// <summary>VR play draws nothing on the monitors.</summary>
+    [ObservableProperty]
+    public partial bool VrDesktopDisplayOff { get; set; }
+
     /// <summary>A table's hand-set VR room switch is turned on for VR play and off for desktop play.</summary>
     [ObservableProperty]
     public partial bool AutoVrRoom { get; set; }
@@ -82,6 +86,9 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
     partial void OnDesktopBloomOffChanged(bool value) =>
         SaveSetting(s => s.DesktopBloomOff = value);
 
+    partial void OnVrDesktopDisplayOffChanged(bool value) =>
+        SaveSetting(s => s.VrDesktopDisplayOff = value);
+
     partial void OnAutoVrRoomChanged(bool value) => SaveSetting(s => s.AutoVrRoom = value);
 
     partial void OnOfferTableFixesChanged(bool value)
@@ -104,6 +111,7 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
         UseDisplayPlugins = s.UseDisplayPlugins;
         VrAutoBackglass = s.VrAutoBackglass;
         DesktopBloomOff = s.DesktopBloomOff;
+        VrDesktopDisplayOff = s.VrDesktopDisplayOff;
         AutoVrRoom = s.AutoVrRoom;
         OfferTableFixes = s.OfferTableFixes;
         Mode = s.CurrentPlayMode;

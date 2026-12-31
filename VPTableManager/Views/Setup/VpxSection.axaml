@@ -178,6 +178,9 @@
             <CheckBox IsEnabled="{Binding App.Play.ApplyVpxSettings}" IsChecked="{Binding App.Play.DesktopBloomOff}"
                       Content="Turn off VPX's bloom (the glow around bright lights) in desktop play"
                       ToolTip.Tip="Sets VPX's Force Bloom Off for every desktop launch: a little faster on slow graphics cards, and lights look crisper. Off: VPX's own setting decides. VR play has a separate Bloom setting under VPX GRAPHICS IN VR." />
+            <CheckBox IsEnabled="{Binding App.Play.ApplyVpxSettings}" IsChecked="{Binding App.Play.VrDesktopDisplayOff}"
+                      Content="Don't draw the table on your monitors in VR play"
+                      ToolTip.Tip="Sets VPX's VR Desktop Display to Disabled for every VR launch: the table is only drawn in the headset, not also on monitors you can't see. Off: VPX's own setting decides." />
             <CheckBox IsChecked="{Binding App.Play.AutoVrRoom}"
                       Content="Turn on a table's VR room for VR play, and off for desktop play (recommended)"
                       ToolTip.Tip="Some tables have a VR room switch at the top of their script (VRRoom = 0) instead of noticing VR themselves, so in the headset they play with no cabinet and often too dark (The Getaway, Batman 66, Monster Bash). Play in VR turns it on and DESKTOP turns it off, using a copy of the script beside the table; the .vpx isn't changed. Off: tables play as they came." />

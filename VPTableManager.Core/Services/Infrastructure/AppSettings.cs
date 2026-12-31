@@ -239,6 +239,12 @@ public sealed class AppSettings
     public bool DesktopBloomOff { get; set; }
 
     /// <summary>
+    /// VR play sets VPX's desktop display to Disabled ([PlayerVR] DesktopDisplay = 0) for each launch: nothing is
+    /// drawn on the monitors, only in the headset. Off: VPX's own setting decides.
+    /// </summary>
+    public bool VrDesktopDisplayOff { get; set; }
+
+    /// <summary>
     /// VR play uses the VR graphics panel's settings (render scale, AA, reflections…) on top of the player's own
     /// VPinballX.ini. Off: those are left out of every VR launch, so VPX's own graphics settings decide; the panel's
     /// values are kept for turning it back on (<see cref="VpxIniLayers"/>).

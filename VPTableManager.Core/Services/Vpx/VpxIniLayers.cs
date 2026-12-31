@@ -373,6 +373,11 @@ public static class VpxIniLayers
             yield return ("Player", "ForceBloomOff", "1");
         }
 
+        if (mode == PlayMode.Vr && s.VrDesktopDisplayOff)
+        {
+            yield return ("PlayerVR", "DesktopDisplay", "0");
+        }
+
         // On a cabinet the buttons and toys are what's felt, not the headset's controllers. DOF is a separate
         // setting and isn't touched.
         if (mode == PlayMode.Vr && s.NoRumbleWithBoard && CabinetBoardPluggedIn())
