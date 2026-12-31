@@ -23,7 +23,8 @@ public static class LobbyCommand
                 );
             if (cabinet && AppSettings.Load() is { CabinetUsesVpxFrontend: true } settings)
             {
-                RunVpxFrontend(settings);
+                ProfilePlayer.BackToOwner();
+                RunVpxFrontend(AppSettings.Load());
                 return 0;
             }
 
@@ -43,6 +44,7 @@ public static class LobbyCommand
                 return 0;
             }
 
+            ProfilePlayer.BackToOwner(); // only now that a lobby is starting
             using var lobby = LobbyRunner.Start(program, dotnetRoot, cabinet);
             return 0;
         }

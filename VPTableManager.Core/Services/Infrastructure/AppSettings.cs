@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace VPTableManager.Services;
@@ -320,6 +321,39 @@ public sealed class AppSettings
 
     /// <summary>The in-table leaderboard panel in VR: "Left" or "Right" of the table, or "Off".</summary>
     public string PinemhiPanel { get; set; } = "Off";
+
+    /// <summary>New high scores go to the player's iScored gamerooms (<see cref="IScored"/>), and their boards show.</summary>
+    public bool IScoredEnabled { get; set; }
+
+    /// <summary>Gamerooms, by the name in their address (iscored.info/Name).</summary>
+    public List<string> IScoredRooms { get; set; } = [];
+
+    /// <summary>The name scores are sent under.</summary>
+    public string IScoredName { get; set; } = "";
+
+    /// <summary>What the player enters on a machine, to tell their scores from others'; several with commas between.</summary>
+    public string IScoredInitials { get; set; } = "";
+
+    // ---- Profiles (UserProfiles). The owner's name, initials and scoreboard name are the three settings above and this. ----
+
+    public string OwnerName { get; set; } = "";
+
+    /// <summary>The owner's HomeTeam player, or "" without Stern achievements.</summary>
+    public string OwnerHomeTeam { get; set; } = "";
+
+    /// <summary>HomeTeam's players were made into profiles (<see cref="ProfilePlayer.Import(AppSettings)"/>), once.</summary>
+    public bool HomeTeamImported { get; set; }
+
+    public List<Profile> AddedProfiles { get; set; } = [];
+
+    /// <summary>Removed with their scores kept: adding the same initials again brings them back.</summary>
+    public List<Profile> RemovedProfiles { get; set; } = [];
+
+    /// <summary>Who is playing: a profile's id, <see cref="UserProfiles.GuestId"/>, or "" for the owner.</summary>
+    public string CurrentProfile { get; set; } = "";
+
+    // As last read or written: a save that didn't change it keeps a switch the lobby or manager made since.
+    string _profileOnDisk = "";
 
     /// <summary>
     /// The Pinball Lobby's fallback for attract music: a ROM table you stop on that has no music yet (not generated ahead
@@ -731,7 +765,70 @@ public sealed class AppSettings
         s.SourcePath = path;
         // PINemHi installed by the app is in its data folder, and the setting holds the full path.
         s.PinemhiDir = FromOldDataFolder(s.PinemhiDir);
+        s._profileOnDisk = s.CurrentProfile;
         return s;
+    }
+
+    /// <summary>
+    /// Reads who is playing, and the profiles, as another process (the manager, the lobby) last saved them. True when
+    /// something changed.
+    /// </summary>
+    public bool ReloadProfiles()
+    {
+        var saved = LoadFrom(SourcePath ?? DefaultPath);
+        if (saved.Unreadable)
+        {
+            return false;
+        }
+
+        string Read(AppSettings s) =>
+            JsonSerializer.Serialize(
+                new object?[]
+                {
+                    s.CurrentProfile,
+                    s.OwnerName,
+                    s.OwnerHomeTeam,
+                    s.HomeTeamImported,
+                    s.IScoredName,
+                    s.IScoredInitials,
+                    s.AddedProfiles,
+                    s.RemovedProfiles,
+                }
+            );
+        if (Read(saved) == Read(this))
+        {
+            return false;
+        }
+
+        CurrentProfile = _profileOnDisk = saved.CurrentProfile;
+        OwnerName = saved.OwnerName;
+        OwnerHomeTeam = saved.OwnerHomeTeam;
+        HomeTeamImported = saved.HomeTeamImported;
+        IScoredName = saved.IScoredName;
+        IScoredInitials = saved.IScoredInitials;
+        AddedProfiles = saved.AddedProfiles;
+        RemovedProfiles = saved.RemovedProfiles;
+        return true;
+    }
+
+    static string? ProfileIn(string path)
+    {
+        try
+        {
+            return PlayStats.ReadShared(path) is { } text
+                ? JsonNode.Parse(text)?[nameof(CurrentProfile)]?.GetValue<string>()
+                : null;
+        }
+        catch (Exception e)
+            when (e
+                    is IOException
+                        or UnauthorizedAccessException
+                        or JsonException
+                        or InvalidOperationException
+            )
+        {
+            return null;
+        }
     }
 
     /// <summary>Written beside the file and swapped in, so a crash or power cut mid-save leaves the old settings whole.</summary>
@@ -742,10 +839,14 @@ public sealed class AppSettings
             return;
         }
 
-        SafeFile.WriteAllText(
-            SourcePath ?? DefaultPath,
-            JsonSerializer.Serialize(this, JsonDefaults.Indented)
-        );
+        var path = SourcePath ?? DefaultPath;
+        if (CurrentProfile == _profileOnDisk && ProfileIn(path) is { } switched)
+        {
+            CurrentProfile = switched;
+        }
+
+        SafeFile.WriteAllText(path, JsonSerializer.Serialize(this, JsonDefaults.Indented));
+        _profileOnDisk = CurrentProfile;
     }
 }
 

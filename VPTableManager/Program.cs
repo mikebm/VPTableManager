@@ -52,6 +52,7 @@ static class Program
 
         StartupLog.Begin();
         RecordExePath();
+        ProfilePlayer.BackToOwner();
         try
         {
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

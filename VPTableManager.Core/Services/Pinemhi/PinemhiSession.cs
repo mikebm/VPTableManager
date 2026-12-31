@@ -25,6 +25,15 @@ public sealed record PinemhiLaunch(
 )
 {
     /// <summary>
+    /// Nothing is sent for this game (a guest, a profile without an account): a monitor the player keeps running is
+    /// stopped for it, so it doesn't send the score either.
+    /// </summary>
+    public bool Silent { get; init; }
+
+    /// <summary>The account to send under for this game, when it isn't the one in PINemHi's settings.</summary>
+    public (string Name, string Code)? Account { get; init; }
+
+    /// <summary>
     /// Before VPX starts: adds or removes the table's panel to match the settings, and says what the launch needs
     /// (null when PINemHi takes no part in it). Never throws: a table starts whether or not this works.
     /// </summary>
@@ -44,7 +53,15 @@ public sealed record PinemhiLaunch(
 
         try
         {
+            // A guest, or a profile with no account, sends nothing.
+            var player = UserProfiles.Current(s);
+            (string, string)? account = player
+                is { IsOwner: false, PinemhiName.Length: > 0, PinemhiCode.Length: > 0 }
+                ? (player.PinemhiName, player.PinemhiCode)
+                : null;
             var wanted = table != null && Pinemhi.EnabledFor(s, table);
+            // The panel stays or goes by the table's setting; who plays only decides whether anything is sent.
+            var sends = player is { IsOwner: true } || account != null;
             string? rom = null,
                 title = null,
                 romless = null;
@@ -91,9 +108,27 @@ public sealed record PinemhiLaunch(
                 return null;
             }
 
+            PinemhiLaunch? Quiet() =>
+                s.PinemhiEnabled && Pinemhi.IsInstall(s.PinemhiDir)
+                    ? new PinemhiLaunch(s.PinemhiDir, "", null, null, null, Code: code)
+                    {
+                        Silent = true,
+                    }
+                    : null;
+            if (!sends)
+            {
+                return Quiet();
+            }
+
             if (title == null)
             {
-                return romless == null ? null : Romless(s, vpx, romless, log, code);
+                if (romless != null && Romless(s, vpx, romless, log, code) is { } plain)
+                {
+                    return plain with { Account = account };
+                }
+
+                // Nothing is sent for another profile: the owner's own monitor mustn't send it either.
+                return account != null ? Quiet() : null;
             }
 
             var builtIn = s.UseBuiltInPinmame;
@@ -127,13 +162,10 @@ public sealed record PinemhiLaunch(
                         PinemhiTable.PanelNameIn(vpx)
                     )
                     : null;
-            return new PinemhiLaunch(
-                s.PinemhiDir,
-                rom!,
-                builtIn ? title : null,
-                Ascii(nvram),
-                spec
-            );
+            return new PinemhiLaunch(s.PinemhiDir, rom!, builtIn ? title : null, Ascii(nvram), spec)
+            {
+                Account = account,
+            };
         }
         catch (Exception e)
         {
@@ -376,6 +408,12 @@ public sealed class PinemhiSession
 
     void Session(PinemhiLaunch launch, Action<string> log)
     {
+        if (launch.Silent)
+        {
+            SitOut(launch.Dir, log);
+            return;
+        }
+
         // One from another folder is another install the player runs; two would fight over the same window.
         if (Monitors().Any(m => !SameFolder(m.Dir, launch.Dir)))
         {
@@ -399,7 +437,13 @@ public sealed class PinemhiSession
         try
         {
             StopMonitors(launch.Dir); // it reads its settings when it starts
-            Pinemhi.ApplySettings(launch.Dir, launch.NvramDir, restart, launch.UserDir);
+            Pinemhi.ApplySettings(
+                launch.Dir,
+                launch.NvramDir,
+                restart,
+                launch.UserDir,
+                launch.Account
+            );
             var logPath = Pinemhi.LogPath(launch.Dir);
             // The player's log stays as it is; only what is added from here on is read as this game's.
             var from = LogLength(logPath);
@@ -491,6 +535,46 @@ public sealed class PinemhiSession
             if (restart)
             {
                 StartAgain(launch.Dir, log);
+            }
+        }
+    }
+
+    /// <summary>A game nothing is sent for: the player's own monitor is off while it runs.</summary>
+    void SitOut(string dir, Action<string> log)
+    {
+        var theirs = Monitors().Any(m => SameFolder(m.Dir, dir));
+        if (Monitors().Any(m => !SameFolder(m.Dir, dir)))
+        {
+            log(
+                "PINemHi: a monitor from another folder is running, and it may send this game's score"
+            );
+        }
+
+        if (theirs)
+        {
+            StopMonitors(dir);
+        }
+
+        try
+        {
+            ready.Set();
+            started.Wait();
+            while (vpx != null && !vpx.WaitForExit(200))
+            {
+                Pump();
+            }
+
+            if (vpx != null)
+            {
+                Thread.Sleep(3000); // PinMAME has written the nvram
+            }
+        }
+        finally
+        {
+            CloseRomsub(log); // left running, it may pass the score on
+            if (theirs)
+            {
+                StartAgain(dir, log);
             }
         }
     }

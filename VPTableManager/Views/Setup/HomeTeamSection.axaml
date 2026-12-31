@@ -11,7 +11,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="16 · SCORES" />
+          <TextBlock Classes="eyebrow" Text="17 · SCORES" />
           <TextBlock Classes="display" FontSize="42" Text="Stern Achievements" />
           <TextBlock Classes="body" TextWrapping="Wrap"
                      Text="The achievements of the real machines, for Stern SPIKE 2 tables that run with VPMU. It works like Stern's Insider Connected, but everything is kept on this PC, and nothing goes to Stern's app or website. It's done by HomeTeam, a free plugin for Visual Pinball X made by bennball3." />
@@ -38,30 +38,8 @@
           <StackPanel Spacing="10">
             <TextBlock Classes="h2" Text="2. Players" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="Player 1 is the one the game signs in. With more than one player, the Pinball Lobby asks who is playing before a table with achievements starts." />
-            <ItemsControl ItemsSource="{Binding Players}" IsEnabled="{Binding CanEditPlayers}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:HomeTeamPlayerRow">
-                  <Grid ColumnDefinitions="*,90,130,Auto,Auto" Margin="0,0,0,6">
-                    <TextBox Text="{Binding Name}" MaxLength="30" PlaceholderText="Name" />
-                    <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding Initials}" MaxLength="3" PlaceholderText="Initials" />
-                    <ComboBox Grid.Column="2" Margin="8,0,0,0" HorizontalAlignment="Stretch" ItemsSource="{Binding Colors}" SelectedItem="{Binding Color}"
-                              ToolTip.Tip="The player's colour in the game's player menu (Home Team)" />
-                    <RadioButton Grid.Column="3" Margin="12,0,0,0" Content="Player 1" GroupName="homeTeamDefault" IsChecked="{Binding IsDefault}" />
-                    <Button Grid.Column="4" Classes="small danger" Margin="12,0,0,0" VerticalAlignment="Center" Content="REMOVE"
-                            Command="{Binding $parent[ItemsControl].((vm:HomeTeamViewModel)DataContext).RemovePlayerCommand}" CommandParameter="{Binding}" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <WrapPanel>
-              <Button Classes="small" Content="ADD A PLAYER" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding AddPlayerCommand}" IsEnabled="{Binding CanEditPlayers}" />
-              <Button Classes="small" Content="RELOAD" Margin="0,0,8,0" VerticalAlignment="Center" Command="{Binding ReloadPlayersCommand}"
-                      ToolTip.Tip="Read the players again. Changes you haven't saved are lost." />
-              <Button Content="SAVE" Command="{Binding SavePlayersCommand}" IsEnabled="{Binding CanEditPlayers}" />
-            </WrapPanel>
-            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding PlayersStatus}"
-                       IsVisible="{Binding PlayersStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                       Text="The players are your profiles. Tick Stern achievements on a profile to give them a HomeTeam player. The one picked at the top of the window is the one the game signs in." />
+            <Button Classes="small" HorizontalAlignment="Left" Content="PROFILES" Command="{Binding App.OpenSetupCommand}" CommandParameter="profiles" />
           </StackPanel>
         </Border>
 

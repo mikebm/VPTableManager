@@ -128,9 +128,7 @@ public static partial class HomeTeam
         string? problem = null;
         try
         {
-            foreach (
-                var line in EndOf(Path.Combine(dir, "vpmu-net.log")).Split('\n')
-            )
+            foreach (var line in EndOf(Path.Combine(dir, "vpmu-net.log")).Split('\n'))
             {
                 if (ProblemRegex().Match(line) is { Success: true } m)
                 {
@@ -414,14 +412,7 @@ public static partial class HomeTeam
         };
         foreach (
             var arg in (string[])
-                [
-                    "-NoProfile",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-File",
-                    DashboardScript(dir),
-                    action,
-                ]
+                ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", DashboardScript(dir), action]
         )
         {
             psi.ArgumentList.Add(arg);
@@ -466,7 +457,15 @@ public static partial class HomeTeam
     /// </summary>
     public static IReadOnlyList<HomeTeamPlayer> PlayersToAsk(AppSettings s, TableManifest table)
     {
-        if (!IsOn(s) || TitleFor(table) == null || Data(s) is not { } data)
+        // With profiles, or a guest, the current pick says who is playing.
+        if (
+            UserProfiles.Any(s)
+            || s.HomeTeamImported
+            || s.CurrentProfile == UserProfiles.GuestId
+            || !IsOn(s)
+            || TitleFor(table) == null
+            || Data(s) is not { } data
+        )
         {
             return [];
         }

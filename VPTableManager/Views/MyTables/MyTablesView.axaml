@@ -88,7 +88,7 @@
                     Command="{Binding ClearInstalledSearchCommand}" />
           </TextBox.InnerRightContent>
         </TextBox>
-        <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding InstalledCollections}" SelectedItem="{Binding InstalledCollectionChoice}" MinWidth="190" MaxDropDownHeight="520" Margin="0,0,8,8" VerticalAlignment="Center"
+        <ComboBox Height="38" Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding InstalledCollections}" SelectedItem="{Binding InstalledCollectionChoice}" MinWidth="190" MaxDropDownHeight="520" Margin="0,0,8,8" VerticalAlignment="Center"
                   ToolTip.Tip="Your own collections, then smart ones that fill themselves (Never played, New this month … and ones you save). All are filters in the Pinball Lobby too (B / Tab)">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:CollectionOption">
@@ -111,8 +111,12 @@
         <Button Classes="small" Content="DELETE" Margin="0,0,12,8" VerticalAlignment="Center"
                 ToolTip.Tip="Deletes the collection only; your tables stay installed"
                 IsVisible="{Binding CanEditCollection}" Command="{Binding DeleteCollectionCommand}" />
-        <ToggleButton Classes="lamp" Content="★" IsChecked="{Binding InstalledFavourites}" Margin="0,0,12,8" VerticalAlignment="Center"
-                      ToolTip.Tip="Only your favourites" />
+        <ToggleButton Classes="lamp" IsChecked="{Binding InstalledFavourites}" Margin="0,0,12,8" VerticalAlignment="Center"
+                      Width="44" Height="38" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      ToolTip.Tip="Only your favourites">
+          <!-- Drawn: a "★" character comes from a fallback font, small and off centre. -->
+          <PathIcon Data="M10,0 L12.9,6.2 19.5,7 14.6,11.6 15.9,18.2 10,14.9 4.1,18.2 5.4,11.6 0.5,7 7.1,6.2 Z" Width="20" Height="19" />
+        </ToggleButton>
         <Button Content="{Binding FiltersLabel}" Classes.active="{Binding HasFilterChips}" Margin="0,0,12,8" VerticalAlignment="Center"
                 ToolTip.Tip="Engine, maker, era, type, theme and status">
           <Button.Flyout>

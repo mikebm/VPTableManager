@@ -10,6 +10,9 @@ public sealed partial class ScoreBoard(string tab, string updated, IReadOnlyList
 {
     public string Tab { get; } = tab;
 
+    /// <summary><see cref="LeaderboardPage.Id"/>.</summary>
+    public string Id { get; init; } = "";
+
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdated))]
     public partial string Updated { get; set; } = updated;
 
@@ -41,7 +44,8 @@ public sealed partial class ScoreBoard(string tab, string updated, IReadOnlyList
 public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boards)
 {
     const string WorldTab = "WORLD TOP 10";
-    const string WorldNote = "World scores come from pinemhi.com, looked up when you open this window.";
+    const string WorldNote =
+        "World scores come from pinemhi.com, looked up when you open this window.";
     const string PinemhiNote = "PINemHi updates this when you play the table.";
 
     public const string AchievementsTab = "ACHIEVEMENTS";
@@ -88,13 +92,12 @@ public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boa
         [
             .. pages.Select(p => new ScoreBoard(
                 // "PINemHi: your best" → "YOUR BEST"; its "world best" is the world tab.
-                p.Title == "PINemHi: world best"
-                    ? WorldTab
-                    : p.Title[(p.Title.IndexOf(':') + 1)..].Trim().ToUpperInvariant(),
+                TabOf(p),
                 Leaderboards.When(p),
                 p.Rows.Count > 0 ? p.Rows : ScoreRows.Board(p.Lines)
             )
             {
+                Id = p.Id,
                 Parts = p.Parts,
                 Part = p.Parts.FirstOrDefault(),
                 Note =
@@ -116,6 +119,24 @@ public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boa
         }
 
         return new(table, boards);
+    }
+
+    static string TabOf(LeaderboardPage p) =>
+        p.Title == "PINemHi: world best"
+            ? WorldTab
+            : p.Title[(p.Title.IndexOf(':') + 1)..].Trim().ToUpperInvariant();
+
+    /// <summary>Newer copies of boards with an id that are in the window.</summary>
+    public void Update(IReadOnlyList<LeaderboardPage> pages)
+    {
+        foreach (var p in pages)
+        {
+            if (Boards.FirstOrDefault(b => b.Id == p.Id) is { } board)
+            {
+                board.Rows = p.Rows;
+                board.Updated = Leaderboards.When(p);
+            }
+        }
     }
 
     /// <summary>pinemhi.com's answer; a failure leaves an earlier download on show.</summary>

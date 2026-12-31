@@ -7,7 +7,7 @@ HomeTeam is a separate program, not part of VP Table Manager, and you choose whe
 ## Set it up
 
 1. In **Setup → Stern Achievements**, click **GET HOMETEAM**. Its page on mega.nz opens in your browser. Click Download there, and the app installs the file when it's saved. It's about 150 MB. If you have the file already, click **I HAVE THE FILE…** instead. VPX has to be closed.
-2. Under **Players**, enter your name and initials (1 to 3 letters), and click **SAVE**. Add a player for everyone who plays.
+2. In **Setup → Profiles**, tick **Stern achievements** for yourself, and for anyone else who plays. See [Profiles](profiles.md).
 3. Tick **Turn achievements on in each game**. The app also asks this the first time you start a Stern SPIKE 2 table from My Tables. The app turns achievements on the first time you start each table, from My Tables or the Pinball Lobby. It does this once in each game. For a table you've never played, it runs the game for about 10 seconds first, without a window or sound, because a game makes its settings file the first time it runs.
 
 To turn them on or off in one game, click **⋯ → Scores & achievements → Turn achievements on** (or **off**) on its card in **My Tables**. A game you turned off stays off, and the achievements you have are kept.
@@ -20,9 +20,11 @@ The plugin is on for the tables it supports when you start them from the app. To
 
 ## Players
 
-**Player 1** is the one the game signs in. You choose them in **Setup → Stern Achievements**. With more than one player, the Pinball Lobby asks who is playing before a table with achievements starts: move to the name and press play. Menu, Exit or Esc goes back. The player you pick stays player 1 until you pick another.
+HomeTeam's players are your [profiles](profiles.md). The profile picked at the top of the window, or in the Pinball Lobby, is the one the game signs in. A guest, and a profile without **Stern achievements**, play as a HomeTeam player called Guest.
 
-Players can only be changed while no table is running. Removing a player deletes their achievements, progress and saved games in every game. Their scores stay. HomeTeam's files are copied to its `data\backups` folder before each change.
+The first time the app finds HomeTeam, its players become profiles: player 1 is you. A player added later in HomeTeam's dashboard is listed in **Setup → Profiles**, with **ADD AS PROFILE**.
+
+Players can only be changed while no table is running. Removing a profile keeps its achievements unless you tick **Also delete their achievements**. HomeTeam's files are copied to its `data\backups` folder before each change.
 
 ## Seeing your achievements
 

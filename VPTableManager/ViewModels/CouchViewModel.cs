@@ -290,6 +290,9 @@ public sealed partial class CouchViewModel(MainViewModel app) : ChildViewModel(a
             case CabinetAction.Play:
                 PlaySelected();
                 break;
+            case CabinetAction.Profile:
+                App.Profiles.Next();
+                break;
             case CabinetAction.Favourite:
                 ToggleFavourite();
                 break;

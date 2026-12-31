@@ -157,6 +157,7 @@ public partial class MainWindow : Window, IUiHost
         // After a table: it was played, so the lists may have changed.
         Activated += (_, _) => _vm.Couch.Refresh();
         Activated += (_, _) => _vm.HomeTeam.WindowActivated();
+        Activated += (_, _) => _vm.Profiles.Reload(); // a lobby shortcut may have switched who plays
         _vm.Play.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(PlayViewModel.Mode))
@@ -168,7 +169,14 @@ public partial class MainWindow : Window, IUiHost
         Opened += async (_, _) =>
         {
             StartupLog.Mark("window open");
-            _ = Task.Run(Services.PinemhiSession.Sweep); // after a crash mid-game
+            _ = Task.Run(Services.PinemhiSession.Sweep) // after a crash mid-game
+                .ContinueWith(
+                    _ => _vm.Leaderboards.ReadAccount(),
+                    TaskScheduler.FromCurrentSynchronizationContext()
+                );
+            _ = Task.Run(() =>
+                Services.IScoredOutbox.ResendAsync(_vm.Settings, Services.PlaySession.Log)
+            );
             var library = _vm.Library.LoadInstalledAsync();
             if (_vm.Settings.StartInCouchMode)
             {
@@ -590,7 +598,9 @@ public partial class MainWindow : Window, IUiHost
         string title,
         string message,
         IReadOnlyList<CheckRow> rows,
-        string[] buttons
+        string[] buttons,
+        bool needsTick = true,
+        bool selectAll = false
     )
     {
         var result = -1;
@@ -623,6 +633,19 @@ public partial class MainWindow : Window, IUiHost
             .ToList();
         var list = new StackPanel { Spacing = 6 };
         list.Children.AddRange(boxes);
+        var all = new CheckBox { Content = "Select all", IsVisible = selectAll && boxes.Count > 1 };
+        all.Click += (_, _) =>
+        {
+            var tick = all.IsChecked == true;
+            foreach (var box in boxes)
+            {
+                box.IsChecked = tick;
+            }
+        };
+        foreach (var box in boxes)
+        {
+            box.IsCheckedChanged += (_, _) => all.IsChecked = boxes.All(x => x.IsChecked == true);
+        }
         var row = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         for (var i = 0; i < buttons.Length; i++)
         {
@@ -631,7 +654,7 @@ public partial class MainWindow : Window, IUiHost
             if (i == 0)
             {
                 b.Classes.Add("primary");
-                void Enable() => b.IsEnabled = boxes.Any(x => x.IsChecked == true);
+                void Enable() => b.IsEnabled = !needsTick || boxes.Any(x => x.IsChecked == true);
                 foreach (var box in boxes)
                 {
                     box.IsCheckedChanged += (_, _) => Enable();
@@ -664,6 +687,7 @@ public partial class MainWindow : Window, IUiHost
                     TextWrapping = TextWrapping.Wrap,
                     Classes = { "body" },
                 },
+                all,
                 new ScrollViewer { MaxHeight = 340, Content = list },
                 row,
             },

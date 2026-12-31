@@ -377,7 +377,8 @@ public static partial class Pinemhi
         string dir,
         string? nvramDir,
         bool restart = false,
-        string? userDir = null
+        string? userDir = null,
+        (string Name, string Code)? account = null
     )
     {
         RestoreSettings();
@@ -400,6 +401,13 @@ public static partial class Pinemhi
         if (userDir != null)
         {
             wanted.Add(("paths", "USER", Folder(userDir)));
+        }
+
+        // Another profile's account, for this game: the owner's comes back with the rest.
+        if (account is { } a)
+        {
+            wanted.Add(("user", "name", a.Name));
+            wanted.Add(("user", "code", a.Code));
         }
 
         var changes = wanted

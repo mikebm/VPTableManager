@@ -132,7 +132,7 @@ public partial class Main
             label.Width = 1000;
         }
 
-        _hint.Text = "";
+        ShowHint(); // drops the button help, keeps who is playing
     }
 
     /// <summary>Puts the picked table on the backbox once the ring has stopped on it.</summary>

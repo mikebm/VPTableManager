@@ -8,6 +8,24 @@ public sealed class TableStats
     public int Plays { get; set; }
     public DateTime? LastPlayed { get; set; }
     public double MinutesPlayed { get; set; }
+
+    /// <summary>The owner's best score seen after a game here, on the machine's list or not.</summary>
+    public long BestScore { get; set; }
+
+    /// <summary>The other profiles' bests, by profile id.</summary>
+    public Dictionary<string, long>? ProfileBests { get; set; }
+
+    internal void Record(string profile, long score)
+    {
+        if (profile == "")
+        {
+            BestScore = Math.Max(BestScore, score);
+            return;
+        }
+
+        ProfileBests ??= [];
+        ProfileBests[profile] = Math.Max(ProfileBests.GetValueOrDefault(profile), score);
+    }
 }
 
 /// <summary>
@@ -230,6 +248,23 @@ public sealed class PlayStats
         }
     }
 
+    /// <param name="profile">A profile's id; "" for the owner.</param>
+    public long BestScoreOf(string tablePath, string profile = "") =>
+        Get(tablePath) is not { } t ? 0
+        : profile == "" ? t.BestScore
+        : t.ProfileBests?.GetValueOrDefault(profile) ?? 0;
+
+    public void RecordScore(string tablePath, long score, string profile = "") =>
+        GetOrAdd(tablePath).Record(profile, score);
+
+    public void RemoveScores(string profile)
+    {
+        foreach (var t in Tables.Values)
+        {
+            t.ProfileBests?.Remove(profile);
+        }
+    }
+
     /// <summary>Marks a table as just picked without counting a play (the lobby, before handing over).</summary>
     public void Touch(string tablePath, DateTime when) => GetOrAdd(tablePath).LastPlayed = when;
 
@@ -254,6 +289,11 @@ public sealed class PlayStats
             cur.Favourite |= old.Favourite;
             cur.Plays += old.Plays;
             cur.MinutesPlayed += old.MinutesPlayed;
+            cur.BestScore = Math.Max(cur.BestScore, old.BestScore);
+            foreach (var (id, best) in old.ProfileBests ?? [])
+            {
+                cur.Record(id, best);
+            }
             if (old.LastPlayed > cur.LastPlayed || cur.LastPlayed == null)
             {
                 cur.LastPlayed = old.LastPlayed;

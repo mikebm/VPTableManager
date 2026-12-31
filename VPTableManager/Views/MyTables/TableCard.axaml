@@ -102,7 +102,7 @@
         <TextBlock Classes="mono" Foreground="{StaticResource Lamp}" Text="{Binding PlayInfo}" TextTrimming="CharacterEllipsis" />
         <Border Classes="dmd" Padding="8,4" Margin="0,2,0,2" HorizontalAlignment="Left" IsVisible="{Binding HasHighScore}"
                 ToolTip.Tip="{Binding MoreScores}">
-          <TextBlock Classes="dmd" FontSize="13" Text="{Binding TopScore}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="dmd" FontSize="13" Text="{Binding TopScore}" TextWrapping="Wrap" />
         </Border>
         <Button Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Left" ToolTip.Tip="{Binding AchievementsTip}"
                 Command="{Binding Owner.Leaderboards.ShowAchievementsCommand}" CommandParameter="{Binding}"
@@ -435,10 +435,23 @@
                       </Style>
                     </MenuItem.Styles>
                   </MenuItem>
+                  <MenuItem Header="{Binding IScoredMenuHeader}" IsVisible="{Binding IScoredAvailable}" ItemsSource="{Binding IScoredChoices}"
+                            ToolTip.Tip="Sends this table's new high scores to your iScored gamerooms that have it. Games listed here don't say which table they're for: pick one if it's this table.">
+                    <MenuItem.ItemTemplate>
+                      <DataTemplate x:DataType="vm:IScoredChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                    </MenuItem.ItemTemplate>
+                    <MenuItem.Styles>
+                      <Style Selector="MenuItem > MenuItem" x:DataType="vm:IScoredChoice">
+                        <Setter Property="Command" Value="{Binding Item.Owner.IScored.SetTableCommand}" />
+                        <Setter Property="CommandParameter" Value="{Binding}" />
+                      </Style>
+                    </MenuItem.Styles>
+                  </MenuItem>
                   <Separator />
                   <MenuItem Header="{Binding AchievementsSetupHeader}" IsVisible="{Binding AchievementsSetupHeader, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                             Command="{Binding Owner.OpenSetupCommand}" CommandParameter="hometeam" />
                   <MenuItem Header="Set up PINemHi…" Command="{Binding Owner.OpenSetupCommand}" CommandParameter="leaderboards" />
+                  <MenuItem Header="Set up iScored…" Command="{Binding Owner.OpenSetupCommand}" CommandParameter="iscored" />
                 </MenuItem>
                 <MenuItem Header="Table settings" IsVisible="{Binding IsVpx}">
                   <MenuItem Header="{Binding ScaleMenuHeader}" ItemsSource="{Binding ScaleChoices}">

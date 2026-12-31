@@ -1083,9 +1083,9 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             : InstalledStatus == UpdatesFilter && App.Catalog.AllGames.Count == 0
                 ? "Updates are checked once the catalog has loaded."
             : search != null
-                || FilterChips.Count > 1
-                || IsCollectionChosen
-                || (InstalledFavourites && HasFilterChips)
+            || FilterChips.Count > 1
+            || IsCollectionChosen
+            || (InstalledFavourites && HasFilterChips)
                 ? "No installed tables match the search and filters."
             : InstalledStatus switch
             {
@@ -1420,6 +1420,15 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         _ = EnsurePinemhiListAsync();
     }
 
+    /// <summary>An iScored setting or gameroom changed: the menus say so.</summary>
+    internal void RefreshIScored()
+    {
+        foreach (var item in AllInstalled)
+        {
+            item.RefreshIScored(Settings);
+        }
+    }
+
     Task _pinemhiBadges = Task.CompletedTask;
 
     /// <summary>
@@ -1432,6 +1441,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         var toRead = new List<InstalledItem>();
         foreach (var item in items)
         {
+            item.RefreshIScored(Settings);
             if (Pinemhi.EnabledFor(Settings, item.Table.Manifest))
             {
                 item.ShowPinemhiMenu(Settings);
@@ -1599,17 +1609,49 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         });
     }
 
+    /// <summary>Who is playing changed: the cards show their best scores.</summary>
+    internal void RefreshScores() => _ = ReadScoresAsync(_allInstalled);
+
+    int _scoreReads;
+
     /// <summary>Reads these tables' high scores in the background, for their cards.</summary>
     async Task ReadScoresAsync(IReadOnlyList<InstalledItem> items)
     {
         var vpx = items.Where(i => i.Table.IsVpx).ToList();
+        var player = UserProfiles.Current(Settings);
+        var read = items.Count > 1 ? ++_scoreReads : _scoreReads;
         var scores = await Task.Run(() =>
-            vpx.Select(i => Lobby.LobbyText.HighScoreLines(HighScores.Read(i.Table))).ToList()
-        );
+        {
+            var stats = PlayStats.Load();
+            return vpx.Select(i =>
+                {
+                    var board = HighScores.Read(i.Table);
+                    // The player's best, not the scores the machine came with. A guest has none.
+                    var best =
+                        player == null
+                            ? 0
+                            : GameScores.Best(player, board, stats, i.Table.TablePath);
+                    return (Best: best, Lines: Lobby.LobbyText.HighScoreLines(board));
+                })
+                .ToList();
+        });
+        if (read != _scoreReads)
+        {
+            return; // who is playing changed meanwhile: a later read has these
+        }
+
         for (var i = 0; i < vpx.Count; i++)
         {
-            vpx[i].TopScore = scores[i].FirstOrDefault() ?? "";
-            vpx[i].MoreScores = scores[i].Count > 1 ? scores[i][1].Replace("  ·  ", "\n") : "";
+            var (best, lines) = scores[i];
+            vpx[i].TopScore =
+                best > 0
+                    ? (
+                        player is { IsOwner: false }
+                            ? $"{player.Name.ToUpperInvariant()}'S BEST  "
+                            : "YOUR BEST  "
+                    ) + best.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
+                    : "";
+            vpx[i].MoreScores = string.Join("\n", lines).Replace("  ·  ", "\n");
         }
         SaveTableList();
         await ReadHomeTeamAsync(items);
@@ -1624,9 +1666,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     ((DateTime, DateTime)?, DateTime?) HomeTeamStamp(IEnumerable<InstalledTable> tables) =>
         (
             HomeTeam.Data(Settings)?.Stamp(),
-            tables
-                .Where(t => HomeTeam.TitleFor(t.Manifest) != null)
-                .Max(HomeTeamSwitch.SavedAt)
+            tables.Where(t => HomeTeam.TitleFor(t.Manifest) != null).Max(HomeTeamSwitch.SavedAt)
         );
 
     /// <summary>The window is back: the lobby may have changed the player, or a game earned achievements.</summary>
@@ -1676,8 +1716,9 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             var item = tables[i];
             var (count, summary) = counts[i];
             item.CanSwitchAchievements = installed && HomeTeam.IsOn(Settings);
-            item.AchievementsSetupHeader =
-                installed ? "Set up players and HomeTeam…" : "Get Stern achievements…";
+            item.AchievementsSetupHeader = installed
+                ? "Set up players and HomeTeam…"
+                : "Get Stern achievements…";
             var isOn = isPlaying ? item.AchievementsOn : on[i];
             item.AchievementsOn = isOn;
             item.AchievementsInfo =

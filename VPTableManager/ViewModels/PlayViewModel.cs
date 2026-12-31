@@ -248,12 +248,19 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
                 && await Task.Run(() => HomeTeamSwitch.NeedsFirstRun(Settings, item.Table))
                     ? $"Turning achievements on in {item.Title}. This usually takes about 10 seconds, only the first time…"
                     : $"Starting {item.Title}…";
+            var scoresBefore = await Task.Run(() => HighScores.TakeSnapshots(item.Table));
+            App.Profiles.Reload();
+            var player = UserProfiles.Current(Settings); // as when the table started
             // Busy while the launch prepares it: an update, removal or change of the table now would be undone or
             // half applied.
             var held = App.Status.TryBeginBusy(item.Table.TablePath);
             try
             {
                 await App.Dof.EndTestAsync(); // the table uses the board
+                // The same lines a launch from the Pinball Lobby writes (PlaySession).
+                PlaySession.Log(
+                    $"start {engine.DisplayName}: {item.Table.TablePath} (mode={mode})"
+                );
                 proc = await engine.LaunchAsync(Settings, item.Table, mode, CancellationToken.None);
             }
             finally
@@ -288,8 +295,10 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
                     .ContinueWith(
                         _ =>
                         {
+                            PlaySession.Log($"table exited: {Path.GetFileName(path)}");
                             Avalonia.Threading.Dispatcher.UIThread.Post(() => TableRunning = false);
                             TrySaveStats(st => st.AddTime(path, DateTime.Now - started));
+                            RecordScore(item.Table, scoresBefore, player);
                             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                                 App.Library.TablePlayed(item)
                             );
@@ -314,8 +323,10 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
             // Pick-and-return loop: get out of the way, come back when the table closes.
             Ui.HideForPlay();
             await proc.WaitForExitAsync();
+            PlaySession.Log($"table exited: {Path.GetFileName(path)}");
             TableRunning = false;
             TrySaveStats(st => st.AddTime(path, DateTime.Now - started));
+            RecordScore(item.Table, scoresBefore, player);
             item.ApplyStats(App.Library.Stats);
             App.Library.TablePlayed(item);
             App.Status.Text = $"Finished {item.Title}. Pick your next table.";
@@ -335,10 +346,12 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
         }
         catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 1223)
         {
+            PlaySession.Log("launch cancelled (administrator prompt declined)");
             App.Status.Text = "Launch cancelled (administrator prompt declined).";
         }
         catch (Exception e)
         {
+            PlaySession.Log("failed: " + e.Message);
             App.Status.Text = "Couldn't start the table: " + e.Message;
         }
         finally
@@ -356,6 +369,31 @@ public sealed partial class PlayViewModel(MainViewModel app) : ChildViewModel(ap
             }
 
             Ui.ShowAfterPlay();
+        }
+    }
+
+    /// <summary>Keeps the game's score for the card, whether or not it made the machine's list.</summary>
+    void RecordScore(
+        InstalledTable table,
+        IReadOnlyList<HighScores.Snapshot> before,
+        Profile? player
+    )
+    {
+        var scores = GameScores.Of(
+            before,
+            HighScores.TakeSnapshots(table),
+            UserProfiles.All(Settings),
+            player
+        );
+        if (scores.Count > 0)
+        {
+            TrySaveStats(st =>
+            {
+                foreach (var x in scores)
+                {
+                    st.RecordScore(table.TablePath, x.Score.Score, x.Player.Id);
+                }
+            });
         }
     }
 

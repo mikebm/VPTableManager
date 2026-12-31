@@ -1,4 +1,4 @@
-<!-- Setup → 15 Leaderboards (PINemHi). -->
+<!-- Setup → 15 Leaderboards (PINemHi, iScored). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:VPTableManager.ViewModels"
@@ -11,110 +11,171 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="15 · SCORES" />
+          <TextBlock Classes="eyebrow" Text="16 · SCORES" />
           <TextBlock Classes="display" FontSize="42" Text="Leaderboards" />
           <TextBlock Classes="body" TextWrapping="Wrap"
-                     Text="Optional online high scores through PINemHi (pinemhi.com), a free community service for Visual Pinball." />
+                     Text="Optional online high scores, through two separate services. Use either, both or neither." />
+          <ListBox Classes="segmented" HorizontalAlignment="Left" Margin="0,10,0,0" SelectedIndex="{Binding TabIndex}">
+            <ListBoxItem Content="PINEMHI" />
+            <ListBoxItem Content="ISCORED" />
+          </ListBox>
         </StackPanel>
 
-        <Border Classes="panel">
-          <StackPanel Spacing="10">
-            <TextBlock Classes="h2" Text="1. PINemHi" />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="Install it here, or choose the folder of a copy you already have. Windows Defender sometimes flags its monitor program; that is common for programs made with AutoHotkey." />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="INSTALL PINEMHI" Command="{Binding InstallCommand}" IsVisible="{Binding !Installed}" IsEnabled="{Binding !IsInstalling}" />
-              <Button Classes="small" Content="PINEMHI.COM" VerticalAlignment="Center" Command="{Binding App.OpenPageCommand}" CommandParameter="https://www.pinemhi.com/" />
-            </StackPanel>
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBox Text="{Binding Dir}" PlaceholderText="Folder containing pinemhi_rom_monitor.exe" />
-              <Button Grid.Column="1" Content="BROWSE" Margin="8,0,0,0" Command="{Binding BrowseCommand}" />
-            </Grid>
-            <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding Status}" />
-            <TextBlock Classes="body" Foreground="{StaticResource Lamp}" TextWrapping="Wrap"
-                       Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Classes="h2" Text="Your account" Margin="0,8,0,0" />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="Scores are sent under a pinemhi.com name. CREATE AN ACCOUNT opens the site's page for choosing one; enter the name and the code it gives you here." />
-            <Button Classes="small" HorizontalAlignment="Left" Content="CREATE AN ACCOUNT" Command="{Binding App.OpenPageCommand}" CommandParameter="https://www.pinemhi.com/join_form1.php" />
-            <Grid ColumnDefinitions="*,*,Auto" IsVisible="{Binding Installed}">
-              <TextBox Text="{Binding AccountName}" PlaceholderText="pinemhi.com name" />
-              <TextBox Grid.Column="1" Margin="8,0,0,0" PasswordChar="•" Text="{Binding AccountCode}" PlaceholderText="Code (leave empty to keep)" />
-              <Button Grid.Column="2" Content="SAVE" Margin="8,0,0,0" Command="{Binding SaveAccountCommand}" />
-            </Grid>
-            <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Installed}"
-                       Text="Your name and code are saved in PINemHi's pinemhi.ini, not in this app." />
-          </StackPanel>
-        </Border>
+        <StackPanel Spacing="14" IsVisible="{Binding !IsIScoredTab}">
+          <TextBlock Classes="body" TextWrapping="Wrap"
+                     Text="PINemHi (pinemhi.com) is a free community service for Visual Pinball, with one world leaderboard for each table. It needs a small program, which the app installs for you, and a free account." />
 
-        <Border Classes="panel">
-          <StackPanel Spacing="10">
-            <TextBlock Classes="h2" Text="2. Turn it on" />
-            <CheckBox Content="Use PINemHi: my new scores are sent to pinemhi.com under my name when I quit a table" IsChecked="{Binding Enabled}" />
-            <CheckBox Content="For every table it supports (a table can still be switched off in its ⋯ menu)" IsChecked="{Binding AllTables}" IsEnabled="{Binding Enabled}" />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="With this off for all tables, switch tables on one at a time: ⋯ → Scores &amp; achievements → PINemHi. It works with ROM tables PINemHi knows, and with tables without a ROM whose script has PINemHi's code; those show a PINEMHI badge. Only new scores made from now on are sent." />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="While a table plays, the app runs PINemHi's monitor, points it at the table's scores, and moves its hotkeys to keys no keyboard has, then puts your PINemHi settings back. Its F3 key can't be moved, so F3 shouldn't reach VPX during play." />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="panel" IsVisible="{Binding Installed}">
-          <StackPanel Spacing="10">
-            <TextBlock Classes="h2" Text="3. PINemHi settings" />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="These are saved in PINemHi's pinemhi.ini, so you needn't edit the file. They set what PINemHi's popup shows and which keys it uses. While a table plays from this app, the app moves those keys aside and keeps the popup off, then puts yours back." />
-            <TextBlock Classes="h2" Text="Lists in the popup" Margin="0,8,0,0" />
-            <ItemsControl ItemsSource="{Binding Lists}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:PinemhiToggle">
-                  <CheckBox Content="{Binding Label}" IsChecked="{Binding On}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Classes="body" VerticalAlignment="Center" Text="Scores shown in each list" />
-              <TextBox Width="70" Text="{Binding Top}" />
+          <Border Classes="panel">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="h2" Text="1. Install PINemHi" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Install it here, or choose the folder of a copy you already have. Windows Defender sometimes flags its monitor program; that is common for programs made with AutoHotkey." />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="INSTALL PINEMHI" Command="{Binding InstallCommand}" IsVisible="{Binding !Installed}" IsEnabled="{Binding !IsInstalling}" />
+                <Button Classes="small" Content="PINEMHI.COM" VerticalAlignment="Center" Command="{Binding App.OpenPageCommand}" CommandParameter="https://www.pinemhi.com/" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding Dir}" PlaceholderText="Folder containing pinemhi_rom_monitor.exe" />
+                <Button Grid.Column="1" Content="BROWSE" Margin="8,0,0,0" Command="{Binding BrowseCommand}" />
+              </Grid>
+              <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding Status}" />
+              <TextBlock Classes="body" Foreground="{StaticResource Lamp}" TextWrapping="Wrap"
+                         Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Scores are sent under a pinemhi.com name. Yours is on your profile." />
+              <Button Classes="small" HorizontalAlignment="Left" Content="PROFILES" Command="{Binding App.OpenSetupCommand}" CommandParameter="profiles" />
             </StackPanel>
-            <TextBlock Classes="h2" Text="Friends" Margin="0,8,0,0" />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="Other players' pinemhi.com names, up to 9. Their scores appear in the friends list." />
-            <ItemsControl ItemsSource="{Binding Friends}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:PinemhiText">
-                  <TextBox Text="{Binding Text}" PlaceholderText="{Binding Label}" Margin="0,0,0,4" HorizontalAlignment="Left" Width="320" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Classes="h2" Text="Keys" Margin="0,8,0,0" />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="A letter, a function key such as F5, or Joy1. Pick keys your front end and VPX don't use. A game is running now, so the keys are left as they are."
-                       IsVisible="{Binding KeysLocked}" />
-            <ItemsControl ItemsSource="{Binding HotKeys}" IsEnabled="{Binding !KeysLocked}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:PinemhiText">
-                  <Grid ColumnDefinitions="80,*" Margin="0,0,0,4">
-                    <TextBox Text="{Binding Text}" />
-                    <TextBlock Grid.Column="1" Classes="body" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Label}" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Button Content="SAVE" Command="{Binding SaveOptionsCommand}" />
-              <TextBlock Classes="body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding OptionsStatus}" />
-            </StackPanel>
-          </StackPanel>
-        </Border>
+          </Border>
 
-        <Border Classes="panel">
-          <StackPanel Spacing="10">
-            <TextBlock Classes="h2" Text="4. Panel in the headset" />
-            <ComboBox ItemsSource="{Binding PanelChoices}" SelectedIndex="{Binding PanelIndex}" MinWidth="260" />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="A floating leaderboard beside the table in VR. To show it, the app adds it to the table file on the next VR launch and keeps a full copy of the original beside it; switching the table or the panel off takes it out again. Tables that draw a DMD themselves, or have no DMD display, don't get the panel; their scores are still sent." />
+          <Border Classes="panel">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="h2" Text="2. Turn it on" />
+              <CheckBox Content="Use PINemHi: my new scores are sent to pinemhi.com under my name when I quit a table" IsChecked="{Binding Enabled}" />
+              <CheckBox Content="For every table it supports (a table can still be switched off in its ⋯ menu)" IsChecked="{Binding AllTables}" IsEnabled="{Binding Enabled}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="With this off for all tables, switch tables on one at a time: ⋯ → Scores &amp; achievements → PINemHi. It works with ROM tables PINemHi knows, and with tables without a ROM whose script has PINemHi's code; those show a PINEMHI badge. Only new scores made from now on are sent." />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="While a table plays, the app runs PINemHi's monitor, points it at the table's scores, and moves its hotkeys to keys no keyboard has, then puts your PINemHi settings back. Its F3 key can't be moved, so F3 shouldn't reach VPX during play." />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="panel" IsVisible="{Binding Installed}">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="h2" Text="3. PINemHi settings" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="These are saved in PINemHi's pinemhi.ini, so you needn't edit the file. They set what PINemHi's popup shows and which keys it uses. While a table plays from this app, the app moves those keys aside and keeps the popup off, then puts yours back." />
+              <TextBlock Classes="h2" Text="Lists in the popup" Margin="0,8,0,0" />
+              <ItemsControl ItemsSource="{Binding Lists}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PinemhiToggle">
+                    <CheckBox Content="{Binding Label}" IsChecked="{Binding On}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="body" VerticalAlignment="Center" Text="Scores shown in each list" />
+                <TextBox Width="70" Text="{Binding Top}" />
+              </StackPanel>
+              <TextBlock Classes="h2" Text="Friends" Margin="0,8,0,0" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Other players' pinemhi.com names, up to 9. Their scores appear in the friends list." />
+              <ItemsControl ItemsSource="{Binding Friends}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PinemhiText">
+                    <TextBox Text="{Binding Text}" PlaceholderText="{Binding Label}" Margin="0,0,0,4" HorizontalAlignment="Left" Width="320" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="h2" Text="Keys" Margin="0,8,0,0" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="A letter, a function key such as F5, or Joy1. Pick keys your front end and VPX don't use. A game is running now, so the keys are left as they are."
+                         IsVisible="{Binding KeysLocked}" />
+              <ItemsControl ItemsSource="{Binding HotKeys}" IsEnabled="{Binding !KeysLocked}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PinemhiText">
+                    <Grid ColumnDefinitions="80,*" Margin="0,0,0,4">
+                      <TextBox Text="{Binding Text}" />
+                      <TextBlock Grid.Column="1" Classes="body" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Label}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Content="SAVE" Command="{Binding SaveOptionsCommand}" />
+                <TextBlock Classes="body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding OptionsStatus}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="panel">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="h2" Text="4. Panel in the headset" />
+              <ComboBox ItemsSource="{Binding PanelChoices}" SelectedIndex="{Binding PanelIndex}" MinWidth="260" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="A floating leaderboard beside the table in VR. To show it, the app adds it to the table file on the next VR launch and keeps a full copy of the original beside it; switching the table or the panel off takes it out again. Tables that draw a DMD themselves, or have no DMD display, don't get the panel; their scores are still sent." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <Panel IsVisible="{Binding IsIScoredTab}">
+          <StackPanel Spacing="14" x:DataType="vm:IScoredViewModel" DataContext="{Binding $parent[Panel].((vm:LeaderboardsViewModel)DataContext).App.IScored}">
+            <TextBlock Classes="body" TextWrapping="Wrap"
+                       Text="iScored (iscored.info) hosts gamerooms: scoreboards run by clubs, tournaments and players. Your scores go only to the gamerooms you add. There's nothing to install, and you don't need an account to send scores." />
+
+            <Border Classes="panel">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="h2" Text="1. Gamerooms" />
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="Paste the address of a gameroom you play in. You can add several." />
+                <ItemsControl ItemsSource="{Binding Rooms}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:IScoredRoomItem">
+                      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,6">
+                        <StackPanel>
+                          <TextBlock Classes="body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="muted" Text="{Binding Info}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="small" Content="CHECK" Margin="8,0,0,0" VerticalAlignment="Center"
+                                ToolTip.Tip="Reads the gameroom again, for games added since"
+                                Command="{Binding $parent[ItemsControl].((vm:IScoredViewModel)DataContext).CheckRoomCommand}" CommandParameter="{Binding}" />
+                        <Button Grid.Column="2" Classes="small" Content="REMOVE" Margin="8,0,0,0" VerticalAlignment="Center"
+                                Command="{Binding $parent[ItemsControl].((vm:IScoredViewModel)DataContext).RemoveRoomCommand}" CommandParameter="{Binding}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Text="{Binding NewRoom}" PlaceholderText="https://www.iscored.info/Name" />
+                  <Button Grid.Column="1" Content="ADD" Margin="8,0,0,0" IsEnabled="{Binding !IsReading}" Command="{Binding AddRoomCommand}" />
+                </Grid>
+                <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="A gameroom's games are matched to your tables by the links its owner gave them. For a game without one, pick it in the table's ⋯ → Scores &amp; achievements → iScored." />
+                <Button Classes="small" HorizontalAlignment="Left" Content="ISCORED.INFO" Command="{Binding App.OpenPageCommand}" CommandParameter="https://www.iscored.info/" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="panel">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="h2" Text="2. Your name" />
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="Your name on the scoreboard and your initials are in Setup → Profiles, with those of anyone else who plays here. Only high scores entered with a sending profile's initials, and their scores too low for the machine's list, are sent." />
+                <Button Classes="small" HorizontalAlignment="Left" Content="PROFILES" Command="{Binding App.OpenSetupCommand}" CommandParameter="profiles" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="panel">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="h2" Text="3. Turn it on" />
+                <CheckBox Content="Use iScored: my new high scores are sent to these gamerooms when I quit a table" IsChecked="{Binding Enabled}" />
+                <TextBlock Classes="body" Foreground="{StaticResource Lamp}" TextWrapping="Wrap"
+                           Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="When you quit a table, the app compares its high score list with the one from before the game and sends what's new. It works with ROM tables whose high scores the app can read. The first game on a newly installed table sends nothing, as the machine's own scores can't be told from yours yet." />
+              </StackPanel>
+            </Border>
           </StackPanel>
-        </Border>
+        </Panel>
       </StackPanel>
     </Grid>
   </ScrollViewer>

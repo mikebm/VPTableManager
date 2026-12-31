@@ -144,10 +144,7 @@ public sealed partial class HomeTeamData(string pluginDir, string dataDir)
         }
         catch (JsonException e)
         {
-            throw new InvalidDataException(
-                $"HomeTeam's {name}.json can't be read: {e.Message}",
-                e
-            );
+            throw new InvalidDataException($"HomeTeam's {name}.json can't be read: {e.Message}", e);
         }
     }
 
@@ -249,8 +246,7 @@ public sealed partial class HomeTeamData(string pluginDir, string dataDir)
             ? "Enter a name of up to 30 characters."
         : !InitialsRegex().IsMatch(p.Initials.Trim())
             ? $"{name}'s initials have to be 1 to 3 letters, A to Z."
-        : !IsColor(p.Color)
-            ? $"{name}'s colour has to be a name such as blue, or #RRGGBB."
+        : !IsColor(p.Color) ? $"{name}'s colour has to be a name such as blue, or #RRGGBB."
         : null;
 
     /// <summary>
@@ -345,6 +341,12 @@ public sealed partial class HomeTeamData(string pluginDir, string dataDir)
     /// </summary>
     public void SetDefault(string uuid)
     {
+        // Nothing to change: don't wait for the lock.
+        if (Players().Any(p => p.Uuid == uuid && p.IsDefault))
+        {
+            return;
+        }
+
         using var _ = Lock(TimeSpan.FromSeconds(3));
         var team = Read(Team);
         var members = MemberArray(team);
@@ -375,8 +377,7 @@ public sealed partial class HomeTeamData(string pluginDir, string dataDir)
         {
             team["members"] = new JsonArray();
         }
-        return
-            team["members"] is JsonArray members && members.All(m => m is JsonObject)
+        return team["members"] is JsonArray members && members.All(m => m is JsonObject)
             ? members
             : throw new InvalidDataException("HomeTeam's hometeam.json has no list of players.");
     }
@@ -466,9 +467,15 @@ public sealed partial class HomeTeamData(string pluginDir, string dataDir)
                         icons.GetValueOrDefault(Text(d, "category"), "")
                     );
                 })
-                .OrderBy(a => a.Completed ? 0 : a.Progress > 0 ? 1 : 2)
+                .OrderBy(a =>
+                    a.Completed ? 0
+                    : a.Progress > 0 ? 1
+                    : 2
+                )
                 .ThenByDescending(a => a.CompletedAt)
-                .ThenByDescending(a => a.Completed || a.Goal <= 0 ? 0 : (double)a.Progress / a.Goal),
+                .ThenByDescending(a =>
+                    a.Completed || a.Goal <= 0 ? 0 : (double)a.Progress / a.Goal
+                ),
         ];
     }
 

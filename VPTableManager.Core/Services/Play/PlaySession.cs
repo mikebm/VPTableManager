@@ -145,6 +145,8 @@ public static class PlaySession
             }
             var engine = Engines.For(table.Manifest.Engine);
             Log($"start {engine.DisplayName}: {req.TablePath} (mode={req.Mode})");
+            var scoresBefore = HighScores.TakeSnapshots(table);
+            var player = UserProfiles.Current(s); // as when the table started
             using var proc = await engine.LaunchAsync(s, table, req.Mode, CancellationToken.None);
             Status(PlayStatus.Running);
             var stats = PlayStats.PathBeside(req.SettingsPath);
@@ -155,6 +157,14 @@ public static class PlaySession
             TryRecord(() =>
                 PlayStats.Mutate(st => st.AddTime(table.TablePath, DateTime.Now - started), stats)
             );
+            var scores = GameScores.Of(
+                scoresBefore,
+                HighScores.TakeSnapshots(table),
+                UserProfiles.All(s),
+                player
+            );
+            TryRecord(() => GameScores.Record(table.TablePath, scores, stats));
+
             Log("table exited");
             LetLobbyTakeKeyboard(req.LobbyPid);
             Status(PlayStatus.Exited);

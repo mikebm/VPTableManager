@@ -35,13 +35,16 @@ public interface IUiHost
 
     /// <summary>
     /// A list with a tick box on each row. Returns the button pressed (-1 if the window was closed) and the ticked
-    /// rows. The first button needs a tick.
+    /// rows. The first button needs a tick, unless <paramref name="needsTick"/> is false; <paramref name="selectAll"/>
+    /// adds a box that ticks or unticks every row.
     /// </summary>
     Task<(int Button, IReadOnlyList<int> Ticked)> CheckListAsync(
         string title,
         string message,
         IReadOnlyList<CheckRow> rows,
-        string[] buttons
+        string[] buttons,
+        bool needsTick = true,
+        bool selectAll = false
     );
 
     /// <summary>A dialog of the window's is open.</summary>

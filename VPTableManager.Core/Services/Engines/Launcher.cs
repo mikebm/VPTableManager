@@ -27,6 +27,15 @@ public static class Launcher
         };
         // First, so everything after reads the table as it will be played.
         var pinemhi = PinemhiLaunch.Prepare(s, tablePath, table, vr, PlaySession.Log);
+        // HomeTeam may not have followed the last switch (a table was still closing).
+        if (
+            table != null
+            && HomeTeam.TitleFor(table) != null
+            && ProfilePlayer.SelectHomeTeam(s) is { } problem
+        )
+        {
+            PlaySession.Log("Profiles: HomeTeam's player wasn't changed: " + problem);
+        }
         // Before anything reads the pack's screens.pup, e.g. to decide where the backglass goes.
         PreparePupLayouts(tablePath, vr, s);
         if (!s.ApplyVpxSettings)
@@ -44,7 +53,13 @@ public static class Launcher
                 pinemhi?.Panel,
                 pinemhi?.Code
             );
-            return StartVpxProcess(psi, roomSwitchLaunch, s.UsePupPlugin, pinemhi);
+            return StartVpxProcess(
+                psi,
+                roomSwitchLaunch,
+                s.UsePupPlugin,
+                pinemhi,
+                IScoredSession.Begin(s, tablePath, table, PlaySession.Log)
+            );
         }
 
         switch (mode)
@@ -165,7 +180,13 @@ public static class Launcher
             pinemhi?.Panel,
             pinemhi?.Code
         );
-        var proc = StartVpxProcess(psi, launch, s.UsePupPlugin, pinemhi);
+        var proc = StartVpxProcess(
+            psi,
+            launch,
+            s.UsePupPlugin,
+            pinemhi,
+            IScoredSession.Begin(s, tablePath, table, PlaySession.Log)
+        );
         VpxIniLayers.SaveBackOnExit(proc, play, PlaySession.Log);
         return proc;
     }
@@ -266,7 +287,8 @@ public static class Launcher
         ProcessStartInfo psi,
         VrRoomSwitch.Launch roomSwitchLaunch,
         bool fixPupRoot,
-        PinemhiLaunch? pinemhi
+        PinemhiLaunch? pinemhi,
+        IScoredSession? iscored
     )
     {
         // Before VPX: its monitor reads the table's score as it was before the game.
@@ -283,6 +305,7 @@ public static class Launcher
             throw;
         }
         scores?.Watch(proc);
+        iscored?.Watch(proc);
         VrRoomSwitch.RestoreOnExit(proc, roomSwitchLaunch, fixPupRoot, PlaySession.Log);
         return proc;
     }

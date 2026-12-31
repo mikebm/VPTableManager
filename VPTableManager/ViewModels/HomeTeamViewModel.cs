@@ -5,7 +5,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-/// <summary>Setup → Stern Achievements: installs HomeTeam, edits its players and opens its dashboard.</summary>
+/// <summary>Setup → Stern Achievements: installs HomeTeam and opens its dashboard. Its players are the profiles.</summary>
 public sealed partial class HomeTeamViewModel(MainViewModel app) : ChildViewModel(app)
 {
     [ObservableProperty]
@@ -103,9 +103,8 @@ public sealed partial class HomeTeamViewModel(MainViewModel app) : ChildViewMode
 
     int _looks;
 
-    /// <summary>Looks at what's installed and reads the players: Setup shows this section, or something changed.</summary>
-    /// <param name="dropEdits">Show the players as they're saved, without the changes made here.</param>
-    public async Task RefreshAsync(bool dropEdits = false)
+    /// <summary>Looks at what's installed: Setup shows this section, or something changed.</summary>
+    public async Task RefreshAsync()
     {
         var look = ++_looks;
         var settings = Settings;
@@ -137,25 +136,10 @@ public sealed partial class HomeTeamViewModel(MainViewModel app) : ChildViewMode
                     ? "HomeTeam isn't turned on when a table starts, because the app's VPX settings are off. Turn them on in Setup → Visual Pinball X."
                     : ""
             );
-        if (dropEdits || !Installed || !HasEdits)
-        {
-            _removed.Clear();
-            // Left alone when nothing changed, so a box being typed in keeps the cursor.
-            if (HasEdits || !Players.Select(r => r.Player).SequenceEqual(found.Players))
-            {
-                Players.Clear();
-                foreach (var p in found.Players)
-                {
-                    Players.Add(new HomeTeamPlayerRow(this, p));
-                }
-            }
-        }
         if (!OpenDashboardCommand.IsRunning && !StopDashboardCommand.IsRunning)
         {
             ShowDashboard(found.Dashboard);
         }
-        CanEditPlayers = found.Players.Count > 0 && !found.Running;
-        PlayersStatus = found.Running ? "A table is running. Close it to change the players." : "";
     }
 
     /// <summary>The window is back: a table may have run, or the lobby picked another player.</summary>
@@ -254,97 +238,19 @@ public sealed partial class HomeTeamViewModel(MainViewModel app) : ChildViewMode
         {
             IsInstalling = false;
             await RefreshAsync();
+            App.Profiles.Import(); // the players it came with
             App.Library.HomeTeamChanged();
         }
     }
 
-    // ---- Players ----
-
-    public ObservableCollection<HomeTeamPlayerRow> Players { get; } = [];
-
-    readonly List<string> _removed = [];
-
-    /// <summary>Changes that aren't saved yet: they stay when the player leaves this section and comes back.</summary>
-    bool HasEdits => _removed.Count > 0 || Players.Any(r => r.IsEdited);
-
-    [ObservableProperty]
-    public partial string PlayersStatus { get; set; } = "";
-
-    [ObservableProperty]
-    public partial bool CanEditPlayers { get; set; }
-
-    [RelayCommand]
-    Task ReloadPlayersAsync() => RefreshAsync(dropEdits: true);
-
-    [RelayCommand]
-    void AddPlayer() =>
-        Players.Add(
-            new HomeTeamPlayerRow(
-                this,
-                new(null, "", "", HomeTeamData.Colors[0], IsDefault: Players.Count == 0)
-            )
-        );
-
-    /// <summary>Only one player is player 1.</summary>
-    internal void DefaultPicked(HomeTeamPlayerRow picked)
+    /// <summary>A profile switch changed player 1.</summary>
+    internal void Refreshed()
     {
-        foreach (var row in Players.Where(r => r != picked))
-        {
-            row.IsDefault = false;
-        }
-    }
-
-    [RelayCommand]
-    async Task RemovePlayerAsync(HomeTeamPlayerRow row)
-    {
-        if (row.Player.Uuid is { } uuid)
-        {
-            if (Players.Count(r => r.Player.Uuid != null) == 1)
-            {
-                PlayersStatus = "There has to be at least one player.";
-                return;
-            }
-            if (
-                !await Ui.ConfirmAsync(
-                    $"Remove {row.Player.Name}?",
-                    "Their achievements, progress and saved games are deleted from every game when you click SAVE. Their scores stay. "
-                        + "HomeTeam's files are copied to its data\\backups folder first.",
-                    "Remove"
-                )
-            )
-            {
-                return;
-            }
-            _removed.Add(uuid);
-        }
-        Players.Remove(row);
-        if (row.IsDefault && Players.Count > 0)
-        {
-            Players[0].IsDefault = true;
-        }
-    }
-
-    [RelayCommand]
-    async Task SavePlayersAsync()
-    {
-        if (HomeTeam.Data(Settings) is not { } data)
-        {
-            return;
-        }
-        var edits = Players.Where(r => r.IsEdited).Select(r => r.Edit()).ToList();
-        var removed = _removed.ToList();
-        try
-        {
-            await Task.Run(() => data.Save(edits, removed));
-        }
-        catch (Exception e)
-        {
-            PlayersStatus = "Not saved: " + e.Message;
-            return;
-        }
-        await RefreshAsync(dropEdits: true);
-        PlayersStatus = "Saved.";
         App.Library.HomeTeamChanged();
+        if (App.SetupSection == "hometeam")
+        {
+            _ = RefreshAsync();
+        }
     }
 
     // ---- The dashboard ----
@@ -428,71 +334,4 @@ public sealed partial class HomeTeamViewModel(MainViewModel app) : ChildViewMode
             App.Status.Text = "Couldn't stop HomeTeam's dashboard: " + e.Message;
         }
     }
-}
-
-/// <summary>One of HomeTeam's players, being edited.</summary>
-public sealed partial class HomeTeamPlayerRow : ObservableObject
-{
-    readonly HomeTeamViewModel _owner;
-
-    public HomeTeamPlayerRow(HomeTeamViewModel owner, HomeTeamPlayer player)
-    {
-        _owner = owner;
-        Player = player;
-        Name = player.Name;
-        Initials = player.Initials;
-        var color = player.Color;
-        var known = HomeTeamData.Colors.FirstOrDefault(c =>
-            c.Equals(color, StringComparison.OrdinalIgnoreCase)
-        );
-        Colors = known != null ? HomeTeamData.Colors : [.. HomeTeamData.Colors, color];
-        Color = known ?? color;
-        IsDefault = player.IsDefault;
-    }
-
-    public HomeTeamPlayer Player { get; }
-
-    /// <summary>The colours to pick from, with the player's when it's another one.</summary>
-    public IReadOnlyList<string> Colors { get; }
-
-    [ObservableProperty]
-    public partial string Name { get; set; }
-
-    [ObservableProperty]
-    public partial string Initials { get; set; }
-
-    [ObservableProperty]
-    public partial string Color { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsDefault { get; set; }
-
-    partial void OnIsDefaultChanged(bool value)
-    {
-        if (value)
-        {
-            _owner.DefaultPicked(this);
-        }
-    }
-
-    internal bool IsEdited =>
-        Player.Uuid == null
-        || IsDefault != Player.IsDefault
-        || Name != Player.Name
-        || Initials != Player.Initials
-        || !SameColor;
-
-    bool SameColor => string.Equals(Color, Player.Color, StringComparison.OrdinalIgnoreCase);
-
-    internal HomeTeamEdit Edit() =>
-        new(
-            Player.Uuid == null ? null : Player,
-            Player with
-            {
-                Name = Name ?? "",
-                Initials = Initials ?? "",
-                Color = SameColor ? Player.Color : Color,
-                IsDefault = IsDefault,
-            }
-        );
 }

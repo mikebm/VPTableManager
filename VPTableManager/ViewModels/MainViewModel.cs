@@ -41,6 +41,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public UpdatesViewModel Updates { get; }
     public MaintenanceViewModel Maintenance { get; }
     public LeaderboardsViewModel Leaderboards { get; }
+    public IScoredViewModel IScored { get; }
+    public ProfilesViewModel Profiles { get; }
     public HomeTeamViewModel HomeTeam { get; }
     public DofViewModel Dof { get; }
 
@@ -85,6 +87,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             Updates = new(this),
             Maintenance = new(this),
             Leaderboards = new(this),
+            IScored = new(this),
+            Profiles = new(this),
             HomeTeam = new(this),
             Dof = new(this),
         ];
@@ -235,6 +239,16 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         Settings.ScreenTurn = s.ScreenTurn;
         Settings.CouchScreenTurn = s.CouchScreenTurn;
         LoadChildSettings(s);
+        try
+        {
+            Settings.Save(); // once, so the lobby and the launcher read what was restored
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Status.Text = "Couldn't save the restored settings: " + e.Message;
+        }
+
+        IScored.ShowProblem(); // it goes by the profiles, loaded after it
 
         Controls.RefreshControls(); // the restored choice, and the keys in the restored VPX settings
         Graphics.LoadGraphics();

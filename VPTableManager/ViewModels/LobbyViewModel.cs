@@ -390,6 +390,8 @@ public sealed partial class LobbyViewModel(MainViewModel app) : ChildViewModel(a
             }
 
             App.Library.RefreshStats(); // favourites and plays may have changed in the lobby
+            App.Profiles.Reload(); // so may who is playing, and the best scores
+            App.Library.RefreshScores();
             RefreshPassthrough();
         }
     }

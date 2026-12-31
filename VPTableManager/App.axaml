@@ -361,6 +361,8 @@
       <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="ComboBox">
+      <!-- More above than below: the body font's letters sit high in the box with the theme's padding. -->
+      <Setter Property="Padding" Value="12,8,0,4" />
       <Setter Property="Background" Value="{StaticResource Surface}" />
       <Setter Property="BorderBrush" Value="{StaticResource Line}" />
       <Setter Property="CornerRadius" Value="6" />

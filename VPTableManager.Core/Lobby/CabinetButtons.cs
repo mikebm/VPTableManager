@@ -22,6 +22,9 @@ public enum CabinetAction
     /// <summary>Only in the manager (a game controller's bumpers): the tab to the left or right.</summary>
     PrevTab,
     NextTab,
+
+    /// <summary>In the lobby and couch mode: who is playing (VPX's second coin button).</summary>
+    Profile,
 }
 
 /// <summary>
@@ -92,6 +95,14 @@ public sealed class CabinetButtons
             Sdl.Digit5
         ),
         (CabinetAction.Random, "ExtraBall", null, null, Sdl.B, Sdl.B),
+        (
+            CabinetAction.Profile,
+            "Credit2",
+            "AddCreditKey2",
+            "JoyAddCreditKey2",
+            Sdl.Digit4,
+            Sdl.Digit4
+        ),
         (CabinetAction.Leave, "ExitGame", "ExitGameKey", "JoyExitGameKey", Sdl.Escape, Sdl.Q),
         // 10.8.1 calls it "Align VR view"; older VPX "TableRecenterKey". Keypad 5 in both.
         (
@@ -161,6 +172,7 @@ public sealed class CabinetButtons
             2 => CabinetAction.Favourite, // X
             3 => CabinetAction.Random, // Y
             4 => CabinetAction.Leave, // Back (held)
+            8 => CabinetAction.Profile, // right stick click
             9 or 13 => CabinetAction.PrevTable, // left shoulder, d-pad left
             10 or 14 => CabinetAction.NextTable, // right shoulder, d-pad right
             11 => CabinetAction.PrevLetter, // d-pad up
@@ -310,6 +322,7 @@ public sealed class CabinetButtons
         public const int Q = 20;
         public const int Escape = 41;
         public const int Digit1 = 30;
+        public const int Digit4 = 33;
         public const int Digit5 = 34;
         public const int Enter = 40;
         public const int LCtrl = 224;

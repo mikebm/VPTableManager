@@ -5,10 +5,16 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-/// <summary>Setup → Leaderboards (PINemHi), each table's PINemHi choice, and the table's leaderboards popup.</summary>
+/// <summary>Setup → Leaderboards (PINemHi; iScored has <see cref="IScoredViewModel"/>), each table's PINemHi choice, and the table's leaderboards popup.</summary>
 public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildViewModel(app)
 {
     bool _loading;
+
+    /// <summary>Which service's page is showing: 0 PINemHi, 1 iScored.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsIScoredTab))]
+    public partial int TabIndex { get; set; }
+
+    public bool IsIScoredTab => TabIndex == 1;
 
     /// <summary>PINemHi takes part in launches.</summary>
     [ObservableProperty]
@@ -88,9 +94,7 @@ public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildView
                 job.Cts.Token
             );
             Dir = dir;
-            job.Finish(
-                $"✓ PINemHi {version} installed. Enter your account in Setup → Leaderboards."
-            );
+            job.Finish($"✓ PINemHi {version} installed. Enter your account in Setup → Profiles.");
         }
         catch (OperationCanceledException) when (job.Cts.IsCancellationRequested)
         {
@@ -144,6 +148,15 @@ public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildView
     internal override void LoadSettings(AppSettings s)
     {
         _loading = true;
+        if (s != Settings)
+        {
+            // A restored backup.
+            Settings.PinemhiEnabled = s.PinemhiEnabled;
+            Settings.PinemhiAllTables = s.PinemhiAllTables;
+            Settings.PinemhiDir = s.PinemhiDir;
+            Settings.PinemhiPanel = s.PinemhiPanel;
+        }
+
         Enabled = s.PinemhiEnabled;
         AllTables = s.PinemhiAllTables;
         Dir = s.PinemhiDir;
@@ -178,14 +191,35 @@ public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildView
             return;
         }
 
+        ReadAccount();
+    }
+
+    /// <summary>While a game has PINemHi's settings changed, the account in them may be another profile's.</summary>
+    const string InUse =
+        "PINemHi's settings are changed for a game. Your account shows when the game is over.";
+
+    internal void ReadAccount()
+    {
+        if (!Installed)
+        {
+            return;
+        }
+
+        if (Pinemhi.ChangedDir() != null)
+        {
+            AccountName = "";
+            Status = InUse;
+            return;
+        }
+
         try
         {
             var (name, hasCode) = Pinemhi.Account(Dir);
             AccountName = name;
             Status =
                 name.Length > 0 && hasCode
-                    ? $"Found. Scores are sent as {name}."
-                    : "Found. Enter your pinemhi.com name and code below, or create an account to get them.";
+                    ? $"Scores are sent as {name}."
+                    : "Enter your pinemhi.com name and code in Setup → Profiles, or create an account to get them.";
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -205,6 +239,12 @@ public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildView
     [RelayCommand]
     void SaveAccount()
     {
+        if (Pinemhi.ChangedDir() != null)
+        {
+            Status = InUse;
+            return;
+        }
+
         try
         {
             Pinemhi.SetAccount(Dir, AccountName, AccountCode);
@@ -382,6 +422,11 @@ public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildView
             StartAtAchievements = achievements,
         };
         var shown = Ui.ShowScoresAsync(scores);
+        if (pages.Any(p => p.Title.StartsWith("iScored:", StringComparison.Ordinal)))
+        {
+            _ = RefreshIScoredAsync(scores, settings, item.Table);
+        }
+
         if (item.IsVpx)
         {
             // Only this table, and only now. Closing the window doesn't wait for the site.
@@ -393,6 +438,21 @@ public sealed partial class LeaderboardsViewModel(MainViewModel app) : ChildView
         }
 
         await shown;
+    }
+
+    /// <summary>The window opens with the gamerooms' boards as last read; the current ones go in when they're here.</summary>
+    static async Task RefreshIScoredAsync(
+        ScoresViewModel scores,
+        AppSettings settings,
+        InstalledTable table
+    )
+    {
+        var pages = await Task.Run(async () =>
+        {
+            await IScored.RefreshAsync(settings);
+            return IScored.Pages(settings, table);
+        });
+        scores.Update(pages);
     }
 }
 

@@ -13,7 +13,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="06 · GENERAL" />
+          <TextBlock Classes="eyebrow" Text="07 · GENERAL" />
           <TextBlock Classes="display" FontSize="42" Text="Pinball Lobby" />
           <TextBlock Classes="body" Text="Your tables as pinball cabinets standing round you in an arcade, started with LAUNCH PINBALL LOBBY on My Tables. Pick one in the headset and it plays." />
         </StackPanel>

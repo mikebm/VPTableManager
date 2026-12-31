@@ -6,11 +6,13 @@ It's off until you turn it on. PINemHi is a separate program, not part of VP Tab
 
 ## Set it up
 
-1. In **Setup → Leaderboards**, click **INSTALL PINEMHI**. It downloads the current version from [pinemhi.com](https://www.pinemhi.com/) into `%LOCALAPPDATA%\VPTableManager\PINemHi`. If you already have PINemHi, click **BROWSE** and choose its folder instead (it needs to be one you can write to, not under Program Files).
-2. Click **CREATE AN ACCOUNT** and choose a name on [the site's sign-up page](https://www.pinemhi.com/join_form1.php). If you already have an account, skip this.
+1. In **Setup → Leaderboards**, on the **PINEMHI** tab, click **INSTALL PINEMHI**. It downloads the current version from [pinemhi.com](https://www.pinemhi.com/) into `%LOCALAPPDATA%\VPTableManager\PINemHi`. If you already have PINemHi, click **BROWSE** and choose its folder instead (it needs to be one you can write to, not under Program Files).
+2. In **Setup → Profiles**, under **You**, click **CREATE AN ACCOUNT** and choose a name on [the site's sign-up page](https://www.pinemhi.com/join_form1.php). If you already have an account, skip this.
 3. Enter your name and code and click **SAVE**. They're saved in PINemHi's `pinemhi.ini`, not in VP Table Manager.
 4. Tick **Use PINemHi**.
 5. Turn tables on: tick **For every table it supports**, or use a table's **⋯ → Scores & achievements → PINemHi**. A table can be **On**, **Off**, or **Same as all tables**. A `.vpx` lying loose in the tables folder has no separate setting and follows the one for all tables.
+
+Other people who play here can use their accounts: see [Profiles](profiles.md).
 
 Windows Defender sometimes flags PINemHi's monitor program. That is common for programs made with AutoHotkey.
 
@@ -53,6 +55,7 @@ These settings apply to PINemHi's popup. During a game played from this app the 
 ## Seeing the leaderboards
 
 - **Pinball Lobby:** the scores over the picked cabinet take turns: your scores on this PC, then PINemHi's boards. Click the **left stick** (Ctrl+L on a keyboard) for the next one.
+- **Your best score:** a card in My Tables shows the best score you have made on the table, whether or not it reached the machine's list. Scores the machine came with aren't shown there. Point at it to see the machine's list.
 - **My Tables:** **⋯ → Scores & achievements → High scores…**. This is there for every VPX table, with or without PINemHi.
 
 PINemHi's boards are as it last downloaded them, which is when you last played the table. A table you haven't played with PINemHi on shows the scores on this PC, and the cup standings if PINemHi has downloaded those.

@@ -36,8 +36,9 @@ A table you pick plays the way VPX is set up for your cabinet, using the backgla
 | Trigger or A | Enter | Plays the table |
 | Y | Ctrl+R or ? | A random table |
 | B | Tab | Next filter |
+| Hold the left grip and press B | Ctrl+U | Who is playing ([profiles](profiles.md), or Guest) |
 | Right grip | F | Favourite / unfavourite (a ★ shows over the cabinet) |
-| Click the left stick | Ctrl+L | The next [high scores](leaderboards.md), with PINemHi or [Stern achievements](stern-achievements.md) |
+| Click the left stick | Ctrl+L | The next [high scores](leaderboards.md), with PINemHi, [iScored](iscored.md) or [Stern achievements](stern-achievements.md) |
 | Hold left grip, left stick up / down | + / − | Raise / lower yourself |
 | Hold left grip, click left stick | Home | Reset your height |
 | Hold left grip, press Y | Ctrl+P | [Passthrough](#passthrough) on or off |
@@ -61,7 +62,7 @@ Open it by clicking the right stick or tapping Menu (on a cabinet, tap Exit; on 
 
 It's closed each time you launch the lobby.
 
-With [Stern achievements](stern-achievements.md#players) and more than one player, the same panel asks who is playing before a table with achievements starts.
+Who is playing is one of your [profiles](profiles.md), or Guest. Their [Stern achievements](stern-achievements.md#players) follow.
 
 ## Getting around a big collection
 

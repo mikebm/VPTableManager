@@ -9,6 +9,7 @@ public sealed partial class MainViewModel
     /// <summary>The rail's sections, in order (the keys the view's buttons and pages use).</summary>
     public static readonly string[] SetupSections =
     [
+        "profiles",
         "vpx",
         "controls",
         "graphics",
@@ -28,14 +29,17 @@ public sealed partial class MainViewModel
     ];
 
     [ObservableProperty]
-    public partial string SetupSection { get; set; } = SetupSections[0];
+    public partial string SetupSection { get; set; } = DefaultSection;
+
+    /// <summary>A new install opens on installing VPX, the step everything else needs.</summary>
+    const string DefaultSection = "vpx";
 
     partial void OnSetupSectionChanged(string value)
     {
         // An unknown key (an older or hand-edited settings file) would leave Setup blank: show VPX instead.
         if (!SetupSections.Contains(value))
         {
-            SetupSection = SetupSections[0];
+            SetupSection = DefaultSection;
             return;
         }
         if (value == "dof")
@@ -50,6 +54,11 @@ public sealed partial class MainViewModel
         if (value == "hometeam")
         {
             _ = HomeTeam.RefreshAsync();
+        }
+
+        if (value == "profiles")
+        {
+            Profiles.Shown();
         }
 
         if (value == "downloads")
@@ -78,6 +87,10 @@ public sealed partial class MainViewModel
         else if (SetupSection == "dof")
         {
             _ = Dof.Refresh();
+        }
+        else if (SetupSection == "profiles")
+        {
+            Profiles.Shown();
         }
         else if (SetupSection == "downloads")
         {
@@ -130,6 +143,13 @@ public sealed partial class MainViewModel
     [RelayCommand]
     void OpenSetup(string section)
     {
+        // Two services share the Leaderboards page, a tab each.
+        if (section is "leaderboards" or "iscored")
+        {
+            Leaderboards.TabIndex = section == "iscored" ? 1 : 0;
+            section = "leaderboards";
+        }
+
         SetupSection = section;
         MainTab = 2;
     }

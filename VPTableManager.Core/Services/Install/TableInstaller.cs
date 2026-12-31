@@ -485,6 +485,8 @@ public static class TableInstaller
                 TrackUpdates = replacing?.Manifest.TrackUpdates ?? true,
                 VrBackglass = replacing?.Manifest.VrBackglass,
                 Pinemhi = replacing?.Manifest.Pinemhi,
+                IScoredOff = replacing?.Manifest.IScoredOff ?? false,
+                IScoredGames = replacing?.Manifest.IScoredGames,
                 // An update keeps the name you gave the table.
                 GameName = name.Name,
                 OriginalName = name.Original,
@@ -564,7 +566,8 @@ public static class TableInstaller
             // Looking for them reads the disk: off the UI thread.
             var sources = await Task.Run(
                 () =>
-                    gatherFrom.Select(vpx =>
+                    gatherFrom
+                        .Select(vpx =>
                             (
                                 Vpx: vpx,
                                 Dirs: TableImport
@@ -606,14 +609,7 @@ public static class TableInstaller
                 foreach (var (vpx, dirs) in sources)
                 {
                     await Task.Run(
-                        () =>
-                            TableImport.GatherRomFiles(
-                                manifest,
-                                vpx,
-                                dirs,
-                                installed.folder,
-                                ct
-                            ),
+                        () => TableImport.GatherRomFiles(manifest, vpx, dirs, installed.folder, ct),
                         ct
                     );
                 }
@@ -768,6 +764,8 @@ public static class TableInstaller
         m.AltColor = current.AltColor;
         m.AltSound = current.AltSound;
         m.Pinemhi = current.Pinemhi;
+        m.IScoredOff = current.IScoredOff;
+        m.IScoredGames = current.IScoredGames;
         m.Backglass = KeptBackglass(remix, origPath);
         m.VpxFile = name;
         m.RemixOriginal = null;
@@ -2347,6 +2345,8 @@ public static class TableInstaller
         // What it doesn't say stays as the table being replaced had it.
         to.VrBackglass = from.VrBackglass ?? to.VrBackglass;
         to.Pinemhi = from.Pinemhi ?? to.Pinemhi;
+        to.IScoredOff |= from.IScoredOff;
+        to.IScoredGames = from.IScoredGames ?? to.IScoredGames;
         if (from.GameId != to.GameId)
         {
             return;

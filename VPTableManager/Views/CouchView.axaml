@@ -87,6 +87,7 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <Button Content="{Binding App.Profiles.Selected.Name, StringFormat='Playing: {0}'}" Command="{Binding App.Profiles.NextCommand}" Focusable="False" ToolTip.Tip="Who is playing (the cabinet's Coin 2 button changes it)" />
           <CheckBox Content="Start in couch mode" IsChecked="{Binding StartHere}" Focusable="False"
                     ToolTip.Tip="The app opens straight into this screen" />
           <Button Content="✕  EXIT" Command="{Binding CloseCommand}" Focusable="False" />

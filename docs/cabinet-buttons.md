@@ -16,6 +16,7 @@ On a cabinet, the lobby and cabinet play use the cabinet's keys. **Setup → VPX
 | Launch ball | Enter | Play |
 | Lockbar fire | Left Alt | Play |
 | Coin | 5 | Next filter (All, VPX, Favourites…) |
+| Coin 2 | 4 | Who is playing ([profiles](profiles.md), or Guest) |
 | Extra ball / Buy-in | B | Random table |
 | Align VR view (recenter) | Keypad 5 | Recenter: you stand where the lobby expects you, facing the selected cabinet. Turn to face the way you want first. |
 | Exit Game | Esc | **Hold 1 second** to leave the lobby. A short press opens or closes the [table list](pinball-lobby.md#the-table-list), so leaving a table with Exit can't close the lobby too. |

@@ -409,6 +409,7 @@ public partial class Main : Node3D
         if (!selfTest)
         {
             _scores.RefreshMaps();
+            _scores.RefreshIScored();
         }
 
         if (selfTest)
@@ -772,18 +773,7 @@ public partial class Main : Node3D
         _hint.VerticalAlignment = VerticalAlignment.Top;
         _hint.Position = new Vector3(0, JumpRail.Height - 0.16f, -JumpRail.Radius + 0.3f); // under and inside the rail
         _hint.Rotation = new Vector3(JumpRail.Tilt, 0, 0);
-        const string buttons =
-            "Cabinet: flippers browse  ·  magna-saves jump A–Z  ·  Start or Launch: play  ·  Coin: filter  ·  Extra ball: random  ·  tap Exit: table list  ·  hold Exit: quit";
-        _hint.Text =
-            _onCabinet ? buttons
-            : _vr
-                ? "Stick ← → browse  ·  ↑ ↓ jump A–Z  ·  Trigger or A: play  ·  Y: random  ·  B: filter  ·  Right grip: favourite  ·  Right stick click: table list  ·  Left stick click: next scores  ·  "
-                    + (_menuHoldIsTaken ? "left grip + " : "")
-                    + "hold Menu: quit\n"
-                    + "Height: hold left grip + left stick ↑ ↓  ·  left grip + click left stick: reset  ·  left grip + Y: passthrough\n"
-                    + buttons
-            : "← → browse  ·  ↑ ↓ / PgUp PgDn / type a letter: jump  ·  Enter: play  ·  Ctrl+R or ?: random  ·  Tab: filter  ·  F: favourite  ·  Ctrl+L: next scores  ·  Backspace: table list  ·  Esc: quit\n"
-                + "Height: + / −  ·  Home: reset  ·  Ctrl+P: passthrough";
+        ShowHint();
         BuildList();
         _flash.Font = _dmdFont;
         _flash.FontSize = 260;
@@ -1214,6 +1204,39 @@ public partial class Main : Node3D
             cab.Position = new Vector3((float)spot.X, 0, (float)spot.Z);
             cab.Rotation = new Vector3(0, (float)spot.Yaw, 0);
             cab.SetFocus((float)spot.Focus, i == Target);
+        }
+    }
+
+    /// <summary>The hint under the rail, with who is playing.</summary>
+    void ShowHint()
+    {
+        const string buttons =
+            "Cabinet: flippers browse  ·  magna-saves jump A–Z  ·  Start or Launch: play  ·  Coin: filter  ·  Extra ball: random  ·  tap Exit: table list  ·  hold Exit: quit";
+        _hint.Text =
+            _onCabinet ? buttons
+            : _vr
+                ? "Stick ← → browse  ·  ↑ ↓ jump A–Z  ·  Trigger or A: play  ·  Y: random  ·  B: filter  ·  Right grip: favourite  ·  Right stick click: table list  ·  Left stick click: next scores  ·  "
+                    + (_menuHoldIsTaken ? "left grip + " : "")
+                    + "hold Menu: quit\n"
+                    + "Height: hold left grip + left stick ↑ ↓  ·  left grip + click left stick: reset  ·  left grip + Y: passthrough\n"
+                    + buttons
+            : "← → browse  ·  ↑ ↓ / PgUp PgDn / type a letter: jump  ·  Enter: play  ·  Ctrl+R or ?: random  ·  Tab: filter  ·  F: favourite  ·  Ctrl+L: next scores  ·  Backspace: table list  ·  Esc: quit\n"
+                + "Height: + / −  ·  Home: reset  ·  Ctrl+P: passthrough";
+        // An upright screen has no room for the button help: only who is playing.
+        if (_portrait)
+        {
+            _hint.Text = "";
+        }
+
+        var name = UserProfiles.Current(Settings)?.Name ?? ProfilePlayer.GuestName;
+        var how =
+            _onCabinet ? "Coin 2"
+            : _vr ? "Left grip + B"
+            : "Ctrl+U";
+        _hint.Text = $"Playing: {name}  ({how} to change)\n" + _hint.Text;
+        if (_portrait)
+        {
+            _hint.Width = 1000;
         }
     }
 
@@ -1758,6 +1781,7 @@ public partial class Main : Node3D
             _statsCheck = 2.0; // a file-time check every 2 s; only re-reads when the file changed
             RefreshFromStats();
             CheckPassthroughSetting();
+            CheckProfiles();
         }
         if (_heightShow > 0)
         {
@@ -2000,6 +2024,9 @@ public partial class Main : Node3D
             case CabinetAction.Favourite:
                 ToggleFavourite();
                 break;
+            case CabinetAction.Profile:
+                AskProfile();
+                break;
             case CabinetAction.Random:
                 SelectRandom();
                 break;
@@ -2079,6 +2106,9 @@ public partial class Main : Node3D
             case "by_button" when controller == _left:
                 SelectRandom();
                 break; // Y
+            case "by_button" when _left?.GetFloat("grip") > 0.6f:
+                AskProfile();
+                break;
             case "by_button":
                 CycleFilter();
                 break; // B
@@ -2255,6 +2285,9 @@ public partial class Main : Node3D
                 CycleFilter();
                 break;
             // Plain letters jump through the alphabet, so random is Ctrl+R or "?".
+            case Key.U when k.CtrlPressed:
+                AskProfile();
+                break;
             case Key.R when k.CtrlPressed:
                 SelectRandom();
                 break;
@@ -2370,6 +2403,12 @@ public partial class Main : Node3D
     {
         if (Shown.Count == 0)
         {
+            return;
+        }
+
+        if (PickingPlayer && _pickingProfile)
+        {
+            await UseProfileAsync(); // whatever table is behind the list
             return;
         }
 

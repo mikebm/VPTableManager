@@ -84,7 +84,7 @@ public sealed partial class LibraryViewModel
     public double CardWidth =>
         CardSize switch
         {
-            "Wide" => 400,
+            "Wide" => 430,
             "Medium" => 220,
             "Small" => 184,
             _ => 264,

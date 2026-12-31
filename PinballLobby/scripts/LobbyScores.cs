@@ -6,7 +6,7 @@ namespace PinballLobby;
 
 /// <summary>
 /// The selected table's scores under its stats: its own (from the .nv file), and for tables using PINemHi the boards
-/// PINemHi last downloaded, one at a time.
+/// PINemHi last downloaded, and those of the player's iScored gamerooms, one at a time.
 /// </summary>
 public sealed class LobbyScores
 {
@@ -93,7 +93,45 @@ public sealed class LobbyScores
     public void Forget(string tableId) => _pages.Remove(tableId);
 
     /// <summary>Another Home Team player: every table's achievements are read again.</summary>
-    public void ForgetAll() => _pages.Clear();
+    public void ForgetAll()
+    {
+        _pages.Clear();
+        _forgotten++;
+    }
+
+    int _forgotten; // a read started before the last ForgetAll is of the player before
+
+    /// <summary>Sends scores that couldn't go to iScored before, and reads the player's gamerooms again, in the background.</summary>
+    public void RefreshIScored()
+    {
+        var settings = _settings();
+        if (!settings.IScoredEnabled)
+        {
+            return;
+        }
+
+        Task.Run(async () =>
+            {
+                await IScoredOutbox.ResendAsync(settings, PlaySession.Log);
+                await IScored.RefreshAsync(settings);
+            })
+            .ContinueWith(_ =>
+            {
+                if (GodotObject.IsInstanceValid(_label))
+                {
+                    Callable
+                        .From(() =>
+                        {
+                            _pages.Clear();
+                            if (_selected() is { } t)
+                            {
+                                Show(t);
+                            }
+                        })
+                        .CallDeferred();
+                }
+            });
+    }
 
     /// <summary>Fetches the community NVRAM maps once a month, in the background; re-reads scores if they just arrived.</summary>
     public void RefreshMaps()
@@ -163,7 +201,8 @@ public sealed class LobbyScores
     {
         var id = t.Id;
         var settings = _settings();
-        Task.Run(() => Leaderboards.Read(settings, t.Source))
+        var since = _forgotten;
+        Task.Run(() => Leaderboards.WithBest(settings, t.Source))
             .ContinueWith(task =>
             {
                 if (!GodotObject.IsInstanceValid(_label))
@@ -175,6 +214,11 @@ public sealed class LobbyScores
                 Callable
                     .From(() =>
                     {
+                        if (since != _forgotten)
+                        {
+                            return;
+                        }
+
                         _pages[id] = result;
                         if (_selected()?.Id == id)
                         {
@@ -196,8 +240,12 @@ public sealed class LobbyScores
 
         if (pages.Count < 2)
         {
-            // PINemHi may still have been downloading this table's boards when they were last read.
-            if (_rereads < 8 && Pinemhi.Shows(_settings(), t.Source))
+            // PINemHi may still have been downloading this table's boards when they were last read, or the score
+            // may have been on its way to iScored.
+            if (
+                _rereads < 8
+                && (Pinemhi.Shows(_settings(), t.Source) || _settings().IScoredEnabled)
+            )
             {
                 _rereads++;
                 Read(t);

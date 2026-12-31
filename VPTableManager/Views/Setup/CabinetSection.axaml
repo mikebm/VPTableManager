@@ -11,7 +11,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="07 · GENERAL" />
+          <TextBlock Classes="eyebrow" Text="08 · GENERAL" />
           <TextBlock Classes="display" FontSize="42" Text="Pinball cabinet" />
           <TextBlock Classes="body" TextWrapping="Wrap" Text="For a PC built into a virtual pinball cabinet. Tables and the lobby play on its screens, with no headset." />
         </StackPanel>

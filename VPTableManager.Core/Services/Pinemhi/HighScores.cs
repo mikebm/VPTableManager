@@ -154,8 +154,125 @@ public static class HighScores
         }
     }
 
+    /// <summary>The high scores in one .nv file at one moment, without the mode champions.</summary>
+    public sealed record Snapshot(string Path, IReadOnlyList<HighScore> Scores, long LastScore = 0);
+
+    /// <summary>
+    /// The score of the game played between two <see cref="TakeSnapshots"/>, whether or not it made the list; null
+    /// when there's none to tell: no change, more than one player, or a map that doesn't say where scores are kept.
+    /// </summary>
+    public static long? NewLastScore(
+        IReadOnlyList<Snapshot> before,
+        IReadOnlyList<Snapshot> after
+    ) =>
+        after is [var now, ..]
+        && now.LastScore > 0
+        && before.FirstOrDefault(x => x.Path == now.Path) is { } had
+        && had.LastScore != now.LastScore
+            ? now.LastScore
+            : null;
+
+    /// <summary>
+    /// Every .nv file the table's ROMs have, in its own folder and the shared ones, last written first: just after a
+    /// game, the first is the one it was played with, whichever ROM and PinMAME that was. Never throws. Synchronous,
+    /// uses only the local cache.
+    /// </summary>
+    public static IReadOnlyList<Snapshot> TakeSnapshots(InstalledTable table)
+    {
+        try
+        {
+            if (!table.IsVpx)
+            {
+                return [];
+            }
+
+            return
+            [
+                .. SharedNvramDirs()
+                    .Prepend(Path.Combine(table.Folder, "pinmame", "nvram"))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .SelectMany(dir =>
+                        RomsOf(table)
+                            .Select(rom => (Rom: rom, Path: Path.Combine(dir, rom + ".nv")))
+                    )
+                    .Where(x => File.Exists(x.Path))
+                    .OrderByDescending(x => File.GetLastWriteTimeUtc(x.Path))
+                    .Select(x => new Snapshot(
+                        x.Path,
+                        Read(x.Rom, x.Path, champions: false),
+                        ReadLastScore(x.Rom, x.Path)
+                    )),
+            ];
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// The score the machine still holds from its last game, when that was a one-player game; else 0. Never throws.
+    /// </summary>
+    static long ReadLastScore(string romName, string nvPath)
+    {
+        try
+        {
+            if (MapPathFor(romName) is not { } mapPath)
+            {
+                return 0;
+            }
+
+            var map = File.ReadAllText(mapPath);
+            var platformName = (
+                JsonNode.Parse(map)?["_metadata"]?["platform"] as JsonValue
+            )?.ToString();
+            var platformPath =
+                platformName == null
+                    ? null
+                    : Path.Combine(MapsDir, "platforms", platformName + ".json");
+            var platform =
+                platformPath != null && File.Exists(platformPath)
+                    ? File.ReadAllText(platformPath)
+                    : null;
+            return DecodeLastScore(map, platform, File.ReadAllBytes(nvPath));
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>From the map's game_state (for tests). 0 when it has none, or more than one player played.</summary>
+    public static long DecodeLastScore(string mapJson, string? platformJson, byte[] nv)
+    {
+        if (
+            JsonNode.Parse(mapJson) is not JsonObject map
+            || map["game_state"]?["scores"] is not JsonArray { Count: > 0 } scores
+        )
+        {
+            return 0;
+        }
+
+        var meta = map["_metadata"] as JsonObject ?? new JsonObject();
+        var platform = platformJson == null ? null : JsonNode.Parse(platformJson) as JsonObject;
+        var mem = new Memory(platform, meta, nv);
+        if (
+            map["game_state"]?["player_count"] is JsonObject count && Number(count, mem) is > 1
+            || scores.Skip(1).OfType<JsonObject>().Any(p => Number(p, mem) is > 0)
+        )
+        {
+            return 0;
+        }
+
+        return scores[0] is JsonObject first ? Number(first, mem) ?? 0 : 0;
+    }
+
     /// <summary>Same, from a ROM name and nv file path (for tests).</summary>
-    public static IReadOnlyList<HighScore> Read(string romName, string nvPath)
+    public static IReadOnlyList<HighScore> Read(
+        string romName,
+        string nvPath,
+        bool champions = true
+    )
     {
         try
         {
@@ -181,7 +298,7 @@ public static class HighScores
                 platformPath != null && File.Exists(platformPath)
                     ? File.ReadAllText(platformPath)
                     : null;
-            return Decode(map, platform, File.ReadAllBytes(nvPath));
+            return Decode(map, platform, File.ReadAllBytes(nvPath), champions);
         }
         catch
         {
@@ -189,12 +306,8 @@ public static class HighScores
         }
     }
 
-    /// <summary>
-    /// The .nv file for a table: its own pinmame/nvram folder (VPX 10.8.1's per-table layout) first,
-    /// newest file if several ROMs have one; for tables without that folder, VPX's VPinMAME/nvram and the
-    /// classic VPinMAME install's.
-    /// </summary>
-    static (string Rom, string Path)? FindNv(InstalledTable table)
+    /// <summary>The ROMs in the table's vptm.json and those in its own pinmame folder.</summary>
+    static List<string> RomsOf(InstalledTable table)
     {
         var roms = table.Manifest.RomNames.ToList();
         var romDir = Path.Combine(table.Folder, "pinmame", "roms");
@@ -208,9 +321,19 @@ public static class HighScores
             );
         }
 
-        roms = roms.Where(r => !string.IsNullOrWhiteSpace(r))
+        return roms.Where(r => !string.IsNullOrWhiteSpace(r))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    /// <summary>
+    /// The .nv file for a table: its own pinmame/nvram folder (VPX 10.8.1's per-table layout) first,
+    /// newest file if several ROMs have one; for tables without that folder, VPX's VPinMAME/nvram and the
+    /// classic VPinMAME install's.
+    /// </summary>
+    static (string Rom, string Path)? FindNv(InstalledTable table)
+    {
+        var roms = RomsOf(table);
         if (roms.Count == 0)
         {
             return null;
@@ -320,7 +443,12 @@ public static class HighScores
     /// Decodes high_scores, then mode_champions, from a map (and its platform file) and the raw .nv
     /// bytes. Entries with neither initials nor a score are left out. For tests and tools; never throws.
     /// </summary>
-    public static IReadOnlyList<HighScore> Decode(string mapJson, string? platformJson, byte[] nv)
+    public static IReadOnlyList<HighScore> Decode(
+        string mapJson,
+        string? platformJson,
+        byte[] nv,
+        bool champions = true
+    )
     {
         var result = new List<HighScore>();
         try
@@ -333,7 +461,8 @@ public static class HighScores
             var meta = map["_metadata"] as JsonObject ?? new JsonObject();
             var platform = platformJson == null ? null : JsonNode.Parse(platformJson) as JsonObject;
             var mem = new Memory(platform, meta, nv);
-            foreach (var section in new[] { "high_scores", "mode_champions" })
+            string[] sections = champions ? ["high_scores", "mode_champions"] : ["high_scores"];
+            foreach (var section in sections)
             {
                 if (map[section] is not JsonArray entries)
                 {

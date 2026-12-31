@@ -89,14 +89,24 @@
                  HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" />
     </Button>
 
-    <!-- Logo, drawn over the left side of the header bar -->
-    <StackPanel Orientation="Horizontal" Spacing="10" Margin="26,0,0,0" Height="64" VerticalAlignment="Top"
-                HorizontalAlignment="Left" IsHitTestVisible="False">
-      <Image Source="/Assets/app-icon.png" Width="42" Height="42" VerticalAlignment="Center"
-             RenderOptions.BitmapInterpolationMode="HighQuality" />
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+    <!-- Over the left side of the header bar: the logo, then who is playing, which holds on every tab. -->
+    <StackPanel Orientation="Horizontal" Spacing="22" Margin="26,0,0,0" Height="64" VerticalAlignment="Top"
+                HorizontalAlignment="Left">
+      <StackPanel Orientation="Horizontal" Spacing="10" IsHitTestVisible="False">
+        <Image Source="/Assets/app-icon.png" Width="42" Height="42" VerticalAlignment="Center"
+               RenderOptions.BitmapInterpolationMode="HighQuality" />
         <TextBlock FontFamily="{StaticResource Display}" FontWeight="Black" FontSize="26" LetterSpacing="1.2"
                    VerticalAlignment="Center" Foreground="{StaticResource Text}" Text="TABLE MANAGER" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <ComboBox ItemsSource="{Binding Profiles.Choices}" SelectedItem="{Binding Profiles.Selected}" Width="130" Height="38"
+                  VerticalContentAlignment="Center" ToolTip.Tip="Who is playing: scores are recorded as theirs. Guest records none." />
+        <Button Width="38" Height="38" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                Command="{Binding OpenSetupCommand}" CommandParameter="profiles"
+                ToolTip.Tip="Profiles: add the other people who play here, so their scores are kept apart from yours">
+          <!-- Drawn: a "+" character sits off centre in its own box. -->
+          <PathIcon Data="M6,0 H8 V6 H14 V8 H8 V14 H6 V8 H0 V6 H6 Z" Width="14" Height="14" />
+        </Button>
       </StackPanel>
     </StackPanel>
 

@@ -13,7 +13,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="05 · GENERAL" />
+          <TextBlock Classes="eyebrow" Text="06 · GENERAL" />
           <TextBlock Classes="display" FontSize="42" Text="Fit &amp; position" />
           <TextBlock Classes="body" Text="How high and how far away every VPX table stands in the headset, and how big it is." />
         </StackPanel>

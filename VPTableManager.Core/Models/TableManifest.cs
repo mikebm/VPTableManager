@@ -127,6 +127,15 @@ public sealed class TableManifest
     /// <summary>Your choice of PINemHi for this table: on, off, or null to follow the setting for all tables.</summary>
     public bool? Pinemhi { get; set; }
 
+    /// <summary>You switched iScored off for this table.</summary>
+    public bool IScoredOff { get; set; }
+
+    /// <summary>
+    /// The game you picked for this table in an iScored gameroom that doesn't say which table it's for: its id, by the
+    /// gameroom's name.
+    /// </summary>
+    public Dictionary<string, int>? IScoredGames { get; set; }
+
     /// <summary>
     /// The table a VPU Remix replaced: its file is kept in this folder, so it can be put back and the remix's updates
     /// are patched from it. Null when this table isn't a remix put in another's place.

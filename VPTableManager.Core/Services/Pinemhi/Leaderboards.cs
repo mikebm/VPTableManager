@@ -8,6 +8,9 @@ namespace VPTableManager.Services;
 /// <param name="Updated">When PINemHi last downloaded it, or HomeTeam wrote it; null for the table's own scores.</param>
 public sealed record LeaderboardPage(string Title, IReadOnlyList<string> Lines, DateTime? Updated)
 {
+    /// <summary>Tells boards apart that can have the same title; "" for those that can't.</summary>
+    public string Id { get; init; } = "";
+
     /// <summary>The table's own entries or HomeTeam's, all of them; empty for PINemHi's boards, which are only text.</summary>
     public IReadOnlyList<ScoreRow> Rows { get; init; } = [];
 
@@ -23,7 +26,7 @@ public sealed record ScorePart(string Name, IReadOnlyList<ScoreRow> Rows);
 
 /// <summary>
 /// A table's boards: the scores in its own memory, HomeTeam's achievements and scores, then what PINemHi's monitor last
-/// downloaded for its ROM. Nothing is fetched here; the files change when a game is played.
+/// downloaded for its ROM, and the iScored gamerooms as last read. Nothing is fetched here; the files change when a game is played.
 /// </summary>
 public static class Leaderboards
 {
@@ -42,6 +45,31 @@ public static class Leaderboards
         ("TOP10_Personal_Specials", "PINemHi: your specials"),
     ];
 
+    /// <summary>The lobby's boards: the current player's best on the table, when they have one, then the rest.</summary>
+    public static IReadOnlyList<LeaderboardPage> WithBest(AppSettings s, InstalledTable table)
+    {
+        var pages = Read(s, table);
+        if (!table.IsVpx || UserProfiles.Current(s) is not { } player)
+        {
+            return pages;
+        }
+
+        var best = GameScores.Best(
+            player,
+            HighScores.Read(table),
+            PlayStats.Load(),
+            table.TablePath
+        );
+        if (best <= 0)
+        {
+            return pages;
+        }
+
+        var name = player.IsOwner ? "YOUR BEST" : $"{player.Name.ToUpperInvariant()}'S BEST";
+        var score = best.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        return [new("Best", [name, score], null), .. pages];
+    }
+
     /// <summary>Every board there is for a table; empty when there's nothing to show. Reads files.</summary>
     public static IReadOnlyList<LeaderboardPage> Read(AppSettings s, InstalledTable table)
     {
@@ -54,6 +82,7 @@ public static class Leaderboards
 
         pages.AddRange(HomeTeamPages(s, table));
         pages.AddRange(PinemhiPages(s, table));
+        pages.AddRange(IScored.Pages(s, table));
         return pages;
     }
 
@@ -107,7 +136,11 @@ public static class Leaderboards
                 or InvalidDataException
                 or System.Text.Json.JsonException;
 
-    static T? FromHomeTeam<T>(AppSettings s, InstalledTable table, Func<HomeTeamData, string, T?> read)
+    static T? FromHomeTeam<T>(
+        AppSettings s,
+        InstalledTable table,
+        Func<HomeTeamData, string, T?> read
+    )
         where T : class
     {
         if (HomeTeam.TitleFor(table.Manifest) is not { } title || HomeTeam.Data(s) is not { } data)
@@ -160,7 +193,10 @@ public static class Leaderboards
                 new("Player scores", ScoreRows.HomeTeamLines(scores), updated)
                 {
                     Rows = ScoreRows.HomeTeam(scores),
-                    Parts = split.Count == 0 ? [] : [new("Everyone", ScoreRows.HomeTeam(scores)), .. ScoresOf()],
+                    Parts =
+                        split.Count == 0
+                            ? []
+                            : [new("Everyone", ScoreRows.HomeTeam(scores)), .. ScoresOf()],
                     Note =
                         "Finished games kept by HomeTeam. The game's high score table is separate.",
                 }

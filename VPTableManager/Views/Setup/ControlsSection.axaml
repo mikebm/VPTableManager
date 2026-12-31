@@ -12,7 +12,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Classes="setupPage">
         <StackPanel Classes="setupHead">
-          <TextBlock Classes="eyebrow" Text="02 · VPX" />
+          <TextBlock Classes="eyebrow" Text="03 · VPX" />
           <TextBlock Classes="display" FontSize="42" Text="VPX controls" />
           <TextBlock Classes="body" TextWrapping="Wrap"
                      Text="Set the keys and buttons VPX uses for each action. Click SET and press a key, or a button on a game controller or cabinet board (in joystick mode), to make it the action's key or button. ADD gives it another as well, and RESET puts VPX's default key back. The Quest controllers' buttons are set in VPX's menu in the headset." />

@@ -1,0 +1,116 @@
+<!-- Setup → Profiles: who plays here, and whose scores are whose. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VPTableManager.ViewModels"
+             xmlns:services="using:VPTableManager.Services"
+             x:Class="VPTableManager.Views.Setup.ProfilesSection"
+             x:DataType="vm:ProfilesViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="28,22,28,28" Spacing="14" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="eyebrow" Text="01 · PLAYERS" />
+      <TextBlock Classes="display" FontSize="34" Text="Profiles" />
+      <TextBlock Classes="body" TextWrapping="Wrap"
+                 Text="Add the people who play here. A high score goes to the profile with its initials. A score too low for the machine's list goes to whoever is picked at the top of the window, or in the Pinball Lobby. Pick Guest to record nothing." />
+      <TextBlock Classes="body" TextWrapping="Wrap"
+                 Text="Scores already on a machine's list under a profile's initials count on their own. PULL IN SCORES is only for earlier games that were too low for the list, so no initials were asked. You only need it once, after adding a profile." />
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="You" />
+          <Grid ColumnDefinitions="*,*,*">
+            <TextBox MaxLength="30" Text="{Binding OwnerName, UpdateSourceTrigger=LostFocus}" PlaceholderText="Your name" />
+            <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding OwnerInitials, UpdateSourceTrigger=LostFocus}" PlaceholderText="Initials, e.g. ANN, ANNIE" />
+            <TextBox Grid.Column="2" Margin="8,0,0,0" MaxLength="25" Text="{Binding OwnerScoreboardName, UpdateSourceTrigger=LostFocus}" PlaceholderText="Name on iScored" />
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasHomeTeam}">
+            <CheckBox Content="Stern achievements" IsChecked="{Binding OwnerAchievements}" />
+            <ComboBox ItemsSource="{Binding OwnerColors}" SelectedItem="{Binding OwnerColor}" MinWidth="130" IsVisible="{Binding OwnerAchievements}"
+                      ToolTip.Tip="Your colour in the game's player menu (Home Team)" />
+          </StackPanel>
+          <Button Classes="small" HorizontalAlignment="Left" Content="PULL IN SCORES" Command="{Binding PullScoresCommand}"
+                  ToolTip.Tip="For earlier games with no initials. Scores under their initials already count." />
+          <TextBlock Classes="h2" Text="Your PINemHi account" Margin="0,8,0,0" />
+          <StackPanel Spacing="10" IsVisible="{Binding App.Leaderboards.Installed}">
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding App.Leaderboards.Status}" />
+            <Grid ColumnDefinitions="*,*,Auto">
+              <TextBox Text="{Binding App.Leaderboards.AccountName}" PlaceholderText="pinemhi.com name" />
+              <TextBox Grid.Column="1" Margin="8,0,0,0" PasswordChar="•" Text="{Binding App.Leaderboards.AccountCode}" PlaceholderText="Code (leave empty to keep)" />
+              <Button Grid.Column="2" Content="SAVE" Margin="8,0,0,0" Command="{Binding App.Leaderboards.SaveAccountCommand}" />
+            </Grid>
+            <Button Classes="small" HorizontalAlignment="Left" Content="CREATE AN ACCOUNT" Command="{Binding App.OpenPageCommand}" CommandParameter="https://www.pinemhi.com/join_form1.php" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="Your name and code are saved in PINemHi's pinemhi.ini, not in this app." />
+          </StackPanel>
+          <StackPanel Spacing="10" IsVisible="{Binding !App.Leaderboards.Installed}">
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="To add your pinemhi.com name, install PINemHi first." />
+            <Button Classes="small" HorizontalAlignment="Left" Content="SET UP PINEMHI" Command="{Binding App.OpenSetupCommand}" CommandParameter="leaderboards" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Others}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ProfileRow">
+            <Border Classes="panel" Margin="0,0,0,10">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,*,*">
+                  <TextBox MaxLength="30" Text="{Binding Name}" PlaceholderText="Name" />
+                  <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding Initials}" PlaceholderText="Initials" />
+                  <TextBox Grid.Column="2" Margin="8,0,0,0" MaxLength="25" Text="{Binding ScoreboardName}" PlaceholderText="Name on iScored (if different)" />
+                </Grid>
+                <CheckBox Content="Send their scores to iScored" IsChecked="{Binding SendToIScored}" />
+                <Grid ColumnDefinitions="*,*,*">
+                  <TextBox Text="{Binding PinemhiName}" PlaceholderText="PINemHi name (optional)" />
+                  <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding PinemhiCode}" PasswordChar="•" PlaceholderText="PINemHi code" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding $parent[ItemsControl].((vm:ProfilesViewModel)DataContext).HasHomeTeam}">
+                  <CheckBox Content="Stern achievements" IsChecked="{Binding Achievements}" />
+                  <ComboBox ItemsSource="{Binding Colors}" SelectedItem="{Binding Color}" MinWidth="130"
+                            ToolTip.Tip="Their colour in the game's player menu (Home Team)" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Classes="small" Content="SAVE" Command="{Binding $parent[ItemsControl].((vm:ProfilesViewModel)DataContext).SaveCommand}" CommandParameter="{Binding}" />
+                  <Button Classes="small" Content="PULL IN SCORES" Command="{Binding $parent[ItemsControl].((vm:ProfilesViewModel)DataContext).PullScoresCommand}" CommandParameter="{Binding}" />
+                  <Button Classes="small danger" Content="REMOVE" Command="{Binding $parent[ItemsControl].((vm:ProfilesViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <Border Classes="panel" IsVisible="{Binding HasUnlinked}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="In HomeTeam, without a profile" />
+          <ItemsControl ItemsSource="{Binding Unlinked}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="services:HomeTeamPlayer">
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,6">
+                  <TextBlock Classes="body" Text="{Binding Name}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="small" Content="THIS IS ME" Margin="0,0,8,0"
+                          Command="{Binding $parent[ItemsControl].((vm:ProfilesViewModel)DataContext).ThisIsMeCommand}" CommandParameter="{Binding}" />
+                  <Button Grid.Column="2" Classes="small" Content="ADD AS PROFILE"
+                          Command="{Binding $parent[ItemsControl].((vm:ProfilesViewModel)DataContext).AddFromHomeTeamCommand}" CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="panel">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Add someone" />
+          <Grid ColumnDefinitions="*,*,Auto">
+            <TextBox MaxLength="30" Text="{Binding NewName}" PlaceholderText="Name" />
+            <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding NewInitials}" PlaceholderText="Initials they enter" />
+            <Button Grid.Column="2" Margin="8,0,0,0" Content="ADD" Command="{Binding AddCommand}" />
+          </Grid>
+          <CheckBox Content="Stern achievements (adds them to HomeTeam)" IsChecked="{Binding AddToHomeTeam}" IsVisible="{Binding HasHomeTeam}" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Button Classes="small setupNext" Content="NEXT: VISUAL PINBALL X  ›" Command="{Binding App.ShowSetupSectionCommand}" CommandParameter="vpx" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
