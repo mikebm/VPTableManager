@@ -4,7 +4,7 @@ VP Table Manager picks pictures, videos and sounds for every table automatically
 
 | What | Where it shows | Picked by default | To change it |
 |---|---|---|---|
-| Card picture | The table's card in **My Tables** | The catalog's (VPS) picture | `artwork\card.*` |
+| Card picture | The table's card in **My Tables** | The catalog's (VPS) picture of the game, or of your version's playfield ([Card pictures](#card-pictures)) | `artwork\card.*` |
 | Playfield picture | The cabinet's playfield in the Pinball Lobby | The playfield inside the `.vpx`, else the catalog's picture | `artwork\playfield.*` |
 | Backglass picture | The cabinet's backglass in the Pinball Lobby | The backglass from the table's VR cabinet, else the picture in its installed `.directb2s`, else the backglass picture inside the `.vpx`, else the catalog's | `artwork\backglass.*` |
 | Wheel art | The game's logo over the selected lobby cabinet | None until you get one (catalog wheel art or media pack) | `artwork\wheel.*` |
@@ -45,7 +45,7 @@ The app copies your file into the table's `artwork` folder, so you can delete or
 ```
 
 - Any of `.png`, `.jpg`, `.jpeg`, `.webp` or `.bmp` works. If there are two (`card.png` and `card.jpg`), the newer one is used.
-- Press **RESCAN** in My Tables to see a card picture you added by hand.
+- Choose **TOOLS → Rescan** in My Tables to see a card picture you added by hand.
 - Pictures for tables without a separate folder are kept in `%APPDATA%\VPTableManager\artwork\<table name>-<code>\` instead. That covers Future Pinball, Pinball FX and Pinball M, and a `.vpx` sitting loose in your Tables folder. The **Open the artwork folder** menu item always opens the right place.
 - A table you put in a folder yourself keeps the pictures you choose in the app in `%APPDATA%` too. A picture you put in its `artwork` folder by hand is also used.
 
@@ -63,7 +63,7 @@ If the VR cabinet that comes with a table looks wrong in the lobby, its **⋯** 
 A table's media pack in the catalog usually has its playfield video, loading video, music and wheel art. You can get all of them in one go instead of one menu item at a time. Only what's missing is added: nothing the table already has, or that you chose yourself, is replaced.
 
 - **One table:** its **⋯** menu → **Get all Pinball Lobby media**. Media packs are big, so it downloads one at most once and keeps every missing piece from it. When only the wheel art or music is missing, it tries the catalog's small wheel and sound files first, and often doesn't need a pack at all. If there's still no playfield video at the end, it offers to record one in VPX, once the table has its ROM. If there's still no music, a ROM table gets its music recorded from the ROM in the background.
-- **Many tables:** **◆ GET LOBBY MEDIA** at the top of **My Tables** does the same for every table shown, one after another, so search or filter first if you only want some. You choose whether tables still without a playfield video get recorded in VPX afterwards, about half a minute each in a small window. ROM tables still without music get it recorded from their ROMs at the end, and the question says how long that takes. Tables missing their ROM are skipped.
+- **Many tables:** **TOOLS → Get lobby media** at the top of **My Tables** does the same for every table shown, one after another, so search or filter first if you only want some. You choose whether tables still without a playfield video get recorded in VPX afterwards, about half a minute each in a small window. ROM tables still without music get it recorded from their ROMs at the end, and the question says how long that takes. Tables missing their ROM are skipped.
 
   While it runs, the button turns into **■ STOP**, which ends the run. Cancelling one table's job in the Downloads list skips just that table. You can't launch the Pinball Lobby while tables are being recorded.
 
@@ -114,6 +114,15 @@ When you settle on a cabinet in the lobby, the table's music plays from its back
 
 To use a different sound, put a file named `attract.mp3` (or `.ogg` / `.wav`) into the table's `music` folder. **Remove attract audio** in the **⋯** menu deletes the one there.
 
+## Card pictures
+
+**VIEW → ART** in My Tables chooses the picture on every card:
+
+- **Game** (the default): the catalog's picture of the game, often its backglass art.
+- **Playfield**: the catalog's picture of the playfield of the version you have. A table with none keeps the picture it has on **Game**.
+
+A card picture you chose yourself is used with either one.
+
 ## Card size
 
-The **SIZE** buttons next to **SORT** in My Tables switch between **Large**, **Wide** (the picture beside the details), **Medium**, **Small** and **Text** (no pictures). The app remembers your choice. Each card has **Play** and **⋯**, and everything else is in the **⋯** menu. Wide cards also have **ADD-ONS ▾**. A table that is missing something it needs to play has a button for that too, such as **GET ROM**.
+**VIEW → SIZE** in My Tables switches between **Large**, **Wide** (the picture beside the details), **Medium**, **Small** and **Text** (no pictures). The app remembers your choice. Each card has **Play** and **⋯**, and everything else is in the **⋯** menu. Wide cards also have **ADD-ONS ▾**. A table that is missing something it needs to play has a button for that too, such as **GET ROM**.

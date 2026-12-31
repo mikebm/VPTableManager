@@ -147,7 +147,7 @@ A table has to be linked to a catalog entry to get updates, add-ons and the righ
 - **Fix table match…** in the **⋯** menu links one table by hand.
 - **A new table that isn't listed yet:** the app keeps a copy of the spreadsheet and updates it when it's over an hour old, at startup and before it matches a table. **REFRESH LIST** on Get Tables updates it right away.
 - A table with no catalog picture shows the picture from its `.directb2s` backglass, if it has one.
-- The **Linked** and **Not linked** filters on My Tables show which is which.
+- **FILTERS → Status** on My Tables has **Linked** and **Not linked**, to show which is which.
 
 ## The table menu
 
@@ -175,7 +175,7 @@ PinUP Player videos for the backglass, DMD and topper. In VR, VPX shows them on 
 - **The VR patch** is for tables whose PuP DMD or backglass (PuP pack or `.directb2s`) doesn't show on the VR cabinet. These are tables that were made for older versions of VPX. On a cabinet with one panel for the whole front of the backbox, it can also fill that panel with the PuP pack's backglass. It can also fill a backglass panel or flasher picture, when the video would have a border around it. It's only needed for VR play. The app offers it:
   - **After you copy tables**, in one list of the tables just copied that need it.
   - **After downloads and installs finish**, in one list of the tables installed or updated, including ones that got a PuP pack or backglass.
-  - **From VR PATCH ALL TABLES on My Tables** (in VR mode), or **Setup → Visual Pinball X → CHECK ALL TABLES FOR THE VR PATCH**, for every table you have. Tables you said not to patch are listed unticked.
+  - **From TOOLS → VR patch all tables on My Tables** (in VR mode), or **Setup → Visual Pinball X → CHECK ALL TABLES FOR THE VR PATCH**, for every table you have. Tables you said not to patch are listed unticked.
   - **When you play such a table in VR.**
 
   In the lists, tick the tables to patch. A table where the patch fills the whole front of the backbox starts unticked. Turning off **Offer the VR patch for tables whose backglass or DMD won't show in VR** stops the offers. With it off, **⋯ → Add-ons** also offers **Apply the VR patch** on every VPX table. The original table file is kept, and **Undo the VR patch** puts it back. Nothing is asked when you launch from the Pinball Lobby. Once you've used or declined it, you'll find it under the card's **PUP** and **BACKGLASS** buttons and in **⋯ → Add-ons**.
@@ -223,7 +223,7 @@ The add-ons above need VPX's plugins switched on: PinMAME, Serum, VNI, AltSound,
 
 The app checks for new versions every time it starts, or when you click **CHECK NOW** under **Setup → Updates**.
 
-- **Tables:** when the catalog has a newer version of a table you installed, it shows an update. It goes by the version saved at install, or the one in the name of the table's file or its download when that's newer. **SHOW THEM** on My Tables, or the **Updates** filter, lists them. Updating installs the new version into the same folder and removes the old `.vpx`, but keeps the ROM, NVRAM (your high scores), PuP pack, colour DMD, AltSound, backglass and the table's settings. Its favourite star and play history carry over too.
+- **Tables:** when the catalog has a newer version of a table you installed, it shows an update. It goes by the version saved at install, or the one in the name of the table's file or its download when that's newer. **SHOW THEM** on My Tables, or **FILTERS → Status → Updates available**, lists them. Updating installs the new version into the same folder and removes the old `.vpx`, but keeps the ROM, NVRAM (your high scores), PuP pack, colour DMD, AltSound, backglass and the table's settings. Its favourite star and play history carry over too.
 - **Add-ons:** a newer PuP pack, colorization, AltSound or backglass shows up the same way. **UPDATE ADD-ONS** replaces the installed one.
 - **Visual Pinball X, VPMU and UEVR** are updated from their GitHub releases. Only VPX 10.9 and later is offered. To pick a particular build, use **CHOOSE A BUILD…** under **Setup → Visual Pinball X**, which also has a switch for nightly builds.
 - **BAM** updates are checked for Future Pinball.

@@ -37,17 +37,43 @@ public sealed partial class LibraryViewModel
         Settings.Save();
     }
 
+    public string[] CardArts { get; } = ["Game", "Playfield"];
+
+    [ObservableProperty]
+    public partial string CardArt { get; set; } = "Game";
+
+    partial void OnCardArtChanged(string value)
+    {
+        if (!CardArts.Contains(value))
+        {
+            CardArt = "Game";
+            return;
+        }
+        foreach (var item in _allInstalled)
+        {
+            item.PictureChanged();
+        }
+        if (Settings.CardArt == value)
+            return;
+        Settings.CardArt = value;
+        Settings.Save();
+    }
+
     internal override void LoadSettings(AppSettings s)
     {
         CardSize = s.CardSize;
+        CardArt = s.CardArt;
         ShowTableUpdateNotices = s.ShowTableUpdateNotices;
         // Put back when the Collection filter's lines are next filled (at startup they aren't yet).
         _rememberedCollection = (s.LibraryCollectionKind, s.LibraryCollection);
         // No refilter here: the tables haven't been read yet, and the list is filtered when they are.
         _refillingChoices = true;
-        InstalledFilter = InstalledFilters.Contains(s.LibraryFilter)
-            ? s.LibraryFilter
-            : InstalledFilters[0];
+        // Earlier versions had one choice for Favourites, the status and the two play orders.
+        var saved = s.LibraryFilter == "Updates" ? UpdatesFilter : s.LibraryFilter;
+        InstalledFavourites = s.LibraryFavourites || saved == "Favourites";
+        InstalledStatus = InstalledStatuses.Contains(saved) ? saved : AnyStatus;
+        var sort = saved is "Most played" or "Recently played" ? saved : s.LibrarySort;
+        InstalledSort = InstalledSorts.Contains(sort) ? sort : InstalledSorts[0];
         _refillingChoices = false;
     }
 

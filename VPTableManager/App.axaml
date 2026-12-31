@@ -392,6 +392,28 @@
       <Setter Property="Foreground" Value="{StaticResource Lamp}" />
     </Style>
 
+    <!-- The ★ switch and a filter that's on: lit like a selected segment. -->
+    <Style Selector="ToggleButton.lamp">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="Padding" Value="13,6" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{StaticResource Surface}" />
+      <Setter Property="BorderBrush" Value="{StaticResource LineHi}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ToggleButton.lamp:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource LampSoft}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Lamp}" />
+      <Setter Property="Foreground" Value="{StaticResource Lamp}" />
+    </Style>
+    <Style Selector="Button.active">
+      <Setter Property="Background" Value="{StaticResource LampSoft}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Lamp}" />
+      <Setter Property="Foreground" Value="{StaticResource Lamp}" />
+    </Style>
+
     <!-- Segmented control: a row of lamp switches. -->
     <Style Selector="ListBox.segmented">
       <Setter Property="Background" Value="{StaticResource Surface}" />

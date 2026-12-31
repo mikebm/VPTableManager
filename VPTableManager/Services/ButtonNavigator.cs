@@ -272,7 +272,9 @@ public sealed class ButtonNavigator : IDisposable
                 Press(focused, Key.Enter);
                 break;
             case CabinetAction.Leave:
-                if (inMenu)
+                // A panel that dropped down (FILTERS, VIEW) closes like a menu, though the directions move in it
+                // as they do on the page.
+                if (inMenu || focused.FindAncestorOfType<FlyoutPresenter>() != null)
                 {
                     Press(focused, Key.Escape);
                 }

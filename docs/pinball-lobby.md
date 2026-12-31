@@ -104,7 +104,7 @@ The first time the lobby shows a table, it reads the table's file for its cabine
 
 ## Videos and music
 
-- **Playfield videos:** with a lobby video, a cabinet's playfield moves, ramps and all. Every cabinet you can see plays its video, so the ones you turn towards are already moving. Get them from a table's **⋯** menu, or for everything at once with **GET LOBBY MEDIA** on My Tables. Turn them off under **Setup → Pinball Lobby** if your PC or drive struggles.
+- **Playfield videos:** with a lobby video, a cabinet's playfield moves, ramps and all. Every cabinet you can see plays its video, so the ones you turn towards are already moving. Get them from a table's **⋯** menu, or for everything at once with **TOOLS → Get lobby media** on My Tables. Turn them off under **Setup → Pinball Lobby** if your PC or drive struggles.
 - **Playfield depth:** **Setup → Pinball Lobby → Playfield depth** picks how the playfield you've picked stands up. See [Parallax or 3D toys](#parallax-or-3d-toys) below.
 - **Wheel art:** the game's logo floats over the selected cabinet's title.
 - **Music:** when you stop on a table, its music plays from the backbox, for 10 seconds unless you change **Music length** under **Setup → Pinball Lobby → Music**. It comes from the table's media pack or a music file in its folder. A ROM table with neither gets its start-up music recorded from its ROM. See [Attract music](#attract-music) below.
@@ -123,7 +123,7 @@ The first time a table comes into view its toys are read from its file, which ta
 Recording a ROM's music runs the ROM in real time, about half a minute a table, so it's best done before you put the headset on. Your scores and settings aren't touched. There are four ways in, and they all do the same recording, as one job you can follow and cancel under Downloads:
 
 - **Setup → Pinball Lobby → Music → GENERATE ATTRACT MUSIC** records every ROM table that has no music yet.
-- **GET LOBBY MEDIA** on My Tables, and **Get all Pinball Lobby media** in a table's **⋯** menu, record it for the tables still without music once the downloads are done.
+- **TOOLS → Get lobby media** on My Tables, and **Get all Pinball Lobby media** in a table's **⋯** menu, record it for the tables still without music once the downloads are done.
 - **PREPARE TABLES** asks whether to record the music too, and says how long it would take. It records after the tables are read.
 - **LAUNCH PINBALL LOBBY** asks once there are 20 or more tables without music, along with the prepare question. **LAUNCH, DON'T ASK AGAIN** stops it.
 

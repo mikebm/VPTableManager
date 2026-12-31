@@ -78,7 +78,7 @@
                 <TextBlock Classes="v" Margin="0" Text="{Binding App.Library.TableUpdateText}"
                            Classes.new="{Binding App.Library.TableUpdateCount, Converter={x:Static v:Converters.NonZero}}" />
                 <CheckBox Content="Show table updates in My Tables" IsChecked="{Binding App.Library.ShowTableUpdateNotices}"
-                          ToolTip.Tip="The banner, the count on the MY TABLES tab and the UPDATE badges on tables. Unticked, updates are still listed here and under My Tables' Updates filter." />
+                          ToolTip.Tip="The banner, the count on the MY TABLES tab and the UPDATE badges on tables. Unticked, updates are still listed here and under My Tables' FILTERS → Status." />
               </StackPanel>
               <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <TextBlock Classes="v" VerticalAlignment="Center" Text="{Binding App.Library.AutoLinkProgress}"

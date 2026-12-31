@@ -240,10 +240,12 @@ public sealed partial class InstalledItem : ObservableObject
     /// The card picture: yours (<see cref="UserArtwork"/>) when you chose one, else the catalog's picture of the
     /// game, else the one saved with the table (usually its version's), else any version's. The game's is looked up
     /// rather than saved: the Pinball Lobby puts the saved picture on a playfield. A VPU remix skips the game's, so it
-    /// doesn't look like the original.
+    /// doesn't look like the original. With ART on Playfield, <see cref="PlayfieldPicture"/> comes before all but
+    /// yours.
     /// </summary>
     public string? ImgUrl =>
         UserCard
+        ?? (Owner?.Library.CardArt == "Playfield" ? PlayfieldPicture : null)
         ?? (VpuRemix.IsRemix(Table.Manifest) ? null : NotBlank(CatalogEntry?.ImgUrl))
         ?? (CatalogEntry == null ? SavedPicture : null)
         ?? NotBlank(Table.Manifest.ImgUrl)
@@ -251,6 +253,18 @@ public sealed partial class InstalledItem : ObservableObject
             ?.TableFiles?.Select(f => NotBlank(f.ImgUrl))
             .FirstOrDefault(url => url != null)
         ?? BackglassPicture;
+
+    /// <summary>
+    /// The catalog's picture of the installed version's playfield, else the one saved with the table. The saved one
+    /// is passed over when it's the game's, which a version without a picture was given.
+    /// </summary>
+    string? PlayfieldPicture =>
+        NotBlank(
+            CatalogEntry?.TableFiles?.Find(f => f.Id == Table.Manifest.TableFileId)?.ImgUrl
+        )
+        ?? (
+            Table.Manifest.ImgUrl == CatalogEntry?.ImgUrl ? null : NotBlank(Table.Manifest.ImgUrl)
+        );
 
     /// <summary>The picture in the table's .directb2s file, for a table that has no other.</summary>
     string? BackglassPicture =>

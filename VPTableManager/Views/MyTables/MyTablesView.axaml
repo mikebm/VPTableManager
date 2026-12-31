@@ -16,7 +16,8 @@
         <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center"
                     ToolTip.Tip="Pick VR, Desktop or Cabinet, then hit Play. For VR, put your headset on. This window gets out of the way and comes back when the table closes, so you can pick the next one.">
           <TextBlock Classes="h2" Text="My Tables" VerticalAlignment="Center" />
-          <TextBlock Classes="eyebrow" Text="{Binding InstalledTotal, StringFormat='{}{0} INSTALLED'}" VerticalAlignment="Center" />
+          <TextBlock Classes="eyebrow" Text="{Binding InstalledTotal, StringFormat='{}{0} INSTALLED'}" VerticalAlignment="Center"
+                     ToolTip.Tip="{Binding InstalledSizeText, StringFormat='{}{0} on disk'}" />
           <ListBox Classes="segmented" ItemsSource="{Binding App.Play.ModeChoices}" SelectedItem="{Binding App.Play.SelectedMode}" VerticalAlignment="Center">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:PlayModeChoice">
@@ -31,12 +32,18 @@
         <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,-10,-6">
           <Button Margin="0,0,10,6" Content="＋  ADD A TABLE FILE…" Command="{Binding AddTableFileCommand}"
                   ToolTip.Tip="Install a table zip (or .vpx / .fpt) you already downloaded yourself" />
-          <Button Margin="0,0,10,6" Content="⟳  RESCAN" IsEnabled="{Binding CanUseAllTables}" Command="{Binding RescanCommand}" />
-          <Button Margin="0,0,10,6" Content="✚  VR PATCH ALL TABLES" Command="{Binding App.Play.CheckAllForVrPatchCommand}" IsEnabled="{Binding CanUseAllTables}"
-                  IsVisible="{Binding App.Play.IsVrMode}"
-                  ToolTip.Tip="Lists the tables that need a patch to show their backglass or DMD in VR, and patches the ones you tick." />
-          <Button Margin="0,0,10,6" Content="◆  GET LOBBY MEDIA" Command="{Binding App.Media.GetAllLobbyMediaCommand}" IsEnabled="{Binding CanUseAllTables}" IsVisible="{Binding !App.Media.IsBatchRecording}"
-                  ToolTip.Tip="For every table shown: fills in what's missing of its playfield video, loading video, attract audio and wheel art from the catalog's media packs, then can record playfield videos in VPX for the rest. Search or filter first to do only some tables." />
+          <Button Margin="0,0,10,6" Content="TOOLS ▾" ToolTip.Tip="Rescan, and jobs that run over many tables">
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem Header="Rescan" IsEnabled="{Binding CanUseAllTables}" Command="{Binding RescanCommand}" />
+                <MenuItem Header="VR patch all tables…" Command="{Binding App.Play.CheckAllForVrPatchCommand}" IsEnabled="{Binding CanUseAllTables}"
+                          IsVisible="{Binding App.Play.IsVrMode}"
+                          ToolTip.Tip="Lists the tables that need a patch to show their backglass or DMD in VR, and patches the ones you tick." />
+                <MenuItem Header="Get lobby media…" Command="{Binding App.Media.GetAllLobbyMediaCommand}" IsEnabled="{Binding CanUseAllTables}" IsVisible="{Binding !App.Media.IsBatchRecording}"
+                          ToolTip.Tip="For every table shown: fills in what's missing of its playfield video, loading video, attract audio and wheel art from the catalog's media packs, then can record playfield videos in VPX for the rest. Search or filter first to do only some tables." />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
           <Button Margin="0,0,10,6" Content="{Binding App.Media.BatchRecordingText}" Command="{Binding App.Media.StopBatchRecordingCommand}" IsVisible="{Binding App.Media.IsBatchRecording}"
                   ToolTip.Tip="Stops the table that's being done (its download or VPX recording) and skips the rest" />
           <Panel IsEnabled="{Binding CanUseAllTables}">
@@ -62,7 +69,7 @@
           <TextBlock Grid.Column="1" Classes="title" Text="{Binding TableUpdateText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Button Content="SHOW THEM" Command="{Binding ShowTableUpdatesCommand}"
-                    ToolTip.Tip="Shows only the tables with a newer version (the Updates filter), so you can update them one by one" />
+                    ToolTip.Tip="Shows only the tables with a newer version (FILTERS → Status), so you can update them one by one" />
             <Button Classes="primary" Content="UPDATE ALL TABLES" Command="{Binding UpdateAllTablesCommand}" />
           </StackPanel>
         </Grid>
@@ -81,12 +88,6 @@
                     Command="{Binding ClearInstalledSearchCommand}" />
           </TextBox.InnerRightContent>
         </TextBox>
-        <ListBox Classes="segmented" ItemsSource="{Binding InstalledFilters}" SelectedItem="{Binding InstalledFilter}" Margin="0,0,12,8" />
-        <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding InstalledEngines}" SelectedItem="{Binding InstalledEngine}" MinWidth="150" Margin="0,0,12,8" VerticalAlignment="Center" />
-        <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding InstalledMakers}" SelectedItem="{Binding InstalledMakerFilter}" MinWidth="150" MaxDropDownHeight="420" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="Manufacturer" />
-        <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding App.Catalog.Eras}" SelectedItem="{Binding InstalledEraFilter}" MinWidth="130" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="When the real machine came out" />
-        <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding App.Catalog.MachineTypes}" SelectedItem="{Binding InstalledTypeFilter}" MinWidth="150" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="Solid state (1977 on), electro-mechanical, or original designs. From the catalog, so tables not linked to it only show under Any type" />
-        <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding InstalledThemes}" SelectedItem="{Binding InstalledThemeFilter}" MinWidth="150" MaxDropDownHeight="420" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="What the machine is about, from the catalog" />
         <ComboBox Classes.active="{Binding $self.SelectedIndex, Converter={x:Static v:Converters.NonZero}}" ItemsSource="{Binding InstalledCollections}" SelectedItem="{Binding InstalledCollectionChoice}" MinWidth="190" MaxDropDownHeight="520" Margin="0,0,8,8" VerticalAlignment="Center"
                   ToolTip.Tip="Your own collections, then smart ones that fill themselves (Never played, New this month … and ones you save). All are filters in the Pinball Lobby too (B / Tab)">
           <ComboBox.ItemTemplate>
@@ -110,27 +111,65 @@
         <Button Classes="small" Content="DELETE" Margin="0,0,12,8" VerticalAlignment="Center"
                 ToolTip.Tip="Deletes the collection only; your tables stay installed"
                 IsVisible="{Binding CanEditCollection}" Command="{Binding DeleteCollectionCommand}" />
+        <ToggleButton Classes="lamp" Content="★" IsChecked="{Binding InstalledFavourites}" Margin="0,0,12,8" VerticalAlignment="Center"
+                      ToolTip.Tip="Only your favourites" />
+        <Button Content="{Binding FiltersLabel}" Classes.active="{Binding HasFilterChips}" Margin="0,0,12,8" VerticalAlignment="Center"
+                ToolTip.Tip="Engine, maker, era, type, theme and status">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <Grid ColumnDefinitions="Auto,240" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="8">
+                <TextBlock Classes="eyebrow" Text="ENGINE" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding InstalledEngines}" SelectedItem="{Binding InstalledEngine}" />
+                <TextBlock Grid.Row="1" Classes="eyebrow" Text="MAKER" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" MaxDropDownHeight="420" ItemsSource="{Binding InstalledMakers}" SelectedItem="{Binding InstalledMakerFilter}" />
+                <TextBlock Grid.Row="2" Classes="eyebrow" Text="ERA" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding App.Catalog.Eras}" SelectedItem="{Binding InstalledEraFilter}" ToolTip.Tip="When the real machine came out" />
+                <TextBlock Grid.Row="3" Classes="eyebrow" Text="TYPE" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding App.Catalog.MachineTypes}" SelectedItem="{Binding InstalledTypeFilter}" ToolTip.Tip="Solid state (1977 on), electro-mechanical, or original designs. From the catalog, so tables not linked to it only show under Any type" />
+                <TextBlock Grid.Row="4" Classes="eyebrow" Text="THEME" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" MaxDropDownHeight="420" ItemsSource="{Binding InstalledThemes}" SelectedItem="{Binding InstalledThemeFilter}" ToolTip.Tip="What the machine is about, from the catalog" />
+                <TextBlock Grid.Row="5" Classes="eyebrow" Text="STATUS" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding InstalledStatuses}" SelectedItem="{Binding InstalledStatus}" />
+              </Grid>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <Button Content="VIEW ▾" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="Sort order, card size and card pictures">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="8">
+                <TextBlock Classes="eyebrow" Text="SORT" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" MinWidth="220" ItemsSource="{Binding InstalledSorts}" SelectedItem="{Binding InstalledSort}" />
+                <TextBlock Grid.Row="1" Classes="eyebrow" Text="SIZE" VerticalAlignment="Center" />
+                <ListBox Grid.Row="1" Grid.Column="1" Classes="segmented" ItemsSource="{Binding CardSizes}" SelectedItem="{Binding CardSize}"
+                         ToolTip.Tip="Card size: Wide puts the picture beside the details; Text shows no pictures, so many more tables fit" />
+                <TextBlock Grid.Row="2" Classes="eyebrow" Text="ART" VerticalAlignment="Center" IsVisible="{Binding ShowCardArt}" />
+                <ListBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Classes="segmented" ItemsSource="{Binding CardArts}" SelectedItem="{Binding CardArt}"
+                         IsVisible="{Binding ShowCardArt}"
+                         ToolTip.Tip="Card pictures: the catalog's picture of the game, or the playfield of the version you have. A card picture you chose is always used." />
+              </Grid>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <ItemsControl ItemsSource="{Binding FilterChips}" VerticalAlignment="Center">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LibraryViewModel+FilterChip">
+              <Button Classes="small active" Content="{Binding Label, StringFormat='{}{0}  ✕'}" Margin="0,0,8,8" ToolTip.Tip="Remove this filter"
+                      Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveFilterChipCommand}" CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="small" Content="CLEAR FILTERS" Margin="0,0,12,8" VerticalAlignment="Center"
+                IsVisible="{Binding HasInstalledFilters}" Command="{Binding ClearInstalledFiltersCommand}" />
         <Button Classes="small" Content="SAVE AS SMART" Margin="0,0,12,8" VerticalAlignment="Center"
                 ToolTip.Tip="Keeps this search and these filters as a smart collection, which stays up to date as your tables change"
                 IsVisible="{Binding CanSaveSmart}" Command="{Binding SaveSmartCollectionCommand}" />
-        <Button Classes="small" Content="CLEAR FILTERS" Margin="0,0,12,8" VerticalAlignment="Center"
-                IsVisible="{Binding HasInstalledFilters}" Command="{Binding ClearInstalledFiltersCommand}" />
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,8" VerticalAlignment="Center">
-          <TextBlock Classes="eyebrow" Foreground="{StaticResource Muted}" Text="SORT" VerticalAlignment="Center" />
-          <ComboBox ItemsSource="{Binding InstalledSorts}" SelectedItem="{Binding InstalledSort}" MinWidth="170"
-                    ToolTip.Tip="Used with All; the other lists sort differently" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,8" VerticalAlignment="Center">
-          <TextBlock Classes="eyebrow" Foreground="{StaticResource Muted}" Text="SIZE" VerticalAlignment="Center" />
-          <ListBox Classes="segmented" ItemsSource="{Binding CardSizes}" SelectedItem="{Binding CardSize}"
-                   ToolTip.Tip="Card size: Wide puts the picture beside the details; Text shows no pictures, so many more tables fit" />
-        </StackPanel>
-        <TextBlock Classes="mono shownCount" Classes.narrowed="{Binding IsInstalledNarrowed}" VerticalAlignment="Center" Margin="0,0,16,8"
+        <TextBlock Classes="mono shownCount" Classes.narrowed="{Binding IsInstalledNarrowed}" VerticalAlignment="Center" Margin="0,0,0,8"
                    Text="{Binding InstalledShownText}"
                    ToolTip.Tip="How many tables the search and filters show, of all you have installed" />
-        <TextBlock Classes="mono" VerticalAlignment="Center" Margin="0,0,0,8"
-                   Text="{Binding InstalledSizeText, StringFormat='{}{0} on disk'}"
-                   ToolTip.Tip="Favourites and plays are shared with the Pinball Lobby" />
       </WrapPanel>
       <TextBlock Classes="body" Text="{Binding InstalledEmptyText}"
                  IsVisible="{Binding InstalledEmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

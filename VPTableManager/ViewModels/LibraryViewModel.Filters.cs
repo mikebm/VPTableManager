@@ -54,6 +54,9 @@ public sealed partial class LibraryViewModel
     void ClearInstalledFilters()
     {
         _refillingChoices = true;
+        InstalledEngine = InstalledEngines[0];
+        InstalledStatus = AnyStatus;
+        InstalledFavourites = false;
         InstalledMakerFilter = TableFilters.AnyMaker;
         InstalledEraFilter = TableFilters.AnyEra;
         InstalledTypeFilter = TableFilters.AnyType;
@@ -62,6 +65,66 @@ public sealed partial class LibraryViewModel
         _refillingChoices = false;
         FilterInstalled();
     }
+
+    // ---- What's applied, shown beside FILTERS ----
+
+    /// <summary>One thing chosen under FILTERS; its ✕ puts that one back to Any.</summary>
+    public sealed record FilterChip(string Label, Action Clear);
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(FiltersLabel), nameof(HasFilterChips))]
+    public partial IReadOnlyList<FilterChip> FilterChips { get; set; } = [];
+
+    public bool HasFilterChips => FilterChips.Count > 0;
+
+    public string FiltersLabel => HasFilterChips ? $"FILTERS {FilterChips.Count} ▾" : "FILTERS ▾";
+
+    void ShowFilterChips()
+    {
+        var chips = new List<FilterChip>();
+        void Add(string? value, string any, Action clear)
+        {
+            if (value != null && value != any)
+            {
+                chips.Add(new(value, clear));
+            }
+        }
+
+        Add(InstalledEngine, InstalledEngines[0], () => InstalledEngine = InstalledEngines[0]);
+        Add(
+            InstalledMakerFilter,
+            TableFilters.AnyMaker,
+            () => InstalledMakerFilter = TableFilters.AnyMaker
+        );
+        Add(InstalledEraFilter, TableFilters.AnyEra, () => InstalledEraFilter = TableFilters.AnyEra);
+        Add(
+            InstalledTypeFilter,
+            TableFilters.AnyType,
+            () => InstalledTypeFilter = TableFilters.AnyType
+        );
+        Add(
+            InstalledThemeFilter,
+            TableFilters.AnyTheme,
+            () => InstalledThemeFilter = TableFilters.AnyTheme
+        );
+        Add(InstalledStatus, AnyStatus, () => InstalledStatus = AnyStatus);
+        if (!chips.Select(c => c.Label).SequenceEqual(FilterChips.Select(c => c.Label)))
+        {
+            FilterChips = chips;
+        }
+    }
+
+    [RelayCommand]
+    void RemoveFilterChip(FilterChip chip) => chip.Clear();
+
+    bool MatchesInstalledStatus(InstalledItem i) =>
+        InstalledStatus switch
+        {
+            UpdatesFilter => i.HasUpdate,
+            NotTrackedFilter => i.IsUpdateTrackingOff,
+            LinkedFilter => i.Table.Manifest.TableFileId != "" || i.IsCustomLinked,
+            UnlinkedFilter => IsUnlinked(i),
+            _ => true,
+        };
 
     // ---- The catalog entry behind an installed table ----
 

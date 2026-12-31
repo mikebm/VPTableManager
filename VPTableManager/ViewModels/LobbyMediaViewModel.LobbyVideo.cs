@@ -43,7 +43,7 @@ public sealed partial class LobbyMediaViewModel
                 + "shows its playfield moving, with ramps and toys standing up, instead of a still picture.\n\n"
                 + "• RECORD LOBBY VIDEOS FIRST (below) records every table that has none, one after another "
                 + "(about 40 s each, in a small VPX window).\n\n"
-                + "• GET LOBBY MEDIA on My Tables takes them from the catalog's media packs instead, with each table's "
+                + "• TOOLS → Get lobby media on My Tables takes them from the catalog's media packs instead, with each table's "
                 + "loading video, music and logo, and records the rest.\n\n"
                 + "• Or one table at a time: its ⋯ menu → Get all Pinball Lobby media.",
             buttons

@@ -405,8 +405,8 @@ public sealed partial class LibraryViewModel
             Type = InstalledTypeFilter == TableFilters.AnyType ? "" : InstalledTypeFilter ?? "",
             Theme = InstalledThemeFilter == TableFilters.AnyTheme ? "" : InstalledThemeFilter ?? "",
             Collection = InstalledCollectionChoice is { Kind: CollectionKind.Mine } c ? c.Name : "",
-            // Most played and Recently played are orders with a top 30, not a kind of table: not kept.
-            Favourites = InstalledFilter == "Favourites",
+            // The sort order and Status aren't a kind of table: not kept.
+            Favourites = InstalledFavourites,
         };
 
     /// <summary>SAVE AS SMART shows when the search or a filter narrows the list (and no smart one is chosen).</summary>
@@ -453,7 +453,8 @@ public sealed partial class LibraryViewModel
         {
             InstalledSearch = "";
             InstalledEngine = InstalledEngines[0];
-            InstalledFilter = InstalledFilters[0];
+            InstalledStatus = AnyStatus;
+            InstalledFavourites = false;
             InstalledMakerFilter = TableFilters.AnyMaker;
             InstalledEraFilter = TableFilters.AnyEra;
             InstalledTypeFilter = TableFilters.AnyType;

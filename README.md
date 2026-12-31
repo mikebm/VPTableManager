@@ -30,7 +30,7 @@ Add-ons are matched to the table's ROM and installed where VPX's plugins look. A
 ## Update
 
 - Every time the app starts, it checks for new versions of VP Table Manager, your tables, their add-ons, Visual Pinball X, VPMU, UEVR and BAM.
-- **SHOW THEM** (or the **Updates** filter) lists the tables with a newer version. Update one, or all of them with one button.
+- **SHOW THEM** (or **FILTERS → Status → Updates available**) lists the tables with a newer version. Update one, or all of them with one button.
 - Updating a table keeps its ROMs, high scores, settings, favourite star and play history.
 - If you would rather not see table updates in My Tables, untick **Show table updates in My Tables** on **Setup → Updates**. Update tracking for a single table is in its ⋯ menu; it is on by default.
 
@@ -48,7 +48,7 @@ Add-ons are matched to the table's ROM and installed where VPX's plugins look. A
 
 **Many VR tables were made for VPX 10.8, and some of them have a DMD or backglass that no longer works in 10.9, because VPX changed how flashers and backglass screens show a picture. VP Table Manager offers to patch those tables.** With the patch and the other VR fixes the app applies, most 10.8 tables should work in 10.9.
 
-- After you copy or install tables, the app lists the ones that need the patch for VR play. Tick the ones to patch. **VR PATCH ALL TABLES** on My Tables (in VR mode), or **Setup → Visual Pinball X → CHECK ALL TABLES FOR THE VR PATCH**, lists them for every table.
+- After you copy or install tables, the app lists the ones that need the patch for VR play. Tick the ones to patch. **TOOLS → VR patch all tables** on My Tables (in VR mode), or **Setup → Visual Pinball X → CHECK ALL TABLES FOR THE VR PATCH**, lists them for every table.
 - When you play a table that needs the patch, the app asks first. Choose **PATCH AND PLAY**, or **PLAY AS IS** to leave the table alone.
 - The original table file is kept, and **Undo the VR patch** puts it back.
 - Smaller problems, such as a VR room that's switched off or a PuP pack in the wrong folder, are fixed when you play in VR.
@@ -69,7 +69,7 @@ The app hides while you play and comes back when you quit.
 
 Your tables are shown as 3D pinball cabinets in an arcade. It runs in a window on your desktop, on a pinball cabinet's screens, or in your headset. The VR cabinet that comes with the table is used when there is one. Otherwise a generic cabinet with the table's art is used. Playfields move with their lobby videos, and the selected one plays a bit of its music. Start a table and, when you quit, you're back in the lobby on the same table. It works with your cabinet's buttons and DOF effects, a game controller or VR controllers.
 
-- **Lobby media in one go.** **GET LOBBY MEDIA** fetches playfield videos, loading videos, music and wheel art for every table shown, from the community media packs and the catalog.
+- **Lobby media in one go.** **TOOLS → Get lobby media** fetches playfield videos, loading videos, music and wheel art for every table shown, from the community media packs and the catalog.
 - **Passthrough.** With a Quest running Virtual Desktop, you can see the lobby's cabinets in your real room. See [Passthrough](docs/pinball-lobby.md#passthrough).
 
 See [Pinball Lobby](docs/pinball-lobby.md).

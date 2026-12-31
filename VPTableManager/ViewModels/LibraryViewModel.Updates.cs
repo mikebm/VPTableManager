@@ -26,7 +26,7 @@ public sealed partial class LibraryViewModel
     public int TableUpdateNoticeCount => ShowTableUpdateNotices ? TableUpdateCount : 0;
 
     /// <summary>Cards show their update. With the notices off, they still do under the Updates filter.</summary>
-    public bool ShowCardUpdates => ShowTableUpdateNotices || InstalledFilter == UpdatesFilter;
+    public bool ShowCardUpdates => ShowTableUpdateNotices || InstalledStatus == UpdatesFilter;
 
     [ObservableProperty]
     public partial string TableUpdateText { get; set; } = "Checking after the catalog loads…";
@@ -111,7 +111,7 @@ public sealed partial class LibraryViewModel
                 $"{string.Join(", ", updates.Values.Select(u => u.Table.Manifest.GameName).Order())} have newer versions.",
             _ => $"{updates.Count} tables have newer versions.",
         };
-        if (InstalledFilter is UpdatesFilter or NotTrackedFilter or LinkedFilter or UnlinkedFilter)
+        if (InstalledStatus != AnyStatus)
         {
             FilterInstalled(); // one was updated or linked, or a new version came out
         }
@@ -325,10 +325,9 @@ public sealed partial class LibraryViewModel
     {
         _refillingChoices = true;
         InstalledSearch = "";
-        InstalledEngine = InstalledEngines[0];
         _refillingChoices = false;
         ClearInstalledFilters();
-        InstalledFilter = UnlinkedFilter;
+        InstalledStatus = UnlinkedFilter;
         App.MainTab = 0;
     }
 

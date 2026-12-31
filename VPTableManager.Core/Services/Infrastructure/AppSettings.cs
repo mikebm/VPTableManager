@@ -553,6 +553,12 @@ public sealed class AppSettings
     public string CardSize { get; set; } = "Large";
 
     /// <summary>
+    /// The pictures on My Tables' cards: "Game" (the catalog's picture of the game, often its backglass art) or
+    /// "Playfield" (the installed version's).
+    /// </summary>
+    public string CardArt { get; set; } = "Game";
+
+    /// <summary>
     /// The My Tables Collection filter's last choice, so it's still chosen when the app starts again: its kind ("Mine",
     /// "Ready" or "Saved"; empty for Any collection) and <see cref="LibraryCollection"/>, its name. Collections have no
     /// ID of their own, only a name; one that's gone by then (deleted, or renamed in another manager window) falls back
@@ -567,7 +573,13 @@ public sealed class AppSettings
     /// My Tables' last choice of All / Favourites / Updates / Most played / Recently played / Linked / Not linked, so it's still
     /// chosen when the app starts again. One the app no longer offers falls back to All.
     /// </summary>
-    public string LibraryFilter { get; set; } = "All";
+    public string LibraryFilter { get; set; } = "Any status";
+
+    /// <summary>My Tables' ★ button: only favourites.</summary>
+    public bool LibraryFavourites { get; set; }
+
+    /// <summary>My Tables' sort order.</summary>
+    public string LibrarySort { get; set; } = "A–Z";
 
     /// <summary>The Setup section that was showing last ("vpx", "headset", …), so Setup opens there again.</summary>
     public string SetupSection { get; set; } = "vpx";
