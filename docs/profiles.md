@@ -41,6 +41,7 @@ The choice stays until you change it, and goes back to you when VP Table Manager
 
 - A score entered with initials goes to the profile that has them, whoever is picked.
 - Initials that no profile has are ignored.
+- Many tables without a ROM save a high score list in their `user\VPReg.ini`. The app reads those lists too, so a score entered with initials counts. A score too low for the list isn't saved by the table, so it isn't recorded.
 - Your best is on the table's card and at the top of **On this PC** in its scores window, whether or not it made the machine's list.
 - With a ROM table, the best game since it was started counts, not only the last. The app reads the score from Visual Pinball's memory while you play, and changes nothing there. If it can't find it, the last game is read from the table's saved scores after you quit.
 - A score too low for the machine's list is asked no initials. It goes to whoever is picked, in one-player games.

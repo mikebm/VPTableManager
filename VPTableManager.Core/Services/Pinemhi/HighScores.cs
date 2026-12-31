@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace VPTableManager.Services;
 
@@ -21,7 +22,7 @@ public sealed record HighScore(string Label, string Initials, long Score);
 /// overrides it; 4-bit regions use one nibble per address; "ch" strings use the map's char_map if
 /// it has one. Supported encodings here: bcd, int (plus bool/bits/enum as plain integers) and ch.
 /// </remarks>
-public static class HighScores
+public static partial class HighScores
 {
     // GitHub redirects the old repo name and HEAD follows the default branch.
     const string ArchiveUrl = "https://github.com/tomlogic/pinball-memory-maps/archive/HEAD.zip";
@@ -135,7 +136,10 @@ public static class HighScores
         }
     }
 
-    /// <summary>Reads scores for an installed table. Returns [] when there's no ROM name, no .nv file, or no map. Never throws. Synchronous, uses only the local cache.</summary>
+    /// <summary>
+    /// Reads scores for an installed table: from its ROM's .nv file, or, for a table without one, from what its
+    /// script saved. Returns [] when there's neither. Never throws. Synchronous, uses only the local cache.
+    /// </summary>
     public static IReadOnlyList<HighScore> Read(InstalledTable table)
     {
         try
@@ -146,7 +150,9 @@ public static class HighScores
             }
 
             var nv = FindNv(table);
-            return nv == null ? [] : Read(nv.Value.Rom, nv.Value.Path);
+            return nv == null
+                ? ReadScript(ScriptScoresPath(table))
+                : Read(nv.Value.Rom, nv.Value.Path);
         }
         catch
         {
@@ -186,7 +192,7 @@ public static class HighScores
                 return [];
             }
 
-            return
+            List<Snapshot> machines =
             [
                 .. SharedNvramDirs()
                     .Prepend(Path.Combine(table.Folder, "pinmame", "nvram"))
@@ -203,6 +209,10 @@ public static class HighScores
                         ReadLastScore(x.Rom, x.Path)
                     )),
             ];
+            var script = ScriptScoresPath(table);
+            return machines.Count > 0 || !File.Exists(script)
+                ? machines
+                : [new Snapshot(script, ReadScript(script))];
         }
         catch
         {
@@ -314,6 +324,69 @@ public static class HighScores
             return [];
         }
     }
+
+    /// <summary>Where Visual Pinball keeps what a table's script saves.</summary>
+    static string ScriptScoresPath(InstalledTable table) =>
+        Path.Combine(Path.GetDirectoryName(table.TablePath)!, "user", "VPReg.ini");
+
+    static IReadOnlyList<HighScore> ReadScript(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? ScriptScores(File.ReadAllLines(path)) : [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// The high score list a script saves the usual way, as HighScore1 with HighScore1Name and so on, best first.
+    /// The first section that has one.
+    /// </summary>
+    public static IReadOnlyList<HighScore> ScriptScores(IEnumerable<string> lines)
+    {
+        Dictionary<string, string> values = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in lines)
+        {
+            if (line.TrimStart().StartsWith('['))
+            {
+                if (values.Keys.Any(k => ScriptScoreKey().IsMatch(k)))
+                {
+                    break;
+                }
+
+                values.Clear();
+            }
+            else if (line.Split('=', 2) is [var key, var value])
+            {
+                values[key.Trim()] = value.Trim();
+            }
+        }
+
+        var entries =
+            from x in values
+            where ScriptScoreKey().IsMatch(x.Key)
+            let score = double.TryParse(
+                x.Value,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var n
+            )
+                ? (long)n
+                : 0
+            where score > 0
+            orderby score descending
+            select (Score: score, Initials: values.GetValueOrDefault(x.Key + "Name", ""));
+        return
+        [
+            .. entries.Select((x, i) => new HighScore($"High score #{i + 1}", x.Initials, x.Score)),
+        ];
+    }
+
+    [GeneratedRegex(@"^HighScore\d+$", RegexOptions.IgnoreCase)]
+    private static partial Regex ScriptScoreKey();
 
     /// <summary>The ROMs in the table's vptm.json and those in its own pinmame folder.</summary>
     static List<string> RomsOf(InstalledTable table)

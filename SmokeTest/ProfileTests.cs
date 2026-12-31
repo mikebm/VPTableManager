@@ -207,4 +207,25 @@ public sealed class ProfileTests
         );
         Assert.Equal(900, Assert.Single(scores).Score.Score);
     }
+
+    [Fact]
+    public void A_scripts_high_score_list_is_read_best_first()
+    {
+        var scores = HighScores.ScriptScores([
+            "[slimer]",
+            "Credits=0",
+            "HighScore1=100",
+            "HighScore1Name=AAA",
+            "HighScore2=6670200",
+            "HighScore2Name=MBM",
+            "HighScore3=0",
+            "WaffleScore1=999999999",
+            "[other]",
+            "HighScore1=5",
+        ]);
+        Assert.Equal(
+            [("MBM", 6_670_200L), ("AAA", 100L)],
+            scores.Select(x => (x.Initials, x.Score))
+        );
+    }
 }
