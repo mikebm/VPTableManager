@@ -125,4 +125,4 @@ A card picture you chose yourself is used with either one.
 
 ## Card size
 
-**VIEW → SIZE** in My Tables switches between **Large**, **Wide** (the picture beside the details), **Medium**, **Small** and **Text** (no pictures). The app remembers your choice. Each card has **Play** and **⋯**, and everything else is in the **⋯** menu. Wide cards also have **ADD-ONS ▾**. A table that is missing something it needs to play has a button for that too, such as **GET ROM**.
+**VIEW → SIZE** in My Tables switches between **Large**, **Wide** (the picture beside the details), **Medium**, **Small** and **Text** (no pictures). The app remembers your choice. Each card has **Play** and **⋯**, and everything else is in the **⋯** menu. Large cards also have buttons for add-ons, rules, scores, the table folder and removing the table. Wide cards have **ADD-ONS ▾**. A table that is missing something it needs to play has a button for that too, such as **GET ROM**.

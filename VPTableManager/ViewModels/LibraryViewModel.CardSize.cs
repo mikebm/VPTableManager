@@ -17,6 +17,7 @@ public sealed partial class LibraryViewModel
             nameof(ShowCardDetails),
             nameof(ShowCardAddons),
             nameof(IsWideCards),
+            nameof(IsLargeCards),
             nameof(BadgesOnArt),
             nameof(BadgesInText),
             nameof(PlayLabel)
@@ -76,6 +77,9 @@ public sealed partial class LibraryViewModel
         InstalledSort = InstalledSorts.Contains(sort) ? sort : InstalledSorts[0];
         _refillingChoices = false;
     }
+
+    /// <summary>Large cards have buttons for the ⋯ menu's most used items.</summary>
+    public bool IsLargeCards => CardSize == "Large";
 
     /// <summary>Landscape cards: the picture on the left, the details beside it.</summary>
     public bool IsWideCards => CardSize == "Wide";

@@ -18,6 +18,9 @@ public sealed partial class AddonSlot : ObservableObject
     public InstalledItem Item { get; }
     public AddonKind Kind { get; }
 
+    /// <summary>This menu also offers the VR patch and its undo (<see cref="VrDmdFix"/>).</summary>
+    public bool ShowsDisplayFix => Kind is AddonKind.Pup or AddonKind.Backglass;
+
     public string Name =>
         Kind switch
         {
@@ -25,6 +28,14 @@ public sealed partial class AddonSlot : ObservableObject
             AddonKind.AltColor => "DMD colours",
             AddonKind.Backglass => "Backglass",
             _ => "AltSound",
+        };
+    public string ButtonText =>
+        Kind switch
+        {
+            AddonKind.Pup => "PUP ▾",
+            AddonKind.AltColor => "COLOUR DMD ▾",
+            AddonKind.Backglass => "BACKGLASS ▾",
+            _ => "ALTSOUND ▾",
         };
     public string Tip =>
         Kind switch

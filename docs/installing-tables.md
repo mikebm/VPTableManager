@@ -162,7 +162,7 @@ Besides add-ons and updates, the **⋯** menu on a table card has:
 
 ## Add-ons
 
-**⋯ → Add-ons** on a table card (or **ADD-ONS ▾** on Wide cards) has a menu for each kind of add-on the catalog has for that table. Choose one and it downloads and installs like a table. Each menu also has **Add a … you already have**, for an archive or unpacked folder you already have. It's copied in, and the original is left where it is.
+**⋯ → Add-ons** on a table card (or **ADD-ONS ▾** on Wide cards, or the add-on buttons on Large cards) has a menu for each kind of add-on the catalog has for that table. Choose one and it downloads and installs like a table. Each menu also has **Add a … you already have**, for an archive or unpacked folder you already have. It's copied in, and the original is left where it is.
 
 Add-ons are recorded in `vptm.json`, so when a newer version comes out you get an update for it, and updating the table keeps them.
 

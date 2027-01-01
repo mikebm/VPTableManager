@@ -45,6 +45,48 @@
         </Border>
       </WrapPanel>
     </DataTemplate>
+    <!-- An add-on button on Large cards (PUP / COLOUR DMD / ALTSOUND / BACKGLASS): the same choices as AddonMenu, without the extra level. -->
+    <DataTemplate x:Key="AddonButton" x:DataType="vm:AddonSlot">
+      <Button Classes="small" Content="{Binding ButtonText}" Margin="0,0,6,6" IsEnabled="{Binding !Item.IsBusy}" ToolTip.Tip="{Binding Tip}">
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedLeft">
+            <MenuItem Header="{Binding MenuHeader}" IsVisible="{Binding HasChoices}" ItemsSource="{Binding Choices}">
+              <MenuItem.ItemTemplate>
+                <DataTemplate x:DataType="vm:AddonChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+              </MenuItem.ItemTemplate>
+              <MenuItem.Styles>
+                <Style Selector="MenuItem > MenuItem" x:DataType="vm:AddonChoice">
+                  <Setter Property="Command" Value="{Binding Slot.Item.Owner.Addons.GetAddonCommand}" />
+                  <Setter Property="CommandParameter" Value="{Binding}" />
+                </Style>
+              </MenuItem.Styles>
+            </MenuItem>
+            <MenuItem Header="{Binding FileMenuHeader}" IsVisible="{Binding CanAddFile}" Command="{Binding Item.Owner.Addons.InstallAddonFileCommand}" CommandParameter="{Binding}" />
+            <MenuItem Header="Open folder" IsVisible="{Binding IsInstalled}" Command="{Binding Item.Owner.Addons.OpenAddonFolderCommand}" CommandParameter="{Binding}" />
+            <MenuItem Header="Remove" IsVisible="{Binding IsInstalled}" Command="{Binding Item.Owner.Addons.RemoveAddonCommand}" CommandParameter="{Binding}" />
+            <!-- The VR patch changes what PuP and the backglass show, so both their menus have it. -->
+            <MenuItem Header="Apply the VR patch (backglass and DMD)" Command="{Binding Item.Owner.Play.ApplyDmdFixCommand}" CommandParameter="{Binding Item}"
+                      ToolTip.Tip="Shows the DMD and backglass on the VR cabinet in VPX 10.9 (a PuP DMD shows VPX&apos;s Score View, the backglass screen VPX&apos;s Backglass; the original file is kept)">
+              <MenuItem.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="ShowsDisplayFix" />
+                  <Binding Path="Item.CanApplyDmdFix" />
+                </MultiBinding>
+              </MenuItem.IsVisible>
+            </MenuItem>
+            <MenuItem Header="Undo the VR patch (put the original table back)" Command="{Binding Item.Owner.Play.UndoDmdFixCommand}" CommandParameter="{Binding Item}"
+                      ToolTip.Tip="Restores the table file saved before the VR patch">
+              <MenuItem.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="ShowsDisplayFix" />
+                  <Binding Path="Item.HasDmdFix" />
+                </MultiBinding>
+              </MenuItem.IsVisible>
+            </MenuItem>
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+    </DataTemplate>
   </UserControl.Resources>
   <UserControl.Styles>
     <!-- Upright cards: picture, title, details, buttons from top to bottom. Wide ones: the title across the top, the picture beside the details. -->
@@ -186,6 +228,52 @@
                   ToolTip.Tip="Install a ROM zip you already have"
                   Command="{Binding Owner.Roms.AddRomCommand}" CommandParameter="{Binding}" />
         </StackPanel>
+        <!-- Large cards have room for the ⋯ menu's most used items as buttons. -->
+        <WrapPanel Margin="0,4,0,0" IsEnabled="{Binding IsChecked}" IsVisible="{Binding Owner.Library.IsLargeCards}">
+          <Button Classes="small" Content="ALL ROMS" Margin="0,0,6,6" IsVisible="{Binding CanGetAllRoms}"
+                  ToolTip.Tip="Download every ROM version from this table's ROM page (some versions need another one beside them)"
+                  IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Roms.GetRomCommand}" CommandParameter="{Binding}" />
+          <Button Classes="small" Content="SEARCH VPUNIVERSE" Margin="0,0,6,6" IsVisible="{Binding RomUnavailable}"
+                  ToolTip.Tip="Search VPUniverse's files for this ROM in your browser"
+                  Command="{Binding Owner.Roms.SearchRomCommand}" CommandParameter="{Binding}" />
+          <!-- A ROM with no download already has a full-width ADD ROM above. -->
+          <Button Classes="small" Content="ADD ROM" Margin="0,0,6,6"
+                  ToolTip.Tip="Install a ROM zip you already have"
+                  Command="{Binding Owner.Roms.AddRomCommand}" CommandParameter="{Binding}">
+            <Button.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="CanAddRom" />
+                <Binding Path="!RomUnavailable" />
+              </MultiBinding>
+            </Button.IsVisible>
+          </Button>
+          <ContentControl Content="{Binding Pup}" ContentTemplate="{StaticResource AddonButton}" IsVisible="{Binding Pup.ShowButton}" />
+          <ContentControl Content="{Binding Colour}" ContentTemplate="{StaticResource AddonButton}" IsVisible="{Binding Colour.ShowButton}" />
+          <ContentControl Content="{Binding Sound}" ContentTemplate="{StaticResource AddonButton}" IsVisible="{Binding Sound.ShowButton}" />
+          <ContentControl Content="{Binding Backglass}" ContentTemplate="{StaticResource AddonButton}" IsVisible="{Binding Backglass.ShowButton}" />
+          <Button Classes="small" Content="RULES ▾" Margin="0,0,6,6" IsVisible="{Binding HasRules}"
+                  ToolTip.Tip="How to play it: The Pinball Primer's rules and strategy, and instruction cards (opens in your browser)">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <ItemsControl ItemsSource="{Binding Rules}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RuleChoice">
+                      <Button Classes="small" Content="{Binding Label}" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              Command="{Binding Item.Owner.OpenPageCommand}" CommandParameter="{Binding Url}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="small" Content="SCORES" Margin="0,0,6,6" IsVisible="{Binding IsVpx}"
+                  ToolTip.Tip="This table&apos;s high scores"
+                  Command="{Binding Owner.Leaderboards.ShowCommand}" CommandParameter="{Binding}" />
+          <Button Classes="small" Content="FOLDER" Margin="0,0,6,6"
+                  Command="{Binding Owner.Library.OpenTableFolderCommand}" CommandParameter="{Binding}" />
+          <Button Classes="small danger" Content="REMOVE" Margin="0,0,6,6" IsVisible="{Binding CanRemove}"
+                  Command="{Binding Owner.Library.RemoveCommand}" CommandParameter="{Binding}" />
+        </WrapPanel>
         <!-- The bottom row of every card: Play and MORE, lined up across a row of cards. -->
         <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4,0,0">
           <Button Grid.Column="0" Classes="primary" Content="{Binding Owner.Library.PlayLabel}" IsVisible="{Binding CanPlay}"
