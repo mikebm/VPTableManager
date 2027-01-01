@@ -4,7 +4,7 @@ Profiles keep scores apart when other people play on your PC. For a one-off visi
 
 ## Add someone
 
-In **Setup → Profiles**, enter their name and the initials they use on the machines, then click **ADD**. No two profiles can have the same initials.
+In **Setup → Profiles**, enter their name and the initials they use on the machines, then click **ADD**. No two profiles can have the same initials. Dots, spaces and capitals make no difference: `Y.J`, `Y J` and `yj` are the same.
 
 The rest is optional. Change it and click **SAVE**:
 

@@ -53,6 +53,17 @@ public sealed class ProfileTests
     }
 
     [Fact]
+    public void Dots_and_spaces_in_initials_make_no_difference()
+    {
+        var s = new AppSettings { IScoredInitials = "Y.J" };
+        HighScore[] board = [new("First", "Y J", 3_000), new("Second", "WIL", 2_000)];
+        Assert.Equal(3_000, GameScores.Best(UserProfiles.Owner(s), board, new PlayStats(), "t.vpx"));
+        Assert.NotNull(UserProfiles.Check(s, new Profile { Name = "Ann", Initials = "yj" }));
+        Assert.Equal("YJ", ProfilePlayer.HomeTeamInitials(UserProfiles.Owner(s)));
+        Assert.Equal(["..."], UserProfiles.InitialsOf("..."));
+    }
+
+    [Fact]
     public void Initials_decide_whose_a_listed_score_is_and_unknown_ones_are_ignored()
     {
         var s = Settings();

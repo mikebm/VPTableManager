@@ -144,7 +144,7 @@ public static class ProfilePlayer
     {
         var mine = UserProfiles.InitialsOf(s.IScoredInitials);
         var owners =
-            players.FirstOrDefault(p => mine.Contains(p.Initials.ToUpperInvariant()))
+            players.FirstOrDefault(p => mine.Contains(UserProfiles.InitialsKey(p.Initials)))
             ?? HomeTeamData.DefaultOf(players);
         if (
             owners is { Uuid.Length: > 0 } first
@@ -162,7 +162,7 @@ public static class ProfilePlayer
                 }
 
                 var taken = s.AddedProfiles.SelectMany(p => p.InitialsList);
-                if (s.IScoredInitials == "" && !taken.Contains(first.Initials.ToUpperInvariant()))
+                if (s.IScoredInitials == "" && !taken.Contains(UserProfiles.InitialsKey(first.Initials)))
                 {
                     s.IScoredInitials = first.Initials;
                 }

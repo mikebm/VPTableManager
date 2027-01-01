@@ -38,13 +38,25 @@ public static class UserProfiles
 {
     public const string GuestId = "guest";
 
+    /// <summary>
+    /// Initials as they're compared: in capitals, without dots and spaces, as machines save "Y.J" as "Y J" too.
+    /// Ones with nothing else in them are kept as they are.
+    /// </summary>
+    public static string InitialsKey(string initials)
+    {
+        var text = initials.Trim().ToUpperInvariant();
+        var key = text.Replace(".", "").Replace(" ", "");
+        return key == "" ? text : key;
+    }
+
+    /// <summary>Every set of initials in a list with commas between, as <see cref="InitialsKey"/> has them.</summary>
     public static IReadOnlyList<string> InitialsOf(string text) =>
         [
             .. text.Split(
                     ',',
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
                 )
-                .Select(i => i.ToUpperInvariant())
+                .Select(InitialsKey)
                 .Distinct(),
         ];
 

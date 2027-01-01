@@ -37,7 +37,7 @@ public static class GameScores
         List<ProfileScore> result = [];
         foreach (var score in added)
         {
-            var initials = score.Initials.Trim().ToUpperInvariant();
+            var initials = UserProfiles.InitialsKey(score.Initials);
             if (profiles.FirstOrDefault(p => p.InitialsList.Contains(initials)) is { } owner)
             {
                 result.Add(new(owner, score));
@@ -56,7 +56,7 @@ public static class GameScores
                     && (
                         current.InitialsList.Count > 0
                         || profiles.Any(p =>
-                            p.InitialsList.Contains(x.Initials.Trim().ToUpperInvariant())
+                            p.InitialsList.Contains(UserProfiles.InitialsKey(x.Initials))
                         )
                     )
                 );

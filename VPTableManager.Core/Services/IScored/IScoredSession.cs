@@ -175,7 +175,7 @@ public sealed partial class IScoredSession
     public static IReadOnlyList<HighScore> Mine(
         IReadOnlyList<HighScore> scores,
         IReadOnlyList<string> initials
-    ) => [.. scores.Where(x => initials.Contains(x.Initials.Trim().ToUpperInvariant()))];
+    ) => [.. scores.Where(x => initials.Contains(UserProfiles.InitialsKey(x.Initials)))];
 
     // Lists some machines keep beside the high scores, which aren't scores of a normal game.
     [GeneratedRegex("buy-?in|best agent|river master", RegexOptions.IgnoreCase)]
