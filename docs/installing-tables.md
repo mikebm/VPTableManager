@@ -59,7 +59,7 @@ VP Table Manager needs VPX 10.9 or later, with a separate folder for each table.
 
 If the app matched a table to the wrong catalog entry, or didn't match it, use **Fix table match…** in its **⋯** menu. That only changes which catalog table it's linked to, so it gets the right ROM, add-ons, picture and updates. The table's files stay as they are.
 
-If a table keeps asking for an update you already have, pick the same catalog table again in **Fix table match…**. That saves the catalog's current version as the one you have.
+If a table keeps asking for an update you already have, pick the same catalog table again in **Fix table match…**. If it says there's a newer version, choose **I HAVE** with the version number. That saves the catalog's current version as the one you have.
 
 ## VPU Remixes
 
@@ -144,7 +144,7 @@ More about each part:
 A table has to be linked to a catalog entry to get updates, add-ons and the right ROM. Tables installed from **Get Tables** are linked already. Tables you copied from another VPX install or added by hand might not be, and show as **UNLINKED**.
 
 - **AUTO-LINK** under **Setup → Updates** links the tables it's sure about, going by the author and version in the file name and Table Info.
-- **Fix table match…** in the **⋯** menu links one table by hand.
+- **Fix table match…** in the **⋯** menu links one table by hand. If the file name or Table Info shows an older version than the catalog's, you can update it right away.
 - **A new table that isn't listed yet:** the app keeps a copy of the spreadsheet and updates it when it's over an hour old, at startup and before it matches a table. **REFRESH LIST** on Get Tables updates it right away.
 - A table with no catalog picture shows the picture from its `.directb2s` backglass, if it has one.
 - **FILTERS → Status** on My Tables has **Linked** and **Not linked**, to show which is which.

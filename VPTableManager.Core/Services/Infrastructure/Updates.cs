@@ -100,6 +100,39 @@ public static class TableUpdates
         return saved;
     }
 
+    /// <summary>
+    /// The version of a table being linked by hand to <paramref name="tf"/>, when it looks older than the catalog's
+    /// and the catalog has a download for it; null otherwise. Goes by what's saved when it's already linked to
+    /// that table file, then the version in the file name, then the one in the .vpx's Table Info. Either can be out
+    /// of date, so ask before relying on it. Reads the .vpx: run it off the UI thread.
+    /// </summary>
+    public static string? OlderVersion(InstalledTable t, VpsTableFile tf)
+    {
+        if (
+            !t.Manifest.TrackUpdates
+            || tf.Id == ""
+            || VpuRemix.IsRemix(tf)
+            || tf.Urls?.Any(u => !u.Broken) != true
+        )
+        {
+            return null;
+        }
+
+        if (
+            t.Manifest.TableFileId == tf.Id
+            && InstalledVersion(t, tf) is { } saved
+            && TableFileGuess.Older(saved, tf.Version)
+        )
+        {
+            return saved.Trim();
+        }
+
+        var own =
+            TableFileGuess.NameVersion(t.TablePath)
+            ?? (t.IsVpx ? TableFileGuess.ReadInfo(t.TablePath)?.Version : null);
+        return TableFileGuess.Older(own, tf.Version) ? own!.Trim() : null;
+    }
+
     public static bool SameVersion(string? a, string? b) => Normalize(a) == Normalize(b);
 
     static string Normalize(string? v) =>

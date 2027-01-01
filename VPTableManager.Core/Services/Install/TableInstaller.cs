@@ -1962,14 +1962,18 @@ public static class TableInstaller
     /// update prompt. Needs a manifest to keep the link in (<see cref="CanRename"/>). Returns false when nothing changed.
     /// <paramref name="script"/> is what <see cref="RomDetector.Inspect"/> read from the table (slow on big
     /// tables, so read beforehand off the UI thread); without it the ROMs aren't looked at.
+    /// <paramref name="olderVersion"/> is the version the table is, when that's older than the catalog's: the
+    /// update then shows. Without it, the table is taken to be the catalog's current version.
     /// </summary>
     public static bool Relink(
         InstalledTable table,
         VpsGame game,
         VpsTableFile tf,
-        VpxRomInfo? script = null
+        VpxRomInfo? script = null,
+        string? olderVersion = null
     )
     {
+        var have = olderVersion ?? tf.Version;
         if (!CanRename(table))
         {
             throw new InvalidOperationException(
@@ -1981,12 +1985,12 @@ public static class TableInstaller
         if (m.GameId == game.Id && m.TableFileId == tf.Id && m.CustomVersion == (tf.Id == ""))
         {
             var (version, updatedAt) = (m.Version, m.SourceUpdatedAt);
-            if (version == tf.Version && updatedAt == tf.UpdatedAt)
+            if (version == have && updatedAt == tf.UpdatedAt)
             {
                 return false;
             }
 
-            (m.Version, m.SourceUpdatedAt) = (tf.Version, tf.UpdatedAt);
+            (m.Version, m.SourceUpdatedAt) = (have, tf.UpdatedAt);
             try
             {
                 SaveManifest(table);
@@ -2016,7 +2020,7 @@ public static class TableInstaller
         m.TableFileId = tf.Id;
         // No table file: you said it's a custom version.
         m.CustomVersion = tf.Id == "";
-        m.Version = tf.Version;
+        m.Version = have;
         m.DownloadVersion = null; // the version you picked counts
         m.Authors = tf.Authors ?? [];
         m.Features = m.CustomVersion ? m.Features : VpuRemix.FeaturesOf(tf);
@@ -2025,7 +2029,6 @@ public static class TableInstaller
             !string.IsNullOrWhiteSpace(tf.ImgUrl) ? tf.ImgUrl
             : !string.IsNullOrWhiteSpace(game.ImgUrl) ? game.ImgUrl
             : null;
-        // The version you picked is the one you have: newer catalog versions of it show as updates.
         m.SourceUpdatedAt = tf.UpdatedAt;
         // Linked by hand: the automatic matching for imported tables leaves it alone.
         m.CatalogLink = Math.Max(m.CatalogLink, CatalogLink.Version);

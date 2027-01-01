@@ -285,6 +285,30 @@ public class RenameTests
             )
         );
 
+        // Linked by hand as an older version: the update shows, until you say you have the new one.
+        var oldVpx = Path.Combine(twdFolder, "TWD v1.5.vpx");
+        var oldTable = new InstalledTable(unmatched, oldVpx, twdFolder);
+        var looksOlder = TableUpdates.OlderVersion(oldTable, newer);
+        TableInstaller.Relink(twdTable, le, newer, olderVersion: looksOlder);
+        var offered = TableUpdates.Find([twdTable], [le]).FirstOrDefault()?.Label;
+        TableInstaller.Relink(twdTable, le, newer);
+        results.Add(
+            (
+                looksOlder == "1.5"
+                    && offered == "v1.5 → v1.7"
+                    && TableUpdates.Find([twdTable], [le]).Count == 0
+                    && TableUpdates.OlderVersion(
+                        new InstalledTable(
+                            unmatched,
+                            Path.Combine(twdFolder, "TWD v1.7.vpx"),
+                            twdFolder
+                        ),
+                        newer
+                    ) == null,
+                "fix table match: a file older than the catalog's version is offered the update"
+            )
+        );
+
         // The version in the file name, when it's newer than the saved one.
         string Offered(string file, string saved, string catalog, bool remix = false)
         {

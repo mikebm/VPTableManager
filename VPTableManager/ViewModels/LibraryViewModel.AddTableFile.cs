@@ -912,6 +912,32 @@ public sealed partial class LibraryViewModel
                 : await AskWhichVersionAsync(game, table.TablePath, always: true, linkedTo);
         } while (tf == null);
 
+        // An older version than the catalog's: offer the update. Not when going through several tables.
+        string? older = null;
+        var updateNow = false;
+        if (progress == null)
+        {
+            var linking = item.Table;
+            older = await Task.Run(() => TableUpdates.OlderVersion(linking, tf));
+            if (older != null)
+            {
+                var mine = older.TrimStart('v', 'V');
+                var latest = tf.Version!.Trim().TrimStart('v', 'V');
+                var choice = await Ui.ChoiceAsync(
+                    "There's a newer version",
+                    $"{Path.GetFileName(linking.TablePath)} looks like v{mine} of {game.DisplayTitle}. The catalog has "
+                        + $"v{latest}.\n\nUpdating replaces the table file. The table's name, ROMs, high scores, settings "
+                        + $"and art are kept. Already have v{latest}? The last button saves that, so the update isn't shown.",
+                    ["UPDATE NOW", "NOT NOW", $"I HAVE V{latest.ToUpperInvariant()}"]
+                );
+                updateNow = choice == 0;
+                if (choice == 2)
+                {
+                    older = null;
+                }
+            }
+        }
+
         // A rescan while the dialogs were open replaces the item's table (a job may have saved add-ons or ROMs
         // to vptm.json meanwhile): link the current one, not the one read before.
         table = item.Table;
@@ -938,6 +964,7 @@ public sealed partial class LibraryViewModel
             return true;
         }
 
+        bool changed;
         try
         {
             // Which ROM the script loads decides whether the new game's ROM list applies (tables run to
@@ -956,11 +983,7 @@ public sealed partial class LibraryViewModel
                 }
             }
 
-            if (!TableInstaller.Relink(table, game, tf, script))
-            {
-                job.Finish($"✓ Already linked to {game.DisplayTitle}, v{tf.Version ?? "?"}.");
-                return true;
-            }
+            changed = TableInstaller.Relink(table, game, tf, script, older);
         }
         catch (Exception e)
         {
@@ -972,14 +995,22 @@ public sealed partial class LibraryViewModel
             App.Status.EndBusy(table.TablePath);
         }
 
-        item.Relinked(); // name, picture and everything else the card reads from the manifest
-        ShowInstalled(); // its ROM, add-ons, rules and update check now go by the new game
-        App.Catalog.ApplyFilter(preserveSelection: true); // Get Tables marks it installed
+        if (changed)
+        {
+            item.Relinked(); // name, picture and everything else the card reads from the manifest
+            ShowInstalled(); // its ROM, add-ons, rules and update check now go by the new game
+            App.Catalog.ApplyFilter(preserveSelection: true); // Get Tables marks it installed
+        }
+        var linkedAs = tf.Id == "" ? "" : $", v{(older ?? tf.Version)?.TrimStart('v', 'V') ?? "?"}";
         job.Finish(
-            tf.Id == ""
-                ? $"✓ Linked to {game.DisplayTitle}."
-                : $"✓ Linked to {game.DisplayTitle}, v{tf.Version ?? "?"}."
+            $"✓ {(changed ? "Linked" : "Already linked")} to {game.DisplayTitle}{linkedAs}."
         );
+        if (updateNow)
+        {
+            // Not awaited: Fix table match stays available for other tables during the download, which has its
+            // own row in the Downloads tray.
+            _ = App.Catalog.InstallAsync(game, tf, item.Table);
+        }
         return true;
     }
 
