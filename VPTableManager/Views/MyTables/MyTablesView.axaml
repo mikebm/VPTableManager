@@ -138,10 +138,10 @@
             </Flyout>
           </Button.Flyout>
         </Button>
-        <Button Content="VIEW ▾" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="Sort order, card size and card pictures">
+        <Button Content="VIEW ▾" Margin="0,0,12,8" VerticalAlignment="Center" ToolTip.Tip="Sort order, card size, card pictures and the table panel">
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft">
-              <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="8">
+              <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="8">
                 <TextBlock Classes="eyebrow" Text="SORT" VerticalAlignment="Center" />
                 <ComboBox Grid.Column="1" MinWidth="220" ItemsSource="{Binding InstalledSorts}" SelectedItem="{Binding InstalledSort}" />
                 <TextBlock Grid.Row="1" Classes="eyebrow" Text="SIZE" VerticalAlignment="Center" />
@@ -151,6 +151,9 @@
                 <ListBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Classes="segmented" ItemsSource="{Binding CardArts}" SelectedItem="{Binding CardArt}"
                          IsVisible="{Binding ShowCardArt}"
                          ToolTip.Tip="Card pictures: the catalog's picture of the game, or the playfield of the version you have. A card picture you chose is always used." />
+                <TextBlock Grid.Row="3" Classes="eyebrow" Text="PANEL" VerticalAlignment="Center" />
+                <CheckBox Grid.Row="3" Grid.Column="1" Content="Show the picked table's scores and details" IsChecked="{Binding ShowPanel}"
+                          ToolTip.Tip="A panel to the right of the cards. Click a card to see its table there." />
               </Grid>
             </Flyout>
           </Button.Flyout>
@@ -193,6 +196,9 @@
         </StackPanel>
       </Border>
     </StackPanel>
+
+    <!-- VIEW → PANEL. It keeps its place while no table is picked, so picking one doesn't move the cards. -->
+    <mt:TablePanel DockPanel.Dock="Right" IsVisible="{Binding ShowPanel}" />
 
     <!-- A–Z rail: a letter jumps to its first table, as in the Pinball Lobby (only while the list is A–Z). -->
     <ItemsControl DockPanel.Dock="Right" Classes="letterRail" Margin="0,8,6,8"

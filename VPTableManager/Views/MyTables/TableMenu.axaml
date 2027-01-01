@@ -1,0 +1,311 @@
+<!-- A table's ⋯ menu, on its card and in the table panel. -->
+<MenuFlyout xmlns="https://github.com/avaloniaui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:vm="using:VPTableManager.ViewModels"
+            xmlns:mt="using:VPTableManager.Views.MyTables"
+            x:Class="VPTableManager.Views.MyTables.TableMenu"
+            x:DataType="vm:InstalledItem"
+            Placement="BottomEdgeAlignedLeft">
+  <!-- Grouped: playing in the other modes, add-ons, Pinball Lobby media, artwork,
+       the table's own settings, then folders and pages. Each group is a sub-menu. -->
+  <MenuItem Header="Play in VR" Command="{Binding Owner.Play.PlayVrCommand}" CommandParameter="{Binding}">
+  <MenuItem.IsVisible>
+    <MultiBinding Converter="{x:Static BoolConverters.And}">
+      <Binding Path="CanPlay" />
+      <Binding Path="Owner.Play.ShowPlayVr" />
+    </MultiBinding>
+  </MenuItem.IsVisible>
+  </MenuItem>
+  <MenuItem Header="Play on desktop" Command="{Binding Owner.Play.PlayDesktopCommand}" CommandParameter="{Binding}">
+  <MenuItem.IsVisible>
+    <MultiBinding Converter="{x:Static BoolConverters.And}">
+      <Binding Path="CanPlayDesktop" />
+      <Binding Path="Owner.Play.ShowPlayDesktop" />
+    </MultiBinding>
+  </MenuItem.IsVisible>
+  </MenuItem>
+  <MenuItem Header="Play on cabinet" Command="{Binding Owner.Play.PlayCabinetCommand}" CommandParameter="{Binding}">
+  <MenuItem.IsVisible>
+    <MultiBinding Converter="{x:Static BoolConverters.And}">
+      <Binding Path="CanPlay" />
+      <Binding Path="Owner.Play.ShowPlayCabinet" />
+    </MultiBinding>
+  </MenuItem.IsVisible>
+  </MenuItem>
+  <MenuItem Header="Install VPMU" IsVisible="{Binding NeedsVpmu}" IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Roms.InstallVpmuForTableCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="{Binding OtherRomVersionHeader}" IsVisible="{Binding RunsOtherRomVersion}" IsEnabled="{Binding !IsBusy}"
+            Command="{Binding Owner.Roms.UndoOtherRomVersionCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="ROM">
+  <MenuItem.IsVisible>
+    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+      <Binding Path="CanGetRom" />
+      <Binding Path="CanGetAllRoms" />
+      <Binding Path="RomUnavailable" />
+      <Binding Path="CanAddRom" />
+    </MultiBinding>
+  </MenuItem.IsVisible>
+    <MenuItem Header="Get ROM" IsVisible="{Binding CanGetRom}" Command="{Binding Owner.Roms.GetRomCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Get all ROM versions" IsVisible="{Binding CanGetAllRoms}" Command="{Binding Owner.Roms.GetRomCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Search VPUniverse for the ROM" IsVisible="{Binding RomUnavailable}" Command="{Binding Owner.Roms.SearchRomCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Add a ROM zip you have…" IsVisible="{Binding CanAddRom}" Command="{Binding Owner.Roms.AddRomCommand}" CommandParameter="{Binding}" />
+  </MenuItem>
+  <MenuItem Header="Add-ons">
+  <MenuItem.IsVisible>
+    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+      <Binding Path="Pup.ShowButton" />
+      <Binding Path="Colour.ShowButton" />
+      <Binding Path="Sound.ShowButton" />
+      <Binding Path="Backglass.ShowButton" />
+      <Binding Path="CanApplyDmdFix" />
+      <Binding Path="HasDmdFix" />
+    </MultiBinding>
+  </MenuItem.IsVisible>
+    <mt:AddonMenu DataContext="{Binding Pup}" />
+    <mt:AddonMenu DataContext="{Binding Colour}" />
+    <mt:AddonMenu DataContext="{Binding Sound}" />
+    <mt:AddonMenu DataContext="{Binding Backglass}" />
+    <MenuItem Header="Apply the VR patch (backglass and DMD)" IsVisible="{Binding CanApplyDmdFix}"
+              ToolTip.Tip="Shows the DMD and backglass on the VR cabinet in VPX 10.9 (a PuP DMD shows VPX&apos;s Score View, the backglass screen VPX&apos;s Backglass; the original file is kept)"
+              Command="{Binding Owner.Play.ApplyDmdFixCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Undo the VR patch (put the original table back)" IsVisible="{Binding HasDmdFix}"
+              ToolTip.Tip="Restores the table file saved before the VR patch"
+              Command="{Binding Owner.Play.UndoDmdFixCommand}" CommandParameter="{Binding}" />
+  </MenuItem>
+  <MenuItem Header="Convert to VPMU…" IsVisible="{Binding CanConvertToVpmu}" IsEnabled="{Binding !IsBusy}"
+            ToolTip.Tip="Makes a copy of this table that runs the real machine's software with VPMU"
+            Command="{Binding Owner.Library.ConvertToVpmuCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="VPU Remixes" IsVisible="{Binding IsVpx}" IsEnabled="{Binding !IsBusy}"
+            ToolTip.Tip="Mods of this table published as a patch (VPURemix): made from this table, as a new table or in its place">
+    <MenuItem Header="Get from the catalog" IsVisible="{Binding HasRemixChoices}" ItemsSource="{Binding RemixChoices}">
+      <MenuItem.ItemTemplate>
+        <DataTemplate x:DataType="vm:RemixChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+      </MenuItem.ItemTemplate>
+      <MenuItem.Styles>
+        <Style Selector="MenuItem > MenuItem" x:DataType="vm:RemixChoice">
+          <Setter Property="Command" Value="{Binding Item.Owner.Library.InstallRemixChoiceCommand}" />
+          <Setter Property="CommandParameter" Value="{Binding}" />
+        </Style>
+      </MenuItem.Styles>
+    </MenuItem>
+    <MenuItem Header="Add a remix file you downloaded…"
+              ToolTip.Tip="A .dif patch (or a zip with one) is applied to this table; a remix already made into a .vpx goes in as it is"
+              Command="{Binding Owner.Library.AddRemixFileCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="{Binding RevertRemixHeader}" IsVisible="{Binding IsRemixInPlace}"
+              ToolTip.Tip="Puts back the table this remix replaced, kept in its folder; the remix's table file is removed"
+              Command="{Binding Owner.Library.RevertRemixCommand}" CommandParameter="{Binding}" />
+  </MenuItem>
+  <MenuItem Header="Rules" IsVisible="{Binding HasRules}" ItemsSource="{Binding Rules}"
+            ToolTip.Tip="How to play it: The Pinball Primer's rules and strategy, and instruction cards (opens in your browser)">
+    <MenuItem.ItemTemplate>
+      <DataTemplate x:DataType="vm:RuleChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+    </MenuItem.ItemTemplate>
+    <MenuItem.Styles>
+      <Style Selector="MenuItem > MenuItem" x:DataType="vm:RuleChoice">
+        <Setter Property="Command" Value="{Binding Item.Owner.OpenPageCommand}" />
+        <Setter Property="CommandParameter" Value="{Binding Url}" />
+      </Style>
+    </MenuItem.Styles>
+  </MenuItem>
+  <MenuItem Header="Collections" ItemsSource="{Binding CollectionChoices}"
+            ToolTip.Tip="Your own groups of tables: tick one to put this table in it. Each is a filter in My Tables and in the Pinball Lobby (B / Tab)">
+    <MenuItem.ItemTemplate>
+      <DataTemplate x:DataType="vm:CollectionChoice"><TextBlock Text="{Binding Header}" /></DataTemplate>
+    </MenuItem.ItemTemplate>
+    <MenuItem.Styles>
+      <Style Selector="MenuItem > MenuItem" x:DataType="vm:CollectionChoice">
+        <Setter Property="ToggleType" Value="{Binding ToggleType}" />
+        <Setter Property="IsChecked" Value="{Binding IsIn, Mode=OneWay}" />
+        <Setter Property="Command" Value="{Binding Item.Owner.Library.ChooseCollectionCommand}" />
+        <Setter Property="CommandParameter" Value="{Binding}" />
+      </Style>
+    </MenuItem.Styles>
+  </MenuItem>
+  <Separator />
+  <MenuItem Header="Pinball Lobby media">
+  <MenuItem.IsVisible>
+    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+      <Binding Path="CanGetLobbyMedia" />
+      <Binding Path="CanHaveLobbyVideo" />
+      <Binding Path="HasLobbyVideo" />
+      <Binding Path="CanHaveLoadingVideo" />
+      <Binding Path="IsVpx" />
+      <Binding Path="CanGetAttractAudio" />
+      <Binding Path="HasAttractAudio" />
+      <Binding Path="CanGetWheelArt" />
+      <Binding Path="HasWheelArt" />
+    </MultiBinding>
+  </MenuItem.IsVisible>
+    <MenuItem Header="Get all Pinball Lobby media" IsVisible="{Binding CanGetLobbyMedia}"
+              ToolTip.Tip="Fills in what this table is missing for the Pinball Lobby (playfield video, loading video, attract audio, wheel art) from one media pack download, then offers to record the playfield in VPX if the pack has none. Nothing it already has is replaced."
+              IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetLobbyMediaCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Playfield video">
+    <MenuItem.IsVisible>
+      <MultiBinding Converter="{x:Static BoolConverters.Or}">
+        <Binding Path="CanHaveLobbyVideo" />
+        <Binding Path="HasLobbyVideo" />
+      </MultiBinding>
+    </MenuItem.IsVisible>
+      <MenuItem Header="{Binding LobbyVideoMenuHeader}" IsVisible="{Binding CanHaveLobbyVideo}"
+                ToolTip.Tip="A moving playfield for this table's cabinet in the Pinball Lobby: the playfield video from the catalog's media pack, or VPX's own recording of the attract mode when there isn't one"
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetLobbyVideoCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Record lobby video in VPX" IsVisible="{Binding HasMediaPack}"
+                ToolTip.Tip="Records the attract mode with VPX instead of using the media pack (a small VPX window opens for about half a minute, sound off)"
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.RecordLobbyVideoCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Use my own lobby video…" IsVisible="{Binding CanHaveLobbyVideo}"
+                ToolTip.Tip="Turns a video file you have (.mp4 works best) into this cabinet's moving playfield in the Pinball Lobby; the first 12 seconds loop"
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.UseOwnLobbyVideoCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Remove lobby video" IsVisible="{Binding HasLobbyVideo}" IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.RemoveLobbyVideoCommand}" CommandParameter="{Binding}" />
+    </MenuItem>
+    <MenuItem Header="Loading video" IsVisible="{Binding CanHaveLoadingVideo}">
+      <MenuItem Header="{Binding LoadingVideoMenuHeader}" IsVisible="{Binding CanGetLoadingVideo}"
+                ToolTip.Tip="A video the Pinball Lobby plays on a big screen, with its sound, while this table starts: the loading video from the catalog's media pack (the pack's other files are deleted)"
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetLoadingVideoCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="{Binding OwnLoadingVideoMenuHeader}"
+                ToolTip.Tip="Turns a video file you have (.mp4 works best) into the video the Pinball Lobby plays while this table starts, with its sound; the first 30 seconds, looping if the table takes longer"
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.UseOwnLoadingVideoCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Rotate loading video…" IsVisible="{Binding HasLoadingVideo}"
+                ToolTip.Tip="Turns this table's loading video a quarter, clockwise or counterclockwise, for a launch video made sideways for a cabinet's screen. Its shape turns with it."
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.RotateLoadingVideoCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Remove loading video" IsVisible="{Binding HasLoadingVideo}" IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.RemoveLoadingVideoCommand}" CommandParameter="{Binding}" />
+    </MenuItem>
+    <MenuItem Header="Attract audio">
+      <MenuItem.IsVisible><Binding Path="IsVpx" /></MenuItem.IsVisible>
+      <MenuItem Header="{Binding AttractAudioMenuHeader}" IsVisible="{Binding CanGetAttractAudio}"
+                ToolTip.Tip="Download this table's sound file or media pack and keep only its audio, as music\attract (the pack's videos are deleted)"
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetAttractAudioCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Use my own attract audio…"
+                ToolTip.Tip="Choose an .mp3, .ogg or .wav for the Pinball Lobby; it is saved as music\attract and replaces any existing attract audio"
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.UseOwnAttractAudioCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Remove attract audio" IsVisible="{Binding HasAttractAudio}" Command="{Binding Owner.Media.RemoveAttractAudioCommand}" CommandParameter="{Binding}" />
+    </MenuItem>
+    <MenuItem Header="Wheel art">
+    <MenuItem.IsVisible>
+      <MultiBinding Converter="{x:Static BoolConverters.Or}">
+        <Binding Path="CanGetWheelArt" />
+        <Binding Path="HasWheelArt" />
+      </MultiBinding>
+    </MenuItem.IsVisible>
+      <MenuItem Header="{Binding WheelArtMenuHeader}" IsVisible="{Binding CanGetWheelArt}"
+                ToolTip.Tip="The game's logo, shown over the cabinet in the Pinball Lobby when you pick it: from the catalog's wheel art, or its media pack's Wheel folder"
+                IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.GetWheelArtCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Remove wheel art" IsVisible="{Binding HasWheelArt}" IsEnabled="{Binding !IsBusy}" Command="{Binding Owner.Media.RemoveWheelArtCommand}" CommandParameter="{Binding}" />
+    </MenuItem>
+    <MenuItem Header="My lobby pictures"
+              ToolTip.Tip="Your playfield, backglass and wheel pictures for the Pinball Lobby. They are kept in the table's artwork folder and take priority over catalog and table pictures.">
+      <MenuItem Header="Playfield picture…" Command="{Binding Owner.Media.ChoosePlayfieldArtCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Backglass picture…" Command="{Binding Owner.Media.ChooseBackglassArtCommand}" CommandParameter="{Binding}" />
+      <MenuItem Header="Wheel art (the game's logo)…" Command="{Binding Owner.Media.ChooseWheelArtCommand}" CommandParameter="{Binding}"
+                ToolTip.Tip="A logo on a transparent background (.png) works best, like a front end's wheel image" />
+    </MenuItem>
+    <Separator IsVisible="{Binding IsVpx}" />
+    <MenuItem Header="{Binding GenericCabinetMenuHeader}" IsVisible="{Binding IsVpx}"
+              ToolTip.Tip="For a table whose own VR cabinet looks wrong in the lobby: it is shown on the generic cabinet with its playfield and backglass instead. Setup → Pinball Lobby can do this for every table"
+              Command="{Binding Owner.Media.ToggleGenericCabinetCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Clear saved 3D toys" IsVisible="{Binding IsVpx}"
+              ToolTip.Tip="For the Pinball Lobby's 3D toys (Setup → Pinball Lobby): deletes what it saved of this table's toys, so it reads them again from the table the next time you pick it"
+              Command="{Binding Owner.Media.ClearTableToysCommand}" CommandParameter="{Binding}" />
+  </MenuItem>
+  <MenuItem Header="My artwork"
+            ToolTip.Tip="Your own card, panel and Pinball Lobby pictures, kept in the table's artwork folder. You can also put pictures there by hand.">
+    <MenuItem Header="Card picture in My Tables…" Command="{Binding Owner.Media.ChooseCardArtCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Panel picture in My Tables…" Command="{Binding Owner.Media.ChoosePanelArtCommand}" CommandParameter="{Binding}"
+              ToolTip.Tip="The picture at the top of the table panel (VIEW → PANEL). A wide one works best" />
+    <MenuItem Header="Open the artwork folder" Command="{Binding Owner.Media.OpenArtworkFolderCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Remove my pictures" IsVisible="{Binding HasUserArtwork}" Command="{Binding Owner.Media.RemoveUserArtworkCommand}" CommandParameter="{Binding}" />
+  </MenuItem>
+  <MenuItem Header="Scores &amp; achievements" IsVisible="{Binding IsVpx}">
+    <MenuItem Header="High scores…" Command="{Binding Owner.Leaderboards.ShowCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Achievements…" IsVisible="{Binding CanSwitchAchievements}" Command="{Binding Owner.Leaderboards.ShowAchievementsCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="{Binding SwitchAchievementsHeader}" IsVisible="{Binding CanSwitchAchievements}" IsEnabled="{Binding !IsBusy}"
+              ToolTip.Tip="Changes the game's Home Team settings, as its operator menu does. Close VPX first."
+              Command="{Binding Owner.Library.SwitchAchievementsCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="{Binding PinemhiMenuHeader}" IsVisible="{Binding PinemhiAvailable}" ItemsSource="{Binding PinemhiChoices}" ToolTip.Tip="{Binding PinemhiTip}">
+      <MenuItem.ItemTemplate>
+        <DataTemplate x:DataType="vm:PinemhiChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+      </MenuItem.ItemTemplate>
+      <MenuItem.Styles>
+        <Style Selector="MenuItem > MenuItem" x:DataType="vm:PinemhiChoice">
+          <Setter Property="Command" Value="{Binding Item.Owner.Leaderboards.SetTableCommand}" />
+          <Setter Property="CommandParameter" Value="{Binding}" />
+        </Style>
+      </MenuItem.Styles>
+    </MenuItem>
+    <MenuItem Header="{Binding IScoredMenuHeader}" IsVisible="{Binding IScoredAvailable}" ItemsSource="{Binding IScoredChoices}"
+              ToolTip.Tip="Sends this table's new high scores to your iScored gamerooms that have it. Pick a game listed here if it's this table: it has no link to one, or is linked to another version.">
+      <MenuItem.ItemTemplate>
+        <DataTemplate x:DataType="vm:IScoredChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+      </MenuItem.ItemTemplate>
+      <MenuItem.Styles>
+        <Style Selector="MenuItem > MenuItem" x:DataType="vm:IScoredChoice">
+          <Setter Property="Command" Value="{Binding Item.Owner.IScored.SetTableCommand}" />
+          <Setter Property="CommandParameter" Value="{Binding}" />
+        </Style>
+      </MenuItem.Styles>
+    </MenuItem>
+    <Separator />
+    <MenuItem Header="{Binding AchievementsSetupHeader}" IsVisible="{Binding AchievementsSetupHeader, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+              Command="{Binding Owner.OpenSetupCommand}" CommandParameter="hometeam" />
+    <MenuItem Header="Set up PINemHi…" Command="{Binding Owner.OpenSetupCommand}" CommandParameter="leaderboards" />
+    <MenuItem Header="Set up iScored…" Command="{Binding Owner.OpenSetupCommand}" CommandParameter="iscored" />
+  </MenuItem>
+  <MenuItem Header="Table settings" IsVisible="{Binding IsVpx}">
+    <MenuItem Header="{Binding ScaleMenuHeader}" ItemsSource="{Binding ScaleChoices}">
+      <MenuItem.ItemTemplate>
+        <DataTemplate x:DataType="vm:TableScaleChoice">
+          <TextBlock Text="{Binding Label}" />
+        </DataTemplate>
+      </MenuItem.ItemTemplate>
+      <MenuItem.Styles>
+        <Style Selector="MenuItem > MenuItem" x:DataType="vm:TableScaleChoice">
+          <Setter Property="Command" Value="{Binding Item.Owner.Play.SetTableScaleCommand}" />
+          <Setter Property="CommandParameter" Value="{Binding}" />
+        </Style>
+      </MenuItem.Styles>
+    </MenuItem>
+    <MenuItem Header="{Binding VrBackglassMenuHeader}" ItemsSource="{Binding VrBackglassChoices}"
+              ToolTip.Tip="No backglass or scores in the headset? Turn this on. It's the extra backglass panel VPX can add in VR, where this table's .directb2s or PuP pack shows. A setting in the table's own .ini wins, and nothing changes if Setup isn't applying VPX settings.">
+      <MenuItem.ItemTemplate>
+        <DataTemplate x:DataType="vm:VrBackglassChoice">
+          <TextBlock Text="{Binding Label}" />
+        </DataTemplate>
+      </MenuItem.ItemTemplate>
+      <MenuItem.Styles>
+        <Style Selector="MenuItem > MenuItem" x:DataType="vm:VrBackglassChoice">
+          <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
+          <Setter Property="Command" Value="{Binding Item.Owner.Library.SetVrBackglassCommand}" />
+          <Setter Property="CommandParameter" Value="{Binding}" />
+        </Style>
+      </MenuItem.Styles>
+    </MenuItem>
+    <MenuItem Header="{Binding VrHeightMenuHeader}" IsVisible="{Binding HasVrHeight}"
+              ToolTip.Tip="You raised or lowered this table in the headset, and it keeps that height. Clear it to sit at the same height as every table."
+              Command="{Binding Owner.Play.ClearTableVrHeightCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Edit this table's VPX settings (.ini)" Command="{Binding Owner.Library.OpenTableIniCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Clear texture cache" Command="{Binding Owner.Library.ClearTableCacheCommand}" CommandParameter="{Binding}" />
+  </MenuItem>
+  <Separator />
+  <MenuItem Header="{Binding UpdateTrackingMenuHeader}" IsVisible="{Binding CanTrackUpdates}"
+            IsEnabled="{Binding !IsBusy}"
+            ToolTip.Tip="Include or exclude this table from catalog update checks"
+            Command="{Binding Owner.Library.ToggleTableUpdateTrackingCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="Manually update table…" IsVisible="{Binding CanUpdateFromFile}" IsEnabled="{Binding !IsBusy}"
+            ToolTip.Tip="Install a new version from a table file or zip you downloaded. The table keeps its name, ROMs, high scores and settings."
+            Command="{Binding Owner.Library.UpdateFromFileCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="Rename…" IsVisible="{Binding CanRename}" IsEnabled="{Binding !IsBusy}"
+            ToolTip.Tip="The name shown in My Tables and the Pinball Lobby. The table keeps its catalog link, collections, play history and pictures."
+            Command="{Binding Owner.Library.RenameTableCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="Fix table match…" IsVisible="{Binding CanRename}" IsEnabled="{Binding !IsBusy}"
+            ToolTip.Tip="Link this table to the catalog table it really is, so it gets that table's ROM, add-ons, picture and update checks. Its files stay as they are."
+            Command="{Binding Owner.Library.FixTableMatchCommand}" CommandParameter="{Binding}" />
+  <MenuItem Header="Open">
+    <MenuItem Header="{Binding SourcePageMenuHeader}" IsVisible="{Binding HasSourcePage}"
+              ToolTip.Tip="The page the author posted this table on: rate it, leave a comment, report a problem or say thanks"
+              Command="{Binding Owner.OpenPageCommand}" CommandParameter="{Binding SourcePage}" />
+    <MenuItem Header="Open with Visual Pinball" IsVisible="{Binding IsVpx}"
+              Command="{Binding Owner.Library.OpenWithVisualPinballCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="Table folder" Command="{Binding Owner.Library.OpenTableFolderCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="ROM folder" IsVisible="{Binding IsVpx}" Command="{Binding Owner.Library.OpenRomFolderCommand}" CommandParameter="{Binding}" />
+    <MenuItem Header="High score (NVRAM) folder" IsVisible="{Binding IsVpx}" Command="{Binding Owner.Library.OpenNvramFolderCommand}" CommandParameter="{Binding}" />
+  </MenuItem>
+  <MenuItem Header="Remove table…" IsVisible="{Binding CanRemove}" Command="{Binding Owner.Library.RemoveCommand}" CommandParameter="{Binding}" />
+</MenuFlyout>

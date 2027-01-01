@@ -44,8 +44,7 @@ public sealed partial class ScoreBoard(string tab, string updated, IReadOnlyList
 public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boards)
 {
     const string WorldTab = "WORLD TOP 10";
-    const string WorldNote =
-        "World scores come from pinemhi.com, looked up when you open this window.";
+    const string WorldNote = "World scores come from pinemhi.com, looked up when you open them.";
     const string PinemhiNote = "PINemHi updates this when you play the table.";
 
     public const string AchievementsTab = "ACHIEVEMENTS";
@@ -75,6 +74,12 @@ public sealed record ScoresViewModel(string Table, IReadOnlyList<ScoreBoard> Boa
     }
     public string Heading =>
         Boards.Any(b => b.Tab == AchievementsTab) ? "SCORES AND ACHIEVEMENTS" : "HIGH SCORES";
+
+    public ScoreBoard? Local => Boards.FirstOrDefault(b => b.Tab == LocalTab);
+    public ScoreBoard? World => Boards.FirstOrDefault(b => b.Tab == WorldTab);
+
+    /// <summary>There are boards besides this PC's and the world's: achievements, PINemHi's, iScored's.</summary>
+    public bool HasOthers => Boards.Any(b => b != Local && b != World);
 
     public bool HasBoards => Boards.Count > 0;
     public bool NoBoards => Boards.Count == 0;

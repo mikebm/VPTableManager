@@ -598,6 +598,9 @@ public sealed class AppSettings
     /// </summary>
     public string CardArt { get; set; } = "Game";
 
+    /// <summary>My Tables has a panel on the right with the picked table's scores and details.</summary>
+    public bool ShowTablePanel { get; set; }
+
     /// <summary>
     /// The My Tables Collection filter's last choice, so it's still chosen when the app starts again: its kind ("Mine",
     /// "Ready" or "Saved"; empty for Any collection) and <see cref="LibraryCollection"/>, its name. Collections have no

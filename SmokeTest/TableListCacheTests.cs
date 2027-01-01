@@ -31,7 +31,7 @@ public class TableListCacheTests
                     k => k,
                     k => new AddonState(new InstalledAddon { Folder = "pack" }, ["pack"])
                 ),
-            new CardArtwork("card", "playfield", "backglass", "wheel"),
+            new CardArtwork("card", "playfield", "backglass", "wheel", "panel"),
             0.8,
             -3,
             true,

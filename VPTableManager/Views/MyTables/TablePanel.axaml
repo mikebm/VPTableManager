@@ -1,0 +1,267 @@
+<!-- The panel beside My Tables' cards (VIEW → PANEL): the picked table's picture, buttons, scores and details. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VPTableManager.ViewModels"
+             xmlns:v="using:VPTableManager.Views"
+             xmlns:s="using:VPTableManager.Services"
+             xmlns:mt="using:VPTableManager.Views.MyTables"
+             x:Class="VPTableManager.Views.MyTables.TablePanel"
+             x:DataType="vm:LibraryViewModel">
+  <UserControl.Resources>
+    <!-- One board's lines, as a table: rank, player, score. -->
+    <DataTemplate x:Key="Board" x:DataType="vm:ScoreBoard">
+      <StackPanel>
+        <TextBlock Classes="muted" Text="{Binding Updated}" IsVisible="{Binding HasUpdated}" TextWrapping="Wrap" Margin="0,0,0,6" />
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="s:ScoreRow">
+              <Panel>
+                <StackPanel Margin="0,14,0,6" IsVisible="{Binding IsHeading}">
+                  <TextBlock Classes="eyebrow" Text="{Binding Name}" TextWrapping="Wrap" />
+                  <TextBlock Classes="muted" Text="{Binding Hint}" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding Hint.Length}" />
+                </StackPanel>
+                <Border Classes="line" IsVisible="{Binding !IsHeading}">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock Width="34" Text="{Binding Rank}" IsVisible="{Binding Rank.Length}" FontFamily="{StaticResource Display}" FontWeight="Black"
+                               FontSize="18" Foreground="{StaticResource Lamp}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                      <TextBlock Classes="muted" Text="{Binding Note}" FontSize="11.5" TextWrapping="Wrap" IsVisible="{Binding Note.Length}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="14" Foreground="{StaticResource Dmd}"
+                               VerticalAlignment="Center" Margin="12,0,0,0" />
+                  </Grid>
+                </Border>
+              </Panel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="muted" Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" Margin="0,10,0,0" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Border.line">
+      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="0,8" />
+    </Style>
+    <Style Selector="Button.panelTab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0,0,0,3" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="4,9" />
+      <Setter Property="FontWeight" Value="ExtraBold" />
+      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+    </Style>
+    <Style Selector="Button.panelTab.shown">
+      <Setter Property="BorderBrush" Value="{StaticResource Lamp}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Leaves room for three Large cards in a window of the default size. -->
+  <Border Width="410" Background="{StaticResource Surface}" BorderBrush="{StaticResource LineHi}" BorderThickness="1,1,0,0">
+    <Panel ClipToBounds="True">
+      <StackPanel VerticalAlignment="Center" Margin="48" Spacing="8" IsVisible="{Binding IsPanelEmpty}">
+        <TextBlock Classes="h2" Text="Pick a table" HorizontalAlignment="Center" />
+        <TextBlock Classes="body" Text="Click a card to see its high scores and details here." TextAlignment="Center" />
+      </StackPanel>
+
+      <!-- All of it scrolls, so a table with many authors and features still has room for its scores. -->
+      <ScrollViewer x:Name="Scroll" DataContext="{Binding PanelItem}" IsVisible="{Binding $parent[mt:TablePanel].((vm:LibraryViewModel)DataContext).IsPanelEmpty, Converter={x:Static BoolConverters.Not}}">
+      <StackPanel>
+        <!-- The whole name, however long: it starts over the picture and grows down. -->
+        <StackPanel>
+          <Grid Height="150">
+            <Border Background="{StaticResource Stripes}" />
+            <Image v:ImageLoader.Url="{Binding PanelPicture}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Border>
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Offset="0.3" Color="#00141416" />
+                  <GradientStop Offset="1" Color="#FF141416" />
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+          </Grid>
+          <StackPanel Margin="24,-44,24,0" Spacing="2">
+            <TextBlock Classes="display" FontSize="28" Text="{Binding Title}" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" FontSize="13.5" Text="{Binding MakerYear}" IsVisible="{Binding MakerYear.Length}" />
+            <TextBlock FontSize="13" Margin="0,8,0,0" Text="{Binding Owner.Library.PanelSummary.Version}" TextWrapping="Wrap"
+                       IsVisible="{Binding Owner.Library.PanelSummary.Version.Length, FallbackValue=False}" />
+            <TextBlock Classes="muted" FontSize="13" Text="{Binding Owner.Library.PanelSummary.Authors, StringFormat='{}By {0}'}" TextWrapping="Wrap"
+                       IsVisible="{Binding Owner.Library.PanelSummary.Authors.Length, FallbackValue=False}" />
+            <ItemsControl ItemsSource="{Binding Owner.Library.PanelSummary.Features}" Margin="0,8,0,0"
+                          IsVisible="{Binding Owner.Library.PanelSummary.Features.Count, FallbackValue=False}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border Classes="chip quiet" Margin="0,0,5,5"><TextBlock Text="{Binding}" /></Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Margin="24,12,24,0" Spacing="8">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+            <Button Classes="primary" MinWidth="176" Height="40" Padding="14,0" Content="{Binding Owner.Library.PlayLabel}" IsVisible="{Binding CanPlay}"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding Owner.Play.PlayCommand}" CommandParameter="{Binding}" />
+            <Button Grid.Column="2" Classes="icon" Width="44" Height="40" Padding="0" FontSize="20"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Content="{Binding IsFavourite, Converter={x:Static v:Converters.Star}}"
+                    Foreground="{Binding IsFavourite, Converter={x:Static v:Converters.StarBrush}}"
+                    ToolTip.Tip="Favourite (shared with the Pinball Lobby)"
+                    Command="{Binding Owner.Library.ToggleFavouriteCommand}" CommandParameter="{Binding}" />
+            <Button Grid.Column="3" Width="44" Height="40" Padding="0" Content="⋯" FontSize="20" IsEnabled="{Binding IsChecked}"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    ToolTip.Tip="More: add-ons, Pinball Lobby media, artwork, folders">
+              <Button.Flyout><mt:TableMenu /></Button.Flyout>
+            </Button>
+          </Grid>
+          <UniformGrid Rows="1" ColumnSpacing="8" IsEnabled="{Binding IsChecked}">
+            <Button Classes="small" Content="TABLE SETTINGS ▾" IsVisible="{Binding IsVpx}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                  <MenuItem Header="{Binding ScaleMenuHeader}" ItemsSource="{Binding ScaleChoices}">
+                    <MenuItem.ItemTemplate>
+                      <DataTemplate x:DataType="vm:TableScaleChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                    </MenuItem.ItemTemplate>
+                    <MenuItem.Styles>
+                      <Style Selector="MenuItem > MenuItem" x:DataType="vm:TableScaleChoice">
+                        <Setter Property="Command" Value="{Binding Item.Owner.Play.SetTableScaleCommand}" />
+                        <Setter Property="CommandParameter" Value="{Binding}" />
+                      </Style>
+                    </MenuItem.Styles>
+                  </MenuItem>
+                  <MenuItem Header="{Binding VrBackglassMenuHeader}" ItemsSource="{Binding VrBackglassChoices}"
+                            ToolTip.Tip="No backglass or scores in the headset? Turn this on. It's the extra backglass panel VPX can add in VR.">
+                    <MenuItem.ItemTemplate>
+                      <DataTemplate x:DataType="vm:VrBackglassChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                    </MenuItem.ItemTemplate>
+                    <MenuItem.Styles>
+                      <Style Selector="MenuItem > MenuItem" x:DataType="vm:VrBackglassChoice">
+                        <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
+                        <Setter Property="Command" Value="{Binding Item.Owner.Library.SetVrBackglassCommand}" />
+                        <Setter Property="CommandParameter" Value="{Binding}" />
+                      </Style>
+                    </MenuItem.Styles>
+                  </MenuItem>
+                  <MenuItem Header="{Binding VrHeightMenuHeader}" IsVisible="{Binding HasVrHeight}"
+                            ToolTip.Tip="You raised or lowered this table in the headset, and it keeps that height. Clear it to sit at the same height as every table."
+                            Command="{Binding Owner.Play.ClearTableVrHeightCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="Edit this table's VPX settings (.ini)" Command="{Binding Owner.Library.OpenTableIniCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="Clear texture cache" Command="{Binding Owner.Library.ClearTableCacheCommand}" CommandParameter="{Binding}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <Button Classes="small" Content="COLLECTIONS ▾" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Tick a collection to put this table in it">
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedLeft" ItemsSource="{Binding CollectionChoices}">
+                  <MenuFlyout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CollectionChoice"><TextBlock Text="{Binding Header}" /></DataTemplate>
+                  </MenuFlyout.ItemTemplate>
+                  <MenuFlyout.ItemContainerTheme>
+                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:CollectionChoice">
+                      <Setter Property="ToggleType" Value="{Binding ToggleType}" />
+                      <Setter Property="IsChecked" Value="{Binding IsIn, Mode=OneWay}" />
+                      <Setter Property="Command" Value="{Binding Item.Owner.Library.ChooseCollectionCommand}" />
+                      <Setter Property="CommandParameter" Value="{Binding}" />
+                    </ControlTheme>
+                  </MenuFlyout.ItemContainerTheme>
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+          </UniformGrid>
+        </StackPanel>
+
+        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Margin="0,6,0,0" Padding="24,0">
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <Button Classes="panelTab" Classes.shown="{Binding Owner.Library.IsLocalShown}" Content="ON THIS PC" IsVisible="{Binding IsVpx}"
+                    Command="{Binding Owner.Library.PickPanelTabCommand}" CommandParameter="local" />
+            <Button Classes="panelTab" Classes.shown="{Binding Owner.Library.IsWorldShown}" Content="WORLD TOP 10" IsVisible="{Binding IsVpx}"
+                    Command="{Binding Owner.Library.PickPanelTabCommand}" CommandParameter="world" />
+            <Button Classes="panelTab" Classes.shown="{Binding Owner.Library.IsDetailsShown}" Content="DETAILS"
+                    Command="{Binding Owner.Library.PickPanelTabCommand}" CommandParameter="details" />
+          </StackPanel>
+        </Border>
+
+        <Panel>
+          <Panel IsVisible="{Binding Owner.Library.IsLocalShown}">
+            <StackPanel Margin="24,14,24,20" Spacing="10">
+              <Border Classes="dmd" Padding="14,8" IsVisible="{Binding Owner.Library.PanelBest, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <DockPanel>
+                  <TextBlock Classes="dmd" DockPanel.Dock="Right" FontSize="20" Text="{Binding Owner.Library.PanelBest.Score}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Owner.Library.PanelBest.Name}" FontFamily="{StaticResource Display}" FontWeight="ExtraBold" FontSize="15"
+                             Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </Border>
+              <ContentControl Content="{Binding Owner.Library.PanelScores.Local}" ContentTemplate="{StaticResource Board}"
+                              IsVisible="{Binding Owner.Library.PanelScores.Local, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+              <TextBlock Classes="body" Text="No scores yet. Play the table and they show here." IsVisible="{Binding Owner.Library.HasNoLocalScores}" />
+              <Button Classes="small" Content="ALL SCORES AND ACHIEVEMENTS…" HorizontalAlignment="Left"
+                      ToolTip.Tip="Opens the scores window, with this table's other boards too: achievements, PINemHi and iScored"
+                      IsVisible="{Binding Owner.Library.PanelScores.HasOthers, FallbackValue=False}"
+                      Command="{Binding Owner.Leaderboards.ShowCommand}" CommandParameter="{Binding}" />
+            </StackPanel>
+          </Panel>
+
+          <Panel IsVisible="{Binding Owner.Library.IsWorldShown}">
+            <ContentControl Margin="24,14,24,20" Content="{Binding Owner.Library.PanelScores.World}" ContentTemplate="{StaticResource Board}"
+                            IsVisible="{Binding Owner.Library.PanelScores.World, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+          </Panel>
+
+          <Panel IsVisible="{Binding Owner.Library.IsDetailsShown}">
+            <StackPanel Margin="24,4,24,20">
+              <ItemsControl ItemsSource="{Binding Owner.Library.PanelDetails}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TableDetail">
+                    <Panel>
+                      <TextBlock Classes="eyebrow" Text="{Binding Label}" Margin="0,14,0,4" IsVisible="{Binding IsHeading}" />
+                      <Border Classes="line" IsVisible="{Binding !IsHeading}">
+                        <Grid ColumnDefinitions="110,*">
+                          <TextBlock Classes="muted" FontSize="13" Text="{Binding Label}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap" TextAlignment="Right" />
+                        </Grid>
+                      </Border>
+                    </Panel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <WrapPanel Margin="0,14,0,0">
+                <Button Classes="small" Content="OPEN FOLDER" Margin="0,0,6,6"
+                        Command="{Binding Owner.Library.OpenTableFolderCommand}" CommandParameter="{Binding}" />
+                <Button Classes="small" Content="AUTHOR'S PAGE" Margin="0,0,6,6" IsVisible="{Binding HasSourcePage}" ToolTip.Tip="{Binding SourcePageMenuHeader}"
+                        Command="{Binding Owner.OpenPageCommand}" CommandParameter="{Binding SourcePage}" />
+              </WrapPanel>
+              <StackPanel IsVisible="{Binding HasRules}">
+                <TextBlock Classes="eyebrow" Text="HOW TO PLAY" Margin="0,8,0,6" />
+                <ItemsControl ItemsSource="{Binding Rules}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RuleChoice">
+                      <Button Classes="small" Content="{Binding Label}" Margin="0,0,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              ToolTip.Tip="Opens in your browser" Command="{Binding Item.Owner.OpenPageCommand}" CommandParameter="{Binding Url}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Panel>
+        </Panel>
+      </StackPanel>
+      </ScrollViewer>
+
+      <!-- Moved as the panel scrolls. Not the button itself: its theme animates its RenderTransform. -->
+      <Panel x:Name="Close" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12">
+        <Button Classes="icon" Content="✕" Background="#B30A0A0B"
+                ToolTip.Tip="Hide the panel. VIEW → PANEL shows it again." Command="{Binding ClosePanelCommand}" />
+      </Panel>
+    </Panel>
+  </Border>
+</UserControl>

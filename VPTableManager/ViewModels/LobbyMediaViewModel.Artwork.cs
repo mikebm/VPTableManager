@@ -3,7 +3,7 @@ using VPTableManager.Services;
 
 namespace VPTableManager.ViewModels;
 
-// My Tables → MORE: your own card picture and Pinball Lobby playfield, backglass and wheel art
+// My Tables → MORE: your own card and table panel pictures, and Pinball Lobby playfield, backglass and wheel art
 // (UserArtwork; the files sit in the table's artwork\ folder, where you can also drop them by hand).
 public sealed partial class LobbyMediaViewModel
 {
@@ -13,6 +13,10 @@ public sealed partial class LobbyMediaViewModel
     [RelayCommand]
     Task ChooseCardArt(InstalledItem item) =>
         ChooseArtAsync(item, UserArtwork.Kind.Card, "the card in My Tables");
+
+    [RelayCommand]
+    Task ChoosePanelArt(InstalledItem item) =>
+        ChooseArtAsync(item, UserArtwork.Kind.Panel, "the table panel in My Tables");
 
     [RelayCommand]
     Task ChoosePlayfieldArt(InstalledItem item) =>
@@ -54,10 +58,9 @@ public sealed partial class LobbyMediaViewModel
             return;
         }
         RefreshArtwork(item.Table.TablePath);
-        App.Status.Text =
-            kind == UserArtwork.Kind.Card
-                ? $"{item.Title} now shows your picture."
-                : $"{item.Title}'s cabinet uses your picture the next time the Pinball Lobby opens.";
+        App.Status.Text = kind is UserArtwork.Kind.Card or UserArtwork.Kind.Panel
+            ? $"{item.Title} now shows your picture."
+            : $"{item.Title}'s cabinet uses your picture the next time the Pinball Lobby opens.";
     }
 
     [RelayCommand]

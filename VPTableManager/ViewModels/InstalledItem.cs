@@ -160,7 +160,7 @@ public sealed partial class InstalledItem : ObservableObject
     public string VrHeightMenuHeader =>
         TableVrHeight is { } h ? $"Clear its VR height ({VrHeightText(h)})" : "";
 
-    static string VrHeightText(double cm) =>
+    internal static string VrHeightText(double cm) =>
         cm >= 0 ? $"{Math.Round(cm):0} cm higher" : $"{Math.Round(-cm):0} cm lower";
 
     /// <summary>"GRAND CHAMPION  ABC  1,234,567,890" from the table's NVRAM, or "" (no ROM, never played, no map).</summary>
@@ -259,16 +259,35 @@ public sealed partial class InstalledItem : ObservableObject
     /// is passed over when it's the game's, which a version without a picture was given.
     /// </summary>
     string? PlayfieldPicture =>
-        NotBlank(
-            CatalogEntry?.TableFiles?.Find(f => f.Id == Table.Manifest.TableFileId)?.ImgUrl
-        )
-        ?? (
-            Table.Manifest.ImgUrl == CatalogEntry?.ImgUrl ? null : NotBlank(Table.Manifest.ImgUrl)
-        );
+        NotBlank(CatalogEntry?.TableFiles?.Find(f => f.Id == Table.Manifest.TableFileId)?.ImgUrl)
+        ?? (Table.Manifest.ImgUrl == CatalogEntry?.ImgUrl ? null : NotBlank(Table.Manifest.ImgUrl));
 
     /// <summary>The picture in the table's .directb2s file, for a table that has no other.</summary>
     string? BackglassPicture =>
         Table.IsVpx && Backglass.IsInstalled ? DirectB2s.KeyFor(Backglasses.PathFor(Table)) : null;
+
+    /// <summary>
+    /// The table panel's picture: your panel picture, your backglass picture, the installed backglass, the catalog's, else the card's.
+    /// </summary>
+    public string? PanelPicture =>
+        UserPanel
+        ?? UserBackglass
+        ?? BackglassPicture
+        ?? CatalogEntry?.B2sFiles?.Select(f => NotBlank(f.ImgUrl)).FirstOrDefault(u => u != null)
+        ?? ImgUrl;
+
+    /// <summary>"Williams · 1992"</summary>
+    public string MakerYear =>
+        string.Join(
+            " · ",
+            new[] { Table.Manifest.Manufacturer, Table.Manifest.Year?.ToString() }.Where(s =>
+                !string.IsNullOrWhiteSpace(s)
+            )
+        );
+
+    /// <summary>The table panel shows this table: its card is lit.</summary>
+    [ObservableProperty]
+    public partial bool IsInPanel { get; set; }
 
     /// <summary>A backglass is wide and the card is tall: the whole picture is shown, over a dim copy of itself.</summary>
     public bool ShowsBackglass => ImgUrl is { } url && DirectB2s.PathOf(url) != null;
@@ -283,6 +302,7 @@ public sealed partial class InstalledItem : ObservableObject
     public void PictureChanged()
     {
         OnPropertyChanged(nameof(ImgUrl));
+        OnPropertyChanged(nameof(PanelPicture));
         OnPropertyChanged(nameof(HasImage));
         OnPropertyChanged(nameof(ShowsBackglass));
         OnPropertyChanged(nameof(PictureStretch));
@@ -304,13 +324,20 @@ public sealed partial class InstalledItem : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUserArtwork))]
     public partial string? UserPlayfield { get; set; }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUserArtwork))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUserArtwork), nameof(PanelPicture))]
     public partial string? UserBackglass { get; set; }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUserArtwork))]
     public partial string? UserWheel { get; set; }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUserArtwork), nameof(PanelPicture))]
+    public partial string? UserPanel { get; set; }
     public bool HasUserArtwork =>
-        UserCard != null || UserPlayfield != null || UserBackglass != null || UserWheel != null;
+        UserCard != null
+        || UserPlayfield != null
+        || UserBackglass != null
+        || UserWheel != null
+        || UserPanel != null;
 
     /// <summary>⋯ → Fix table match…: the manifest now names another catalog game, so its name, picture and the rest change.</summary>
     public void Relinked()
@@ -325,6 +352,7 @@ public sealed partial class InstalledItem : ObservableObject
         UserPlayfield = UserArtwork.Key(Table, UserArtwork.Kind.Playfield);
         UserBackglass = UserArtwork.Key(Table, UserArtwork.Kind.Backglass);
         UserWheel = UserArtwork.Key(Table, UserArtwork.Kind.Wheel);
+        UserPanel = UserArtwork.Key(Table, UserArtwork.Kind.Panel);
     }
 
     public string EngineBadge =>

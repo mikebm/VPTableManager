@@ -221,6 +221,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
     {
         ShowingSaved = false;
         _allInstalled = [];
+        DropRemovedFromPanel();
         Installed.Clear();
         InstalledTotal = 0;
         InstalledShownText = InstalledSizeText = "";
@@ -245,7 +246,13 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
                     {
                         Table = i.Table,
                         Addons = i.Addons.ToDictionary(s => s.Kind, s => s.State),
-                        Artwork = new(i.UserCard, i.UserPlayfield, i.UserBackglass, i.UserWheel),
+                        Artwork = new(
+                            i.UserCard,
+                            i.UserPlayfield,
+                            i.UserBackglass,
+                            i.UserWheel,
+                            i.UserPanel
+                        ),
                         Scale = i.TableScale,
                         VrHeight = i.TableVrHeight,
                         AttractAudio = i.HasAttractAudio,
@@ -510,7 +517,8 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             UserArtwork.Key(t, UserArtwork.Kind.Card),
             UserArtwork.Key(t, UserArtwork.Kind.Playfield),
             UserArtwork.Key(t, UserArtwork.Kind.Backglass),
-            UserArtwork.Key(t, UserArtwork.Kind.Wheel)
+            UserArtwork.Key(t, UserArtwork.Kind.Wheel),
+            UserArtwork.Key(t, UserArtwork.Kind.Panel)
         );
         var artworkTime = Lap();
         double? scale = null,
@@ -834,11 +842,12 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
         item.Files = files;
         item.ApplyStats(_stats);
         item.IsBusy = App.Status.IsBusy(item.Table.TablePath); // keep a running fetch's button greyed after a rescan
-        (item.UserCard, item.UserPlayfield, item.UserBackglass, item.UserWheel) = (
+        (item.UserCard, item.UserPlayfield, item.UserBackglass, item.UserWheel, item.UserPanel) = (
             files.Artwork.Card,
             files.Artwork.Playfield,
             files.Artwork.Backglass,
-            files.Artwork.Wheel
+            files.Artwork.Wheel,
+            files.Artwork.Panel
         );
         App.Addons.RefreshAddonState(item, files.Addons);
         if (item.Table.IsVpx)
@@ -1017,6 +1026,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             return;
         }
 
+        DropRemovedFromPanel();
         UpdateInstalledChoices();
         CountCollections();
         ShowFilterChips();
@@ -1654,6 +1664,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
             vpx[i].MoreScores = string.Join("\n", lines).Replace("  ·  ", "\n");
         }
         SaveTableList();
+        RefreshPanelScores(items);
         await ReadHomeTeamAsync(items);
     }
 
@@ -1735,6 +1746,7 @@ public sealed partial class LibraryViewModel(MainViewModel app) : ChildViewModel
                 )
                 + "\n\nClick to see them all.";
         }
+        RefreshPanelScores(tables);
     }
 
     /// <summary>A desktop table has closed: its high scores and size may have changed.</summary>

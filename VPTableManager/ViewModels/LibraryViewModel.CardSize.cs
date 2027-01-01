@@ -64,6 +64,7 @@ public sealed partial class LibraryViewModel
     {
         CardSize = s.CardSize;
         CardArt = s.CardArt;
+        ShowPanel = s.ShowTablePanel;
         ShowTableUpdateNotices = s.ShowTableUpdateNotices;
         // Put back when the Collection filter's lines are next filled (at startup they aren't yet).
         _rememberedCollection = (s.LibraryCollectionKind, s.LibraryCollection);

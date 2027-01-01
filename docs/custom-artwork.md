@@ -5,6 +5,7 @@ VP Table Manager picks pictures, videos and sounds for every table automatically
 | What | Where it shows | Picked by default | To change it |
 |---|---|---|---|
 | Card picture | The table's card in **My Tables** | The catalog's (VPS) picture of the game, or of your version's playfield ([Card pictures](#card-pictures)) | `artwork\card.*` |
+| Panel picture | The top of the table panel in **My Tables** ([The table panel](#the-table-panel)) | Your backglass picture, else the picture in its installed `.directb2s`, else the catalog's backglass, else the card picture | `artwork\panel.*` |
 | Playfield picture | The cabinet's playfield in the Pinball Lobby | The playfield inside the `.vpx`, else the catalog's picture | `artwork\playfield.*` |
 | Backglass picture | The cabinet's backglass in the Pinball Lobby | The backglass from the table's VR cabinet, else the picture in its installed `.directb2s`, else the backglass picture inside the `.vpx`, else the catalog's | `artwork\backglass.*` |
 | Wheel art | The game's logo over the selected lobby cabinet | None until you get one (catalog wheel art or media pack) | `artwork\wheel.*` |
@@ -19,15 +20,14 @@ Files you add are used instead of what the app picks. Remove them and the defaul
 ### From the app
 
 1. Go to **My Tables**.
-2. Open the table's **⋯** menu and choose **My artwork**.
+2. Open the table's **⋯** menu.
 3. Pick one:
-   - **Card picture in My Tables…**
-   - **Pinball Lobby playfield picture…**
-   - **Pinball Lobby backglass picture…**
-   - **Pinball Lobby wheel art (the game's logo)…**
+   - **My artwork → Card picture in My Tables…**
+   - **My artwork → Panel picture in My Tables…**
+   - **Playfield picture…**, **Backglass picture…** or **Wheel art (the game's logo)…** under **Pinball Lobby media → My lobby pictures**
 4. Choose a `.png`, `.jpg`, `.jpeg`, `.webp` or `.bmp` file.
 
-The app copies your file into the table's `artwork` folder, so you can delete or move the original afterwards. A new card picture shows straight away. Lobby pictures show the next time the Pinball Lobby opens.
+The app copies your file into the table's `artwork` folder, so you can delete or move the original afterwards. A new card or panel picture shows straight away. Lobby pictures show the next time the Pinball Lobby opens.
 
 **My artwork → Remove my pictures** deletes all of them and puts the defaults back.
 
@@ -39,19 +39,21 @@ The app copies your file into the table's `artwork` folder, so you can delete or
 <Tables>\<table folder>\
     artwork\
         card.jpg          the card in My Tables
+        panel.jpg         the table panel in My Tables
         playfield.png     the lobby cabinet's playfield
         backglass.png     the lobby cabinet's backglass
         wheel.png         the logo over the selected lobby cabinet
 ```
 
 - Any of `.png`, `.jpg`, `.jpeg`, `.webp` or `.bmp` works. If there are two (`card.png` and `card.jpg`), the newer one is used.
-- Choose **TOOLS → Rescan** in My Tables to see a card picture you added by hand.
+- Choose **TOOLS → Rescan** in My Tables to see a card or panel picture you added by hand.
 - Pictures for tables without a separate folder are kept in `%APPDATA%\VPTableManager\artwork\<table name>-<code>\` instead. That covers Future Pinball, Pinball FX and Pinball M, and a `.vpx` sitting loose in your Tables folder. The **Open the artwork folder** menu item always opens the right place.
 - A table you put in a folder yourself keeps the pictures you choose in the app in `%APPDATA%` too. A picture you put in its `artwork` folder by hand is also used.
 
 ### Picture tips
 
 - **Card:** portrait, about 3:4 (for example 600 × 800). The app crops it to fill the card, so keep the important part in the middle.
+- **Panel:** a wide strip, about 8:3 (for example 1200 × 450). The app crops it to fill the space, and the table's name covers the bottom left.
 - **Playfield:** the playfield seen straight from above, top of the playfield at the top, about 1:2 (for example 1024 × 2048). The lobby shows it at up to 2048 pixels on the long side.
 - **Backglass:** the backglass picture, landscape, about 4:3 (for example 1280 × 1024). It also replaces the backglass on the table's VR cabinet, which helps when that one is blank or drawn by the table's script.
 - **Wheel art:** the game's logo on a transparent background (`.png`), landscape, like a front end's wheel image (for example 800 × 300). The lobby fits it into about 75 × 28 cm over the title.
@@ -126,3 +128,13 @@ A card picture you chose yourself is used with either one.
 ## Card size
 
 **VIEW → SIZE** in My Tables switches between **Large**, **Wide** (the picture beside the details), **Medium**, **Small** and **Text** (no pictures). The app remembers your choice. Each card has **Play** and **⋯**, and everything else is in the **⋯** menu. Large cards also have buttons for add-ons, rules, scores, the table folder and removing the table. Wide cards have **ADD-ONS ▾**. A table that is missing something it needs to play has a button for that too, such as **GET ROM**.
+
+## The table panel
+
+Tick **VIEW → PANEL** in My Tables to keep a panel open to the right of the cards. Click a card, or move to it with the cabinet's buttons, and the panel shows that table. Its version, release date, authors and features are under its name, then there are three tabs:
+
+- **On this PC:** your best score and the machine's high score list. **ALL SCORES AND ACHIEVEMENTS…** opens the scores window when the table has other boards too, such as achievements, PINemHi or iScored.
+- **World top 10:** the table's world scores from pinemhi.com, looked up when you open this tab.
+- **Details:** what doesn't fit on a card, such as the author's note, the machine's theme and designers, add-ons and where the file is, with links to the rules and the author's page.
+
+The panel also has Play, favourite, table settings, collections and the **⋯** menu. Tables for Future Pinball, Pinball FX and Pinball M show only their details. The **✕** hides the panel, and the app remembers whether it's on.

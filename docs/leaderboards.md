@@ -56,7 +56,7 @@ These settings apply to PINemHi's popup. During a game played from this app the 
 
 - **Pinball Lobby:** the scores over the picked cabinet take turns: your scores on this PC, then PINemHi's boards. Click the **left stick** (Ctrl+L on a keyboard) for the next one.
 - **Your best score:** a card in My Tables shows the best score you have made on the table, whether or not it reached the machine's list. Scores the machine came with aren't shown there. Point at it to see the machine's list. It also heads **On this PC** in the table's scores window.
-- **My Tables:** **⋯ → Scores & achievements → High scores…**. This is there for every VPX table, with or without PINemHi.
+- **My Tables:** **⋯ → Scores & achievements → High scores…**. This is there for every VPX table, with or without PINemHi. [The table panel](custom-artwork.md#the-table-panel) (**VIEW → PANEL**) shows the scores beside the cards.
 
 PINemHi's boards are as it last downloaded them, which is when you last played the table. A table you haven't played with PINemHi on shows the scores on this PC, and the cup standings if PINemHi has downloaded those.
 

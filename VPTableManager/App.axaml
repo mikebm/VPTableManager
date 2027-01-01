@@ -253,6 +253,11 @@
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <!-- Which control the cabinet's buttons are on, readable from where you stand. -->
+    <!-- The table card the table panel is showing. -->
+    <Style Selector=".card.inPanel Border.tile">
+      <Setter Property="BorderBrush" Value="{StaticResource Lamp}" />
+      <Setter Property="BoxShadow" Value="0 0 16 0 #59FFB23E" />
+    </Style>
     <!-- A table card the cabinet's buttons are on. -->
     <Style Selector=".card.picked Border.tile">
       <Setter Property="BorderBrush" Value="{StaticResource Lamp}" />

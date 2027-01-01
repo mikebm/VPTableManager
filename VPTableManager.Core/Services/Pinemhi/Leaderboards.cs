@@ -74,7 +74,8 @@ public static class Leaderboards
         return [mine, .. pages.Where(p => p != local)];
     }
 
-    static (string Name, string Score)? Best(AppSettings s, InstalledTable table)
+    /// <summary>"YOUR BEST" and the current player's best score on the table; null when there's none.</summary>
+    public static (string Name, string Score)? Best(AppSettings s, InstalledTable table)
     {
         if (!table.IsVpx || UserProfiles.Current(s) is not { } player)
         {

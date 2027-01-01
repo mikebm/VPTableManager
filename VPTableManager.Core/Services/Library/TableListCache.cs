@@ -19,7 +19,13 @@ public sealed record CardFiles(
 );
 
 /// <summary>The art keys of your own pictures for a table (null = none).</summary>
-public sealed record CardArtwork(string? Card, string? Playfield, string? Backglass, string? Wheel);
+public sealed record CardArtwork(
+    string? Card,
+    string? Playfield,
+    string? Backglass,
+    string? Wheel,
+    string? Panel = null
+);
 
 /// <summary>One card as it was last shown.</summary>
 /// <param name="Picture">The card's picture, shown until the catalog has loaded.</param>

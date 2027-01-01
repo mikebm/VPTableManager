@@ -9,7 +9,8 @@ namespace VPTableManager.Services;
 /// <item><b>card</b>: the table's tile in My Tables;</item>
 /// <item><b>playfield</b>: the Pinball Lobby cabinet's playfield (a still; a lobby video still plays over it);</item>
 /// <item><b>backglass</b>: the Pinball Lobby cabinet's backglass, even when the table's own VR cabinet has one;</item>
-/// <item><b>wheel</b>: the game's logo over the selected cabinet in the Pinball Lobby (<see cref="WheelArt"/>).</item>
+/// <item><b>wheel</b>: the game's logo over the selected cabinet in the Pinball Lobby (<see cref="WheelArt"/>);</item>
+/// <item><b>panel</b>: the picture at the top of the table panel in My Tables.</item>
 /// </list>
 /// They live in <c>&lt;table folder&gt;\artwork\</c> as card.png, playfield.jpg, … (any of png/jpg/jpeg/webp/bmp),
 /// so you can also drop files there by hand. Tables without a folder of their own (Future Pinball and store
@@ -26,6 +27,9 @@ public static class UserArtwork
 
         /// <summary>The game's logo (wheel art) the Pinball Lobby shows over the selected cabinet.</summary>
         Wheel,
+
+        /// <summary>The picture at the top of the table panel in My Tables.</summary>
+        Panel,
     }
 
     public const string FolderName = "artwork";
