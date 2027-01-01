@@ -532,8 +532,9 @@ public sealed partial class ProfilesViewModel(MainViewModel app) : ChildViewMode
     }
 
     /// <summary>
-    /// Offers each table's last game, read from its saved scores, as this profile's. Nothing is ticked: the file
-    /// doesn't say who played. What's pulled in stays on this PC.
+    /// Offers scores the app didn't record as this profile's: their best kept by HomeTeam, and each table's last game,
+    /// read from its saved scores. A last game isn't ticked: the file doesn't say who played. What's pulled in stays
+    /// on this PC.
     /// </summary>
     /// <param name="row">Null for the owner.</param>
     [RelayCommand]
@@ -552,16 +553,29 @@ public sealed partial class ProfilesViewModel(MainViewModel app) : ChildViewMode
         var found = await Task.Run(() =>
         {
             var stats = PlayStats.Load();
-            List<(string Title, string Path, long Score, DateTime Saved)> found = [];
-            foreach (var (title, table) in tables.OrderBy(x => x.Title))
+            var homeTeam = HomeTeam.Data(Settings);
+            List<(string Title, string Path, long Score, DateTime? When, bool Theirs)> found = [];
+            var ordered = tables.OrderBy(x => x.Title).ToList();
+            var kept = HomeTeamScores(homeTeam, ordered, player, stats);
+            foreach (var (title, table) in ordered)
             {
+                var theirs = kept.GetValueOrDefault(table.TablePath);
+                if (theirs != null)
+                {
+                    var when = theirs.Time?.ToLocalTime();
+                    found.Add((title, table.TablePath, theirs.Score, when, true));
+                }
+
                 if (
                     HighScores.TakeSnapshots(table) is [var latest, ..]
                     && GameScores.PastScore(latest, profiles, player, stats, table.TablePath)
                         is { } score
+                    && score != theirs?.Score
+                    && !IsAnothers(homeTeam, table, player, score)
                 )
                 {
-                    found.Add((title, table.TablePath, score, File.GetLastWriteTime(latest.Path)));
+                    var saved = File.GetLastWriteTime(latest.Path);
+                    found.Add((title, table.TablePath, score, saved, false));
                 }
             }
 
@@ -578,12 +592,15 @@ public sealed partial class ProfilesViewModel(MainViewModel app) : ChildViewMode
 
         var (button, ticked) = await Ui.CheckListAsync(
             "Pull in scores",
-            $"These are last games with no initials. Tick the ones {player.Name} played; the date is when the table's scores were last saved. Scores under their initials already count.",
+            found.Any(x => x.Theirs)
+                ? $"Ticked scores are ones HomeTeam kept for {player.Name}. The others are last games with no initials: tick the ones they played. Scores under their initials already count."
+                : $"These are last games with no initials. Tick the ones {player.Name} played; the date is when the table's scores were last saved. Scores under their initials already count.",
             [
                 .. found.Select(x => new CheckRow(
                     x.Title,
-                    $"{x.Score.ToString("N0", CultureInfo.InvariantCulture)}  ·  {x.Saved.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}",
-                    Ticked: false
+                    x.Score.ToString("N0", CultureInfo.InvariantCulture)
+                        + x.When?.ToString("  ·  d MMM yyyy", CultureInfo.InvariantCulture),
+                    Ticked: x.Theirs
                 )),
             ],
             ["PULL IN", "CANCEL"],
@@ -612,6 +629,76 @@ public sealed partial class ProfilesViewModel(MainViewModel app) : ChildViewMode
         await Tell(
             $"Pulled in {ticked.Count} score{(ticked.Count == 1 ? "" : "s")} for {player.Name}."
         );
+    }
+
+    /// <summary>
+    /// HomeTeam's best for this profile's player that isn't counted yet, by table. It keeps scores by game, which
+    /// several tables can be: the one played last gets it.
+    /// </summary>
+    static Dictionary<string, HomeTeamScore> HomeTeamScores(
+        HomeTeamData? data,
+        IReadOnlyList<(string Title, InstalledTable Table)> tables,
+        Profile player,
+        PlayStats stats
+    )
+    {
+        Dictionary<string, HomeTeamScore> result = [];
+        foreach (var game in tables.GroupBy(x => HomeTeam.TitleFor(x.Table.Manifest)))
+        {
+            var best = KeptFor(data, game.Key)
+                .FirstOrDefault(x =>
+                    x.Uuid.Equals(player.HomeTeam, StringComparison.OrdinalIgnoreCase)
+                );
+            if (
+                player.HomeTeam == ""
+                || best == null
+                || game.Any(x =>
+                    GameScores.Best(player, HighScores.Read(x.Table), stats, x.Table.TablePath)
+                    >= best.Score
+                )
+            )
+            {
+                continue;
+            }
+
+            var played = game.MaxBy(x => stats.LastPlayedOf(x.Table.TablePath));
+            result[played.Table.TablePath] = best;
+        }
+
+        return result;
+    }
+
+    /// <summary>HomeTeam kept this score for someone else.</summary>
+    static bool IsAnothers(HomeTeamData? data, InstalledTable table, Profile player, long score) =>
+        KeptFor(data, HomeTeam.TitleFor(table.Manifest))
+            .Any(x =>
+                x.Score == score
+                && x.Uuid != ""
+                && !x.Uuid.Equals(player.HomeTeam, StringComparison.OrdinalIgnoreCase)
+            );
+
+    /// <summary>The finished games HomeTeam kept for a game, best first; none when they can't be read.</summary>
+    static IReadOnlyList<HomeTeamScore> KeptFor(HomeTeamData? data, string? title)
+    {
+        if (data == null || title == null)
+        {
+            return [];
+        }
+
+        try
+        {
+            return data.ScoresFor(title);
+        }
+        catch (Exception e)
+            when (e
+                    is IOException
+                        or UnauthorizedAccessException
+                        or InvalidDataException
+                        or System.Text.Json.JsonException
+            )
+        {
+            return [];
+        }
     }
 
     [RelayCommand]

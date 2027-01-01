@@ -12,7 +12,7 @@
       <TextBlock Classes="body" TextWrapping="Wrap"
                  Text="Add the people who play here. A high score goes to the profile with its initials. A score too low for the machine's list goes to whoever is picked at the top of the window, or in the Pinball Lobby. Pick Guest to record nothing." />
       <TextBlock Classes="body" TextWrapping="Wrap"
-                 Text="Scores already on a machine's list under a profile's initials count on their own. PULL IN SCORES is only for earlier games that were too low for the list, so no initials were asked. You only need it once, after adding a profile." />
+                 Text="Scores already on a machine's list under a profile's initials count on their own. PULL IN SCORES is for earlier games that were too low for the list, so no initials were asked, and for scores HomeTeam kept that aren't counted yet." />
 
       <Border Classes="panel">
         <StackPanel Spacing="10">

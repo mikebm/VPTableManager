@@ -66,7 +66,21 @@ public sealed record PinemhiLaunch(
                 title = null,
                 romless = null;
             PinemhiRomless.Snippet? code = null;
-            if (wanted && Pinemhi.IsInstall(s.PinemhiDir))
+            var vpmu = table?.UsesVpmu == true;
+            if (wanted && vpmu && Pinemhi.IsInstall(s.PinemhiDir))
+            {
+                var known = Pinemhi.Titles(s.PinemhiDir);
+                rom = table!.RomNames.FirstOrDefault(known.ContainsKey);
+                if (rom != null)
+                {
+                    title = known[rom];
+                }
+                else
+                {
+                    log($"{name}: PINemHi doesn't support this table yet (VPMU)");
+                }
+            }
+            else if (wanted && Pinemhi.IsInstall(s.PinemhiDir))
             {
                 var info = RomDetector.Inspect(vpx);
                 rom = info.RomName;
@@ -101,7 +115,11 @@ public sealed record PinemhiLaunch(
             }
 
             // The panel's DMDs are given the built-in PinMAME as their source, so without it there's no panel.
-            var panel = title != null && s.UseBuiltInPinmame && s.PinemhiPanel != Pinemhi.PanelOff;
+            var panel =
+                title != null
+                && !vpmu
+                && s.UseBuiltInPinmame
+                && s.PinemhiPanel != Pinemhi.PanelOff;
             UpdatePanel(vpx, panel, vr, name, log);
             if (!OperatingSystem.IsWindows())
             {
@@ -131,7 +149,8 @@ public sealed record PinemhiLaunch(
                 return account != null ? Quiet() : null;
             }
 
-            var builtIn = s.UseBuiltInPinmame;
+            // VPMU saves in the table's folder, and makes no VPinMAME window: it's like the built-in PinMAME.
+            var builtIn = s.UseBuiltInPinmame || vpmu;
             var own = Path.Combine(Path.GetDirectoryName(vpx)!, "pinmame");
             // A table without a pinmame folder of its own uses the shared one. Making it one would hide the shared
             // ROMs and scores from it.
@@ -142,7 +161,7 @@ public sealed record PinemhiLaunch(
             }
 
             var nvram =
-                builtIn && Directory.Exists(own)
+                vpmu || builtIn && Directory.Exists(own)
                     ? Path.Combine(own, "nvram")
                     : shared.FirstOrDefault(Directory.Exists);
             if (nvram == null)

@@ -28,7 +28,7 @@ Players can only be changed while no table is running. Removing a profile keeps 
 
 ## Seeing your achievements
 
-- **My Tables:** the card says how many achievements player 1 has. Point at it to see the newest ones and the ones you're closest to. Click it, or **⋯ → Scores & achievements → Achievements…**, to see them all, with what each one asks for and how far you are. The pictures are the ones HomeTeam comes with; it has none for a few games. The same window has your players' best scores, and **SCORES** opens it too. With more than one player, each has a tab. These are the finished games HomeTeam has kept. The app can't read a SPIKE 2 game's high score table.
+- **My Tables:** the card says how many achievements player 1 has. Point at it to see the newest ones and the ones you're closest to. Click it, or **⋯ → Scores & achievements → Achievements…**, to see them all, with what each one asks for and how far you are. The pictures are the ones HomeTeam comes with; it has none for a few games. The same window has your players' best scores, and **SCORES** opens it too. With more than one player, each has a tab. These are the finished games HomeTeam has kept. Without HomeTeam, the app reads the game's own high score table and last game, as it does for [other tables](leaderboards.md#seeing-the-leaderboards).
 - **Pinball Lobby:** the achievements and scores take turns with the table's other [high scores](leaderboards.md#seeing-the-leaderboards) over the picked cabinet.
 
 ## Updating

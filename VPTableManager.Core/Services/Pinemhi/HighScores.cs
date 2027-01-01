@@ -161,7 +161,13 @@ public static partial class HighScores
     }
 
     /// <summary>The high scores in one .nv file at one moment, without the mode champions.</summary>
-    public sealed record Snapshot(string Path, IReadOnlyList<HighScore> Scores, long LastScore = 0);
+    /// <param name="Games">Games finished, where the file says (VPMU's).</param>
+    public sealed record Snapshot(
+        string Path,
+        IReadOnlyList<HighScore> Scores,
+        long LastScore = 0,
+        long? Games = null
+    );
 
     /// <summary>
     /// The score of the game played between two <see cref="TakeSnapshots"/>, whether or not it made the list; null
@@ -175,6 +181,8 @@ public static partial class HighScores
         && now.LastScore > 0
         && before.FirstOrDefault(x => x.Path == now.Path) is { } had
         && had.LastScore != now.LastScore
+        // A SPIKE 2 game saves the score as it's played: one that was left isn't a game.
+        && (now.Games is not { } games || had.Games is { } counted && games > counted)
             ? now.LastScore
             : null;
 
@@ -203,11 +211,7 @@ public static partial class HighScores
                     )
                     .Where(x => File.Exists(x.Path))
                     .OrderByDescending(x => File.GetLastWriteTimeUtc(x.Path))
-                    .Select(x => new Snapshot(
-                        x.Path,
-                        Read(x.Rom, x.Path, champions: false),
-                        ReadLastScore(x.Rom, x.Path)
-                    )),
+                    .Select(x => Take(x.Rom, x.Path)),
             ];
             var script = ScriptScoresPath(table);
             return machines.Count > 0 || !File.Exists(script)
@@ -218,6 +222,26 @@ public static partial class HighScores
         {
             return [];
         }
+    }
+
+    static Snapshot Take(string rom, string path)
+    {
+        var scores = Read(rom, path, champions: false);
+        try
+        {
+            if (Spike2Scores.IsNvram(path))
+            {
+                return Spike2Scores.Last(File.ReadAllBytes(path)) is var (score, games)
+                    ? new(path, scores, score, games)
+                    : new(path, scores);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return new(path, scores);
+        }
+
+        return new(path, scores, ReadLastScore(rom, path));
     }
 
     /// <summary>
@@ -309,6 +333,12 @@ public static partial class HighScores
             if (string.IsNullOrWhiteSpace(romName) || !File.Exists(nvPath))
             {
                 return [];
+            }
+
+            // VPMU's SPIKE 2 games need no map.
+            if (Spike2Scores.IsNvram(nvPath))
+            {
+                return Spike2Scores.Decode(File.ReadAllBytes(nvPath));
             }
 
             if (MapPathFor(romName) is not { } mapPath)

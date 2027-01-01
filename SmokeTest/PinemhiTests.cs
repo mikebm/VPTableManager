@@ -88,20 +88,14 @@ public class PinemhiTests
         );
 
         Pinemhi.SetAccount(dir, "Player", "dummy");
-        var refused = false;
-        try
-        {
-            PinemhiSetup.Unpack(zip, dir);
-        }
-        catch (InvalidOperationException)
-        {
-            refused = true;
-        }
-
+        File.WriteAllText(Path.Combine(dir, "left-over.txt"), "");
+        PinemhiSetup.Unpack(zip, dir);
         results.Add(
             (
-                refused && Pinemhi.Account(dir) == ("Player", true),
-                "PINemHi: an install that's already there, with its account, isn't overwritten"
+                Pinemhi.IsInstall(dir)
+                    && Pinemhi.Account(dir) == ("Player", true)
+                    && File.Exists(Path.Combine(dir, "left-over.txt")),
+                "PINemHi: installing over a folder that isn't empty keeps the account and other files"
             )
         );
 

@@ -44,6 +44,15 @@ public static partial class Pinemhi
     public static bool EnabledFor(AppSettings s, TableManifest m) =>
         s.PinemhiEnabled && m.Engine == TableManifest.Vpx && (m.Pinemhi ?? s.PinemhiAllTables);
 
+    /// <summary>
+    /// The table can be switched on or off for PINemHi. A VPMU table only once PINemHi lists its ROM, which an update
+    /// of PINemHi can add.
+    /// </summary>
+    public static bool CanChoose(AppSettings s, TableManifest m) =>
+        !m.UsesVpmu
+        || !string.IsNullOrWhiteSpace(s.PinemhiDir)
+            && m.RomNames.Any(Titles(s.PinemhiDir).ContainsKey);
+
     static readonly Lock TitleLock = new();
     static (string Dir, DateTime Stamp, Dictionary<string, string> Titles)? titles;
 
@@ -102,10 +111,15 @@ public static partial class Pinemhi
         }
 
         var known = Titles(s.PinemhiDir);
+        // A VPMU table goes by PINemHi's list of ROMs alone: the code pinemhi.com has for a game of the same name
+        // is for a table without a ROM.
         if (
             t.Manifest.RomNames.Any(known.ContainsKey)
-            || RomlessName(t.TablePath) != null
-            || PinemhiRomless.ListedName(t.Manifest) != null
+            || !t.Manifest.UsesVpmu
+                && (
+                    RomlessName(t.TablePath) != null
+                    || PinemhiRomless.ListedName(t.Manifest) != null
+                )
         )
         {
             return null;

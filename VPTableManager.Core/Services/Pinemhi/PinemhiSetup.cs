@@ -49,10 +49,7 @@ public static partial class PinemhiSetup
         }
     }
 
-    /// <summary>
-    /// Downloads the current PINemHi into <paramref name="dir"/>, which must be empty or not there yet: an install
-    /// that's already there has the player's account in it. Returns the version.
-    /// </summary>
+    /// <summary>Downloads the current PINemHi into <paramref name="dir"/>. Returns the version.</summary>
     public static async Task<string> InstallAsync(
         string dir,
         IProgress<double>? progress,
@@ -86,26 +83,15 @@ public static partial class PinemhiSetup
     }
 
     /// <summary>
-    /// Unpacks a PINemHi zip into an empty folder, with the sample account and popup its settings ship with taken
-    /// out, so it isn't mistaken for one that's been set up. A broken install (a program an antivirus removed) is
-    /// made whole again, keeping its settings; a working one is left alone.
+    /// Unpacks a PINemHi zip into a folder, over what's there. Settings already there are kept, with the account in
+    /// them; new ones have the sample account they ship with taken out, so it isn't mistaken for one that's been set
+    /// up.
     /// </summary>
     public static void Unpack(string zip, string dir)
     {
         if (!IsArchive(zip))
         {
             throw new InvalidDataException("The downloaded file isn't PINemHi.");
-        }
-
-        var there = Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any();
-        if (
-            Pinemhi.IsInstall(dir)
-            || (there && !Pinemhi.Needed.Any(f => File.Exists(Path.Combine(dir, f))))
-        )
-        {
-            throw new InvalidOperationException(
-                $"{dir} isn't empty. Choose it with BROWSE if PINemHi is already there."
-            );
         }
 
         // Unpacked aside first, so a download that doesn't unpack leaves the folder as it was.
@@ -120,6 +106,12 @@ public static partial class PinemhiSetup
             TableInstaller.Extract(zip, staging);
             var ini = Pinemhi.IniPath(dir);
             var hadSettings = File.Exists(ini);
+            // Before anything is moved: a move that fails must not leave the sample account behind.
+            if (!hadSettings)
+            {
+                IniFile.SetMany(Pinemhi.IniPath(staging), "user", [("name", ""), ("code", "")]);
+            }
+
             foreach (
                 var file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories)
             )
@@ -132,11 +124,6 @@ public static partial class PinemhiSetup
 
                 Directory.CreateDirectory(Path.GetDirectoryName(to)!);
                 File.Move(file, to, overwrite: true);
-            }
-
-            if (!hadSettings)
-            {
-                IniFile.SetMany(ini, "user", [("name", ""), ("code", "")]);
             }
         }
         finally

@@ -377,9 +377,8 @@ public sealed partial class InstalledItem
     void ShowIScoredBadge(AppSettings s, IReadOnlyList<IScoredRoom> rooms)
     {
         var m = Table.Manifest;
-        // SPIKE 2 (VPMU) high scores can't be read, so nothing of theirs is sent.
         var to =
-            m.IScoredOff || m.UsesVpmu || IScored.Missing(s) != null
+            m.IScoredOff || IScored.Missing(s) != null
                 ? []
                 : rooms
                     .Where(r => r.TakesScores)

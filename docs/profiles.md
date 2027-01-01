@@ -18,7 +18,7 @@ If you already have HomeTeam players, they become profiles the first time. You a
 
 ## Scores from before
 
-Scores already on a machine's list under a profile's initials count on their own. **PULL IN SCORES** is only for earlier games that were too low for the list, so no initials were asked. You only need it once, after adding a profile.
+Scores already on a machine's list under a profile's initials count on their own. **PULL IN SCORES** is for earlier games that were too low for the list, so no initials were asked. For [Stern achievements](stern-achievements.md) tables it also offers the best score HomeTeam kept for the profile's player, already ticked, when it beats what's counted.
 
 On a profile, it lists each table's last game, read from its saved scores, with the date they were last saved. Tick the ones that person played, or **Select all**. A score that's on the machine's list, or is another profile's best, isn't listed. Pulled-in scores stay on this PC and aren't sent to iScored or PINemHi.
 
