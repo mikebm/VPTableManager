@@ -73,10 +73,27 @@ public sealed partial class LiveScores
             }
 
             var table = new InstalledTable(manifest, vpx, Path.GetDirectoryName(vpx)!);
+            if (HighScores.TakeSnapshots(table) is not [var latest, ..])
+            {
+                return null;
+            }
+
+            if (Spike2Scores.IsNvram(latest.Path))
+            {
+                // With no game finished yet there's nothing to know the totals by.
+                return Spike2Scores.Totals(File.ReadAllBytes(latest.Path)) is var (total, games)
+                    && games > 0
+                    ? new(
+                        latest.Path,
+                        new Spike2Games(total, games),
+                        line => log($"{Path.GetFileName(vpx)}: {line}")
+                    )
+                    : null;
+            }
+
             if (
-                HighScores.TakeSnapshots(table) is not [var latest, ..]
-                || HighScores.MapFor(Path.GetFileNameWithoutExtension(latest.Path))
-                    is not var (map, platform)
+                HighScores.MapFor(Path.GetFileNameWithoutExtension(latest.Path))
+                is not var (map, platform)
             )
             {
                 return null;
@@ -119,7 +136,14 @@ public sealed partial class LiveScores
         {
             try
             {
-                Follow(id);
+                if (spike2 != null)
+                {
+                    FollowSpike2(id);
+                }
+                else
+                {
+                    Follow(id);
+                }
             }
             catch (Exception e)
             {
@@ -170,6 +194,11 @@ public sealed partial class LiveScores
         if (thread?.Join(TimeSpan.FromSeconds(10)) == false)
         {
             return null;
+        }
+
+        if (spike2 != null)
+        {
+            return Spike2Session();
         }
 
         long? saved;

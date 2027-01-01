@@ -71,27 +71,49 @@ public static class Spike2Scores
         (long Score, long Total, long Games)? end = null;
         foreach (var (start, length) in Copies(nv, "/PIN_NVRAM/"u8))
         {
-            var copy = nv.AsSpan(start, length);
-            if (Players(copy) is not { } score || Audited(copy) is not var (total, games))
+            if (Record(nv.AsSpan(start, length)) is not { } copy)
             {
                 continue;
             }
 
             // Newest first. The game's end is the oldest copy that counts it: later ones are cleared, or have the
             // score of a game that was started after it.
-            if (end is { } e && games != e.Games)
+            if (end is { } e && copy.Games != e.Games)
             {
                 // The total of all scores went up by the game's. When it didn't, the copy written at the game's
                 // end has been replaced, and this score is of a game that was left.
-                return (e.Total - total == e.Score ? e.Score : 0, e.Games);
+                return (e.Total - copy.Total == e.Score ? e.Score : 0, e.Games);
             }
 
-            end = (score, total, games);
+            end = copy;
         }
 
         // No copy from before the game to tell by.
         return end is { } only ? (0, only.Games) : null;
     }
+
+    /// <summary>The total of all scores and the games finished, as last saved; null when the file doesn't say.</summary>
+    public static (long Total, long Games)? Totals(byte[] nv)
+    {
+        foreach (var (start, length) in Copies(nv, "/PIN_NVRAM/"u8))
+        {
+            if (Record(nv.AsSpan(start, length)) is { } copy)
+            {
+                return (copy.Total, copy.Games);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// What one copy of PIN_NVRAM says: the score of its last game when one player played it (else 0), with the
+    /// total of all scores and the games finished.
+    /// </summary>
+    internal static (long Score, long Total, long Games)? Record(ReadOnlySpan<byte> copy) =>
+        Players(copy) is { } score && Audited(copy) is var (total, games)
+            ? (score, total, games)
+            : null;
 
     static long? Players(ReadOnlySpan<byte> copy)
     {

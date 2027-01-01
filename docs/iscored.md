@@ -27,7 +27,7 @@ These aren't sent:
 - mode champions and buy-in scores,
 - a score lower than the one you have in the gameroom, unless its game keeps several scores from each player.
 
-It works with ROM tables whose high scores the app can read, and with tables without a ROM that save their list as `HighScore1`, `HighScore1Name` and so on in their `user\VPReg.ini`. Those send only scores that make the list. For Stern SPIKE 2 tables (VPMU), a score below the table's list is sent only for the last game before you quit. Future Pinball and Pinball FX tables aren't covered.
+It works with ROM tables whose high scores the app can read, and with tables without a ROM that save their list as `HighScore1`, `HighScore1Name` and so on in their `user\VPReg.ini`. Those send only scores that make the list. Future Pinball and Pinball FX tables aren't covered.
 
 If iScored can't be reached, the app tries three times over about a minute, then keeps the score and tries again when the app or the lobby next starts and after your next game, for up to 30 days. The same goes for a score that was on its way when the PC was switched off.
 
