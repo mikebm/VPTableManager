@@ -251,8 +251,7 @@ public sealed partial class LibraryViewModel
 
     static string GameKey(VpsGame game) => string.IsNullOrEmpty(game.Id) ? game.Name : game.Id;
 
-    void Start(Func<Task, Task> install) =>
-        _imports = Task.WhenAll(_imports, install(_imports));
+    void Start(Func<Task, Task> install) => _imports = Task.WhenAll(_imports, install(_imports));
 
     /// <summary>The table as it's installed now, or null when it's gone.</summary>
     InstalledTable? CurrentTable(InstalledTable table) =>
@@ -789,15 +788,22 @@ public sealed partial class LibraryViewModel
             return custom;
         }
 
+        var yours = await Task.Run(() => TableFileGuess.Likely(game, file));
         files.Insert(customFirst ? 0 : files.Count, custom);
         return await Ui.PickAsync(
-            "Which version is it?",
-            $"{Path.GetFileName(file)}\n\nPick the version of {game.DisplayTitle} it is, so it's checked for "
-                + "updates. An update replaces the table file. Changed it, or not sure? Pick Custom version.",
+            "Which table is it?",
+            $"{Path.GetFileName(file)}\n\nPick which {game.DisplayTitle} table it is, so it's checked for updates. "
+                + "Each one is a separate table, shown with its latest version: go by the author, even if yours is an "
+                + "older version. An update replaces the table file. Changed it, or not sure? Pick Custom version.",
             _ =>
                 files
                     .Select(t =>
-                        (t, t.Id == "" ? "Custom version  ·  no update checks" : VersionLabel(t))
+                        (
+                            t,
+                            t.Id == ""
+                                ? "Custom version  ·  no update checks"
+                                : PickLabel(t, yours)
+                        )
                     )
                     .ToList(),
             "THIS ONE"
@@ -912,13 +918,41 @@ public sealed partial class LibraryViewModel
                 : await AskWhichVersionAsync(game, table.TablePath, always: true, linkedTo);
         } while (tf == null);
 
-        // An older version than the catalog's: offer the update. Not when going through several tables.
         string? older = null;
         var updateNow = false;
+        var linking = item.Table;
+        // Picked a mod, but the file looks like an older version of the table it was made from.
+        var picked = tf;
+        if (
+            await Task.Run(() => TableUpdates.OlderOriginal(linking, game, picked))
+            is var (original, originalVersion)
+        )
+        {
+            static string By(IEnumerable<string>? authors) =>
+                string.Join(", ", (authors ?? []).Take(3));
+            var modders = (picked.Authors ?? []).Except(
+                original.Authors ?? [],
+                StringComparer.OrdinalIgnoreCase
+            );
+            var modBy = By(modders.Any() ? modders : picked.Authors);
+            var choice = await Ui.ChoiceAsync(
+                "Is it the original or the mod?",
+                $"You picked the mod by {modBy}, but {Path.GetFileName(linking.TablePath)} looks like "
+                    + $"v{originalVersion.TrimStart('v', 'V')} of the original by {By(original.Authors)}. Which one is it?",
+                ["THE ORIGINAL", "THE MOD"]
+            );
+            if (choice == 0)
+            {
+                // Saved as the version it is, so its update shows; offered below.
+                (tf, older) = (original, originalVersion);
+            }
+        }
+
+        // An older version than the catalog's: offer the update. Not when going through several tables.
         if (progress == null)
         {
-            var linking = item.Table;
-            older = await Task.Run(() => TableUpdates.OlderVersion(linking, tf));
+            var chosen = tf;
+            older = await Task.Run(() => TableUpdates.OlderVersion(linking, chosen));
             if (older != null)
             {
                 var mine = older.TrimStart('v', 'V');
@@ -1078,18 +1112,29 @@ public sealed partial class LibraryViewModel
             return files.FirstOrDefault();
         }
 
+        var yours = await Task.Run(() => TableFileGuess.Likely(game, file));
         return await Ui.PickAsync(
-            "Which version is it?",
+            "Which table is it?",
             $"{Path.GetFileName(file)}\n\n{game.DisplayTitle} has {files.Count} tables in the catalog. "
-                + "Pick the one you downloaded, so updates are checked against it. "
+                + "Pick the one you downloaded, so updates are checked against it. Each is shown with its latest version: "
+                + "go by the author, even if yours is an older version. "
                 + (
                     current != null && files[0].Id == current
                         ? "The one it's linked to now is first."
                         : "The likeliest is first."
                 ),
-            _ => files.Select(t => (t, VersionLabel(t))).ToList(),
+            _ => files.Select(t => (t, PickLabel(t, yours))).ToList(),
             "THIS ONE"
         );
+    }
+
+    /// <summary>"Latest v1.0.1 — dkkohler…", starting with "Yours looks like v1.0.0" on the row the file points to.</summary>
+    static string PickLabel(VpsTableFile t, TableFileGuess.Guess? yours)
+    {
+        var label = $"Latest {VersionLabel(t)}";
+        return yours?.File.Id != t.Id ? label
+            : TableFileGuess.EqualVersions(yours.Version, t.Version) ? $"Looks like yours  ·  {label}"
+            : $"Yours looks like v{yours.Version?.TrimStart('v', 'V')}  ·  {label}";
     }
 
     /// <summary>"v1.1.0 — Flupper, RobbyKingPin, Rothbauerw +17 · Hybrid, VR, VLM · updated 2024-05-01".</summary>

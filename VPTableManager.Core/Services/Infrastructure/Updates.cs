@@ -81,7 +81,11 @@ public static class TableUpdates
         }
 
         foreach (
-            var named in new[] { TableFileGuess.NameVersion(t.TablePath), t.Manifest.DownloadVersion }
+            var named in new[]
+            {
+                TableFileGuess.NameVersion(t.TablePath),
+                t.Manifest.DownloadVersion,
+            }
         )
         {
             if (named == null)
@@ -132,6 +136,29 @@ public static class TableUpdates
             ?? (t.IsVpx ? TableFileGuess.ReadInfo(t.TablePath)?.Version : null);
         return TableFileGuess.Older(own, tf.Version) ? own!.Trim() : null;
     }
+
+    /// <summary>
+    /// For a table being linked by hand to the mod <paramref name="tf"/>: the original it was made from and the
+    /// table's version, when the file looks like an older version of that original. Ask, as it can't be told for
+    /// sure (see <see cref="TableFileGuess.OriginalOf"/>). Reads the .vpx: run it off the UI thread.
+    /// </summary>
+    public static (VpsTableFile File, string Version)? OlderOriginal(
+        InstalledTable t,
+        VpsGame game,
+        VpsTableFile tf
+    ) =>
+        t.IsVpx
+        && VpuRemix.ParentId(tf) != null
+        && TableFileGuess.OriginalOf(
+            game,
+            tf,
+            [Path.GetFileName(t.TablePath), Path.GetFileName(t.Folder)],
+            TableFileGuess.ReadInfo(t.TablePath)
+        )
+            is { } original
+        && OlderVersion(t, original) is { } version
+            ? (original, version)
+            : null;
 
     public static bool SameVersion(string? a, string? b) => Normalize(a) == Normalize(b);
 

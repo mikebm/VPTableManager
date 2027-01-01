@@ -144,7 +144,7 @@ More about each part:
 A table has to be linked to a catalog entry to get updates, add-ons and the right ROM. Tables installed from **Get Tables** are linked already. Tables you copied from another VPX install or added by hand might not be, and show as **UNLINKED**.
 
 - **AUTO-LINK** under **Setup → Updates** links the tables it's sure about, going by the author and version in the file name and Table Info.
-- **Fix table match…** in the **⋯** menu links one table by hand. If the file name or Table Info shows an older version than the catalog's, you can update it right away.
+- **Fix table match…** in the **⋯** menu links one table by hand. If the file name or Table Info shows an older version than the catalog's, you can update it right away. The list shows each table with its latest version, so pick yours by its author, not by the version number. When the app can tell, the row that matches your file says **Looks like yours**, or **Yours looks like** with the older version you have. If you pick a mod and the file looks like an older version of the original table, the app asks which one it is.
 - **A new table that isn't listed yet:** the app keeps a copy of the spreadsheet and updates it when it's over an hour old, at startup and before it matches a table. **REFRESH LIST** on Get Tables updates it right away.
 - A table with no catalog picture shows the picture from its `.directb2s` backglass, if it has one.
 - **FILTERS → Status** on My Tables has **Linked** and **Not linked**, to show which is which.

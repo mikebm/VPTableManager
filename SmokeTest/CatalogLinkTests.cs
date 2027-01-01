@@ -229,6 +229,26 @@ public class CatalogLinkTests
             )
         );
 
+        // A mod lists the original's author as well as its own.
+        var kiki = Tf("dnd-mod", "1.0", "goyaume", "dkkohler");
+        kiki.ParentId = "dnd";
+        var dnd = new VpsGame
+        {
+            Id = "dnd-game",
+            Name = "Dungeons & Dragons The Tyrant's Eye",
+            TableFiles = [kiki, Tf("dnd", "1.0.1", "dkkohler")],
+        };
+        TableFileGuess.Guess? D(string file) =>
+            TableFileGuess.Find(dnd, [file], new("D&D", "dkkohler", "1.0.0"));
+        results.Add(
+            (
+                D("Dungeons & Dragons.vpx") == null
+                    && D("Dungeons & Dragons goyaume.vpx")?.File.Id == "dnd-mod"
+                    && D("Dungeons & Dragons Kiki MOD.vpx")?.File.Id == "dnd-mod",
+                "auto-link: a mod's version that may be an older one of the original isn't guessed, unless the mod or its author is named"
+            )
+        );
+
         var afolder = Path.Combine(root, "catalog-link", "Medieval Madness VPW");
         Directory.CreateDirectory(afolder);
         var avpx = Path.Combine(afolder, "Medieval Madness VPW v2.0.1.vpx");

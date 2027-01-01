@@ -98,28 +98,8 @@ public static partial class TableFileGuess
 
         var nameList = names.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
 
-        // Authors: a table file's author in the names or the Table Info author. Not one whose name is part of
-        // the game's own name ("Ace" for "Ace of Speed"), which every table of the game would match.
-        // Whole words only ("Tom" isn't in "Custom"), a multi-word author ("Tom Tower") as consecutive words; a
-        // long name (6+ letters) may also be joined to others ("Rothbauerw_Flupper", "VPWmod" no: VPW is short).
-        var text = string.Join(" ", nameList.Append(info?.Author ?? ""));
-        var words = Words(text);
-        var joined = " " + string.Join(" ", words) + " ";
-        var hay = Squash(text);
-        var gameName = Squash(game.Name);
-        bool Named(string author)
-        {
-            var a = Squash(author);
-            if (a.Length < 3 || gameName.Contains(a))
-            {
-                return false;
-            }
-            return joined.Contains(
-                    " " + string.Join(" ", Words(author)) + " ",
-                    StringComparison.Ordinal
-                ) || (a.Length >= 6 && hay.Contains(a));
-        }
-        int AuthorHits(VpsTableFile f) => (f.Authors ?? []).Count(Named);
+        var named = AuthorsNamed(game, nameList, info);
+        int AuthorHits(VpsTableFile f) => (f.Authors ?? []).Count(named);
 
         // Versions the table claims: "v2.4.1" / "v.2.4.1" / "1.2" in its names, else its Table Info version.
         // The names win: authors often leave Table Info's version behind (a 1.5 file saying 2.3 inside).
@@ -158,6 +138,13 @@ public static partial class TableFileGuess
         if (same.Count == 1)
         {
             var f = same[0];
+            if (
+                OriginalOf(game, f, nameList, info) is { } original
+                && Older(f.Version, original.Version)
+            )
+            {
+                return null;
+            }
             // With no author to go on, a version alone is someone else's 1.5 as often as this one's: only when
             // the game has a single VPX table.
             if (authored.Count > 0 || files.Count == 1)
@@ -189,6 +176,94 @@ public static partial class TableFileGuess
         return null;
     }
 
+    /// <summary>
+    /// The table <paramref name="mod"/> was made from, when the .vpx may just as well be that one; null otherwise.
+    /// A mod lists the original's author too, and its file often keeps the original's Table Info, so it can't be
+    /// told when nothing names the mod's own author or says it's a mod.
+    /// </summary>
+    public static VpsTableFile? OriginalOf(
+        VpsGame game,
+        VpsTableFile mod,
+        IEnumerable<string> names,
+        TableInfo? info
+    )
+    {
+        var nameList = names.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+        if (
+            VpuRemix.ParentId(mod) is not { } parent
+            || game.TableFiles?.FirstOrDefault(f => f.Id == parent) is not { } original
+            || !VpsCatalog.IsVpx(original)
+            || VpuRemix.IsRemix(original)
+            || nameList.Any(n => SaysMod().IsMatch(n))
+        )
+        {
+            return null;
+        }
+
+        var named = AuthorsNamed(game, nameList, info);
+        var authors = original.Authors ?? [];
+        return
+            authors.Any(named)
+            && !(mod.Authors ?? []).Except(authors, StringComparer.OrdinalIgnoreCase).Any(named)
+            ? original
+            : null;
+    }
+
+    /// <summary>
+    /// The table file to mark as likely yours in a list to pick from: <see cref="Find"/>'s, or the original when the
+    /// file may be a mod or an older version of the original (see <see cref="OriginalOf"/>). Not sure enough to
+    /// link without asking.
+    /// </summary>
+    public static Guess? Likely(VpsGame game, string path)
+    {
+        string[] names =
+        [
+            Path.GetFileName(path),
+            Path.GetFileName(Path.GetDirectoryName(path) ?? ""),
+        ];
+        var info = ReadInfo(path);
+        if (Find(game, names, info) is { } guess)
+        {
+            return guess;
+        }
+
+        var own = (NameVersion(path) ?? info?.Version)?.Trim();
+        var originals = (game.TableFiles ?? [])
+            .Select(f => OriginalOf(game, f, names, info))
+            .OfType<VpsTableFile>()
+            .Distinct()
+            .Where(f => Older(own, f.Version))
+            .ToList();
+        return originals is [var original] ? new Guess(original, own) : null;
+    }
+
+    /// <summary>Tells whether an author is named in the table's file and folder names or its Table Info.</summary>
+    static Func<string, bool> AuthorsNamed(VpsGame game, List<string> nameList, TableInfo? info)
+    {
+        // Authors: a table file's author in the names or the Table Info author. Not one whose name is part of
+        // the game's own name ("Ace" for "Ace of Speed"), which every table of the game would match.
+        // Whole words only ("Tom" isn't in "Custom"), a multi-word author ("Tom Tower") as consecutive words; a
+        // long name (6+ letters) may also be joined to others ("Rothbauerw_Flupper", "VPWmod" no: VPW is short).
+        var text = string.Join(" ", nameList.Append(info?.Author ?? ""));
+        var words = Words(text);
+        var joined = " " + string.Join(" ", words) + " ";
+        var hay = Squash(text);
+        var gameName = Squash(game.Name);
+        bool Named(string author)
+        {
+            var a = Squash(author);
+            if (a.Length < 3 || gameName.Contains(a))
+            {
+                return false;
+            }
+            return joined.Contains(
+                    " " + string.Join(" ", Words(author)) + " ",
+                    StringComparison.Ordinal
+                ) || (a.Length >= 6 && hay.Contains(a));
+        }
+        return Named;
+    }
+
     /// <summary>The version in a table's file name ("… v0.95 VR.vpx" → 0.95), or null when it has none or several.
     /// A number after "VPX" or "VR Room" is left out: it's VPX's version or the room's.</summary>
     public static string? NameVersion(string path)
@@ -217,6 +292,10 @@ public static partial class TableFileGuess
 
     [GeneratedRegex(@"(?i)(?:vpx|vr[\s_-]*room)[\s_-]*v?\.?\d+(?:\.\d+)*")]
     private static partial Regex OtherVersion();
+
+    /// <summary>"Kiki MOD", "VPWmod", "VR ROOM": the name says it's a changed table.</summary>
+    [GeneratedRegex(@"mod(?![a-z])|vr[\s_-]*room", RegexOptions.IgnoreCase)]
+    private static partial Regex SaysMod();
 
     [GeneratedRegex(@"^[_-]\d")]
     private static partial Regex CutShortEnd();
